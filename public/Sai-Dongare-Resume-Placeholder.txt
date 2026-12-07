@@ -1,0 +1,36 @@
+SAI DONGARE — CYBERSECURITY RESUME (PLACEHOLDER TEMPLATE)
+============================================================
+
+Role: [Your Role — e.g., Cybersecurity Analyst / Penetration Tester]
+Location: [Your City, Country]
+Email: [your-email@example.com]
+LinkedIn: https://linkedin.com/in/your-linkedin-handle
+GitHub: https://github.com/your-github-handle
+
+------------------------------------------------------------
+NOTE: Replace this file at /public/Sai-Dongare-Resume-Placeholder.txt
+with your real PDF resume (e.g., /public/Sai-Dongare-Resume.pdf)
+and update SITE_PROFILE.resumePath in src/data/portfolio.ts.
+------------------------------------------------------------
+
+SUMMARY
+[Add a concise 2-3 sentence summary of your cybersecurity focus,
+hands-on lab work, and target roles.]
+
+CORE SKILLS
+- Network Security (TCP/IP, DNS, Firewall Hardening, PCAP Forensics)
+- Web Security (OWASP Top 10, CSP, Burp Suite, API Security)
+- Linux Administration & Hardening
+- Python Security Automation
+- SOC Monitoring (Splunk, SIEM Correlation, MITRE ATT&CK)
+- Incident Response & Triage Playbooks
+
+TOOLS
+Wireshark | Nmap | Burp Suite | Splunk | Kali Linux
+
+PROJECTS & LABS
+- [Insert Project 1 with verified problem, approach, and outcome]
+- [Insert Project 2 with verified problem, approach, and outcome]
+
+CERTIFICATIONS & EDUCATION
+- [Insert verified degree, certifications, and completion dates]
