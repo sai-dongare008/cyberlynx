@@ -83,7 +83,9 @@ export async function POST(req: Request) {
 }
 
 /**
- * PATCH /api/auth/me — Google OAuth sign-in / dev sandbox OAuth link when GOOGLE_CLIENT_ID is unset
+ * PATCH /api/auth/me — Google OAuth sign-in entrypoint
+ * Uses direct Google OAuth + PKCE when GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET are set,
+ * otherwise delegates to Supabase Google OAuth when configured, or local dev fallback.
  */
 export async function PATCH(req: Request) {
   if (!verifyCsrfOrigin(req.headers)) {
@@ -91,24 +93,26 @@ export async function PATCH(req: Request) {
   }
   const ip = getClientIp(req.headers);
 
-  // If Google OAuth client is configured, return the official OAuth 2.0 URL
-  if (process.env.GOOGLE_CLIENT_ID) {
-    const params = new URLSearchParams({
-      client_id: process.env.GOOGLE_CLIENT_ID,
-      redirect_uri:
-        process.env.GOOGLE_REDIRECT_URI ||
-        "http://localhost:3000/api/auth/google/callback",
-      response_type: "code",
-      scope: "openid email profile",
-      access_type: "offline",
-      prompt: "select_account",
-    });
+  // 1. Direct Google OAuth 2.0 + OIDC + PKCE
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     return NextResponse.json({
-      redirectUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+      mode: "google_oauth",
+      redirectUrl: "/api/auth/google",
     });
   }
 
-  // Local dev fallback only when NODE_ENV !== production & GOOGLE_CLIENT_ID not set
+  // 2. Supabase Auth Google OAuth when Supabase public client is configured
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  ) {
+    return NextResponse.json({
+      mode: "supabase_oauth",
+    });
+  }
+
+  // 3. Local dev fallback only when NODE_ENV !== production & no OAuth configured
   if (process.env.NODE_ENV === "production") {
     return NextResponse.json(
       { error: "Google OAuth is not configured on this deployment." },
