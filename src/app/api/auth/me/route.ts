@@ -102,11 +102,36 @@ export async function PATCH(req: Request) {
   }
 
   // 2. Supabase Auth Google OAuth when Supabase public client is configured
-  if (
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-  ) {
+  const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supaAnonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (supaUrl && supaAnonKey) {
+    try {
+      const settingsRes = await fetch(`${supaUrl}/auth/v1/settings`, {
+        headers: { apikey: supaAnonKey },
+        cache: "no-store",
+      });
+      if (settingsRes.ok) {
+        const settings = (await settingsRes.json()) as {
+          external?: { google?: boolean };
+        };
+        if (settings?.external?.google !== true) {
+          return NextResponse.json(
+            {
+              error:
+                "Google provider is disabled in Supabase. Enable it under Supabase Dashboard → Authentication → Sign In / Providers → Google (Callback URL: https://xewrpkeeoyxispjgzytd.supabase.co/auth/v1/callback), or set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in Vercel.",
+              needsProviderSetup: true,
+            },
+            { status: 503 }
+          );
+        }
+      }
+    } catch {
+      // Proceed to client OAuth check if settings fetch fails transiently
+    }
+
     return NextResponse.json({
       mode: "supabase_oauth",
     });
