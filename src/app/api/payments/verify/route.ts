@@ -1,32 +1,48 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
-import { ensureStoreReady, persistLocalStore, recordAuditLog } from "@/lib/db";
+import {
+  ensureStoreReady,
+  flushStoreToSupabase,
+  recordAuditLog,
+} from "@/lib/db";
 import { sendCyberLynxEmail } from "@/lib/email";
 import {
   finalizeCapturedPayment,
   generateGstInvoicePdf,
   getRazorpaySecret,
-  verifyRazorpayPaymentSignature,
+  verifyRazorpayLiveCapture,
+  verifyStripeLiveCapture,
 } from "@/lib/payments";
-import { getClientIp, hmacSha256Hex, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  hmacSha256Hex,
+  verifyPaymentCsrf,
+} from "@/lib/security";
 
 const VerifyPaymentSchema = z.object({
   gateway: z.enum(["RAZORPAY", "STRIPE"]),
-  gatewayOrderId: z.string().min(4),
-  gatewayPaymentId: z.string().min(4),
-  gatewaySignature: z.string().min(4),
+  gatewayOrderId: z.string().min(4).max(160),
+  gatewayPaymentId: z.string().min(4).max(160),
+  gatewaySignature: z.string().min(4).max(512),
   sandboxAutoSign: z.boolean().optional(),
 });
 
+const MAX_ORDER_AGE_MS = 2 * 60 * 60 * 1000; // 2 hours
+
 /**
  * POST /api/payments/verify
- * Strictly verifies Razorpay HMAC-SHA256 or Stripe server-side status before unlocking enrollment.
+ * Strictly verifies Razorpay (HMAC-SHA256 + gateway payment fetch) or Stripe
+ * (PaymentIntent status + amount/currency/userId match) before unlocking enrollment.
  */
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyPaymentCsrf(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid origin or CSRF token" }, { status: 403 });
   }
 
   const user = await getAuthenticatedUser(req);
@@ -35,6 +51,10 @@ export async function POST(req: Request) {
   }
 
   const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`verify-pay:${user.id}:${ip}`, 15, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many verification attempts" }, { status: 429 });
+  }
 
   try {
     const body = await req.json();
@@ -52,62 +72,88 @@ export async function POST(req: Request) {
     if (!order) {
       return NextResponse.json({ error: "Order not found for current user" }, { status: 404 });
     }
+    if (order.gateway !== parsed.data.gateway) {
+      return NextResponse.json({ error: "Payment gateway mismatch for order" }, { status: 400 });
+    }
+    if (order.status === "FAILED" || order.status === "REFUNDED") {
+      return NextResponse.json({ error: "Order is no longer valid for capture" }, { status: 400 });
+    }
+    if (
+      order.status === "CREATED" &&
+      Date.now() - new Date(order.createdAt).getTime() > MAX_ORDER_AGE_MS
+    ) {
+      order.status = "FAILED";
+      order.failureReason = "Payment order expired before capture";
+      order.updatedAt = new Date().toISOString();
+      await flushStoreToSupabase(store);
+      return NextResponse.json({ error: "Payment order expired. Please start a fresh checkout." }, { status: 400 });
+    }
 
     let signatureToVerify = parsed.data.gatewaySignature;
+    const isLocalDevOnly =
+      process.env.NODE_ENV === "development" && !process.env.VERCEL;
     const isSandboxConfigured =
       !process.env.RAZORPAY_KEY_SECRET && !process.env.STRIPE_SECRET_KEY;
 
-    // Only in local sandbox mode (when no live gateway keys exist and not on Vercel prod),
-    // compute the valid HMAC on the server for that test paymentId; tampered signatures still fail below!
-    if (
-      process.env.VERCEL_ENV !== "production" &&
-      isSandboxConfigured &&
-      parsed.data.sandboxAutoSign === true
-    ) {
+    // Sandbox auto-signing is strictly restricted to local non-Vercel dev when no gateway keys exist
+    if (isLocalDevOnly && isSandboxConfigured && parsed.data.sandboxAutoSign === true) {
       signatureToVerify = hmacSha256Hex(
         getRazorpaySecret(),
         `${parsed.data.gatewayOrderId}|${parsed.data.gatewayPaymentId}`
       );
     }
 
-    const isValidSig = verifyRazorpayPaymentSignature(
-      parsed.data.gatewayOrderId,
-      parsed.data.gatewayPaymentId,
-      signatureToVerify
-    );
+    let verification: { ok: boolean; reason?: string; chargeId?: string };
 
-    if (!isValidSig) {
+    if (order.gateway === "STRIPE") {
+      const expectedMinor =
+        order.currency === "USD" ? order.amountUsd : order.amountInr;
+      verification = await verifyStripeLiveCapture({
+        paymentIntentId: order.gatewayOrderId,
+        expectedAmountMinor: expectedMinor,
+        expectedCurrency: order.currency,
+        expectedUserId: user.id,
+      });
+    } else {
+      verification = await verifyRazorpayLiveCapture({
+        orderId: parsed.data.gatewayOrderId,
+        paymentId: parsed.data.gatewayPaymentId,
+        signature: signatureToVerify,
+        expectedAmountInrPaise: order.amountInr,
+      });
+    }
+
+    if (!verification.ok) {
       order.status = "FAILED";
-      order.failureReason = "Invalid HMAC-SHA256 gateway signature";
+      order.failureReason = verification.reason || "Cryptographic payment verification failed";
       order.updatedAt = new Date().toISOString();
-      persistLocalStore(store);
+      await flushStoreToSupabase(store);
 
       await recordAuditLog({
         actorId: user.id,
         actorEmail: user.email,
-        action: "PAYMENT_SIGNATURE_REJECTED",
+        action: "PAYMENT_VERIFICATION_REJECTED",
         resource: "Payment",
         resourceId: order.id,
         ipAddress: ip,
-        details: `Rejected invalid signature for order ${order.gatewayOrderId}`,
+        details: `Rejected verification for ${order.gatewayOrderId}: ${order.failureReason}`,
       });
 
       return NextResponse.json(
-        { error: "Cryptographic HMAC-SHA256 payment signature verification failed." },
+        { error: order.failureReason },
         { status: 400 }
       );
     }
 
     const result = await finalizeCapturedPayment({
       gatewayOrderId: parsed.data.gatewayOrderId,
-      gatewayPaymentId: parsed.data.gatewayPaymentId,
+      gatewayPaymentId: verification.chargeId || parsed.data.gatewayPaymentId,
       gatewaySignature: signatureToVerify,
       actorId: user.id,
       actorEmail: user.email,
       ipAddress: ip,
     });
 
-    // Generate & email GST Invoice PDF on fresh capture
     if (!result.alreadyProcessed) {
       const course = COURSES_CATALOG.find((c) => c.slug === order.courseSlug);
       const pdfBytes = await generateGstInvoicePdf({

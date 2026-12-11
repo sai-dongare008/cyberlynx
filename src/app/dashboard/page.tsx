@@ -76,9 +76,14 @@ export default function DashboardPage() {
   }, []);
 
   async function requestRefund(paymentId: string) {
+    const csrfRes = await fetch("/api/auth/csrf");
+    const csrfJson = csrfRes.ok ? await csrfRes.json() : {};
     const res = await fetch("/api/payments/refund", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrfJson?.csrfToken ? { "x-clx-csrf": csrfJson.csrfToken } : {}),
+      },
       body: JSON.stringify({
         paymentId,
         reason: "Student requested cohort refund review from dashboard.",

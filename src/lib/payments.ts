@@ -9,7 +9,7 @@ import {
 import {
   DbPayment,
   ensureStoreReady,
-  persistLocalStore,
+  flushStoreToSupabase,
   PlanType,
   recordAuditLog,
 } from "@/lib/db";
@@ -20,6 +20,7 @@ import { hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
  * Never trusts client-submitted amounts.
  */
 export async function computeOrderPricing(params: {
+  userId?: string;
   courseSlug: string;
   planType: PlanType;
   currency: "INR" | "USD";
@@ -67,6 +68,17 @@ export async function computeOrderPricing(params: {
     if (!coupon) {
       throw new Error("Invalid or expired coupon code");
     }
+    if (
+      params.userId &&
+      store.payments.some(
+        (p) =>
+          p.userId === params.userId &&
+          p.couponCode === coupon.code &&
+          p.status === "CAPTURED"
+      )
+    ) {
+      throw new Error("You have already redeemed this coupon code.");
+    }
     discountInr = Math.round((baseInr * coupon.discountPct) / 100);
     if (coupon.maxDiscountInr && discountInr > coupon.maxDiscountInr) {
       discountInr = coupon.maxDiscountInr;
@@ -95,12 +107,54 @@ export async function computeOrderPricing(params: {
   };
 }
 
+function isProductionEnv(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+}
+
 export function getRazorpaySecret(): string {
-  return (
-    process.env.RAZORPAY_KEY_SECRET ||
-    process.env.JWT_ACCESS_SECRET ||
-    "clx-dev-razorpay-sandbox-secret"
-  );
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (secret) return secret;
+  if (isProductionEnv()) {
+    throw new Error("RAZORPAY_KEY_SECRET is not configured on this server.");
+  }
+  return "clx-dev-razorpay-sandbox-secret";
+}
+
+function getQrChallengeSecret(): string {
+  const secret = process.env.SIGNED_URL_SECRET || process.env.CSRF_SECRET;
+  if (secret) return secret;
+  if (isProductionEnv()) {
+    throw new Error("SIGNED_URL_SECRET is required in production.");
+  }
+  return "cyberlynx-dev-qr-challenge-secret";
+}
+
+export function createSignedQrChallenge(params: {
+  userId: string;
+  courseSlug: string;
+  amountInr: number;
+}): { qrReference: string; expiresAt: number; signature: string } {
+  const qrReference = `CLX-QR-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+  const expiresAt = Math.floor(Date.now() / 1000) + 60 * 30; // 30 minutes
+  const payload = `${qrReference}|${params.userId}|${params.courseSlug}|${params.amountInr}|${expiresAt}`;
+  const signature = hmacSha256Hex(getQrChallengeSecret(), payload);
+  return { qrReference, expiresAt, signature };
+}
+
+export function verifySignedQrChallenge(params: {
+  qrReference: string;
+  userId: string;
+  courseSlug: string;
+  amountInr: number;
+  expiresAt: number;
+  signature: string;
+}): boolean {
+  if (!Number.isFinite(params.expiresAt) || params.expiresAt < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  const payload = `${params.qrReference}|${params.userId}|${params.courseSlug}|${params.amountInr}|${params.expiresAt}`;
+  const expected = hmacSha256Hex(getQrChallengeSecret(), payload);
+  return timingSafeEqualHex(expected, params.signature);
 }
 
 export async function createServerPaymentOrder(params: {
@@ -123,15 +177,21 @@ export async function createServerPaymentOrder(params: {
   if (existing) {
     return {
       payment: existing,
-      mode: process.env.RAZORPAY_KEY_ID ? "live" : "sandbox",
+      mode:
+        (params.gateway === "RAZORPAY" &&
+          Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)) ||
+        (params.gateway === "STRIPE" && Boolean(process.env.STRIPE_SECRET_KEY))
+          ? ("live" as const)
+          : ("sandbox" as const),
       publicKey:
         params.gateway === "RAZORPAY"
-          ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_cyberlynx_sandbox"
-          : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "pk_test_cyberlynx_sandbox",
+          ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || ""
+          : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
     };
   }
 
   const pricing = await computeOrderPricing({
+    userId: params.userId,
     courseSlug: params.courseSlug,
     planType: params.planType,
     currency: params.currency,
@@ -178,6 +238,10 @@ export async function createServerPaymentOrder(params: {
     });
     gatewayOrderId = intent.id;
     mode = "live";
+  } else if (isProductionEnv()) {
+    throw new Error(
+      `${params.gateway} live gateway keys are not configured on this deployment. Please pay via the verified QR & Screenshot upload tab.`
+    );
   } else {
     gatewayOrderId =
       params.gateway === "RAZORPAY"
@@ -210,7 +274,7 @@ export async function createServerPaymentOrder(params: {
   };
 
   store.payments.unshift(payment);
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   await recordAuditLog({
     actorId: params.userId,
@@ -233,7 +297,8 @@ export async function createServerPaymentOrder(params: {
 }
 
 /**
- * Verifies Razorpay HMAC-SHA256 signature on the server before unlocking enrollment.
+ * Verifies Razorpay HMAC-SHA256 signature AND confirms the payment state/amount
+ * directly from Razorpay's server API when live keys are configured.
  */
 export function verifyRazorpayPaymentSignature(
   orderId: string,
@@ -242,6 +307,76 @@ export function verifyRazorpayPaymentSignature(
 ): boolean {
   const expected = hmacSha256Hex(getRazorpaySecret(), `${orderId}|${paymentId}`);
   return timingSafeEqualHex(expected, signature);
+}
+
+export async function verifyRazorpayLiveCapture(params: {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+  expectedAmountInrPaise: number;
+}): Promise<{ ok: boolean; reason?: string }> {
+  if (!verifyRazorpayPaymentSignature(params.orderId, params.paymentId, params.signature)) {
+    return { ok: false, reason: "Invalid HMAC-SHA256 Razorpay signature" };
+  }
+
+  if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    const rzp = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+    const remote = await rzp.payments.fetch(params.paymentId);
+    if (remote.order_id !== params.orderId) {
+      return { ok: false, reason: "Razorpay payment order_id mismatch" };
+    }
+    if (remote.currency !== "INR" || Number(remote.amount) !== params.expectedAmountInrPaise) {
+      return { ok: false, reason: "Razorpay payment amount or currency mismatch" };
+    }
+    if (remote.status === "authorized") {
+      await rzp.payments.capture(params.paymentId, params.expectedAmountInrPaise, "INR");
+      return { ok: true };
+    }
+    if (remote.status !== "captured") {
+      return { ok: false, reason: `Razorpay payment status is ${remote.status}` };
+    }
+  } else if (isProductionEnv()) {
+    return { ok: false, reason: "Razorpay live keys missing in production" };
+  }
+
+  return { ok: true };
+}
+
+export async function verifyStripeLiveCapture(params: {
+  paymentIntentId: string;
+  expectedAmountMinor: number;
+  expectedCurrency: string;
+  expectedUserId: string;
+}): Promise<{ ok: boolean; chargeId?: string; reason?: string }> {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    if (isProductionEnv()) {
+      return { ok: false, reason: "Stripe secret key missing in production" };
+    }
+    return { ok: true, chargeId: params.paymentIntentId };
+  }
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const intent = await stripe.paymentIntents.retrieve(params.paymentIntentId);
+  if (intent.status !== "succeeded") {
+    return { ok: false, reason: `Stripe PaymentIntent status is ${intent.status}` };
+  }
+  if (intent.amount_received < params.expectedAmountMinor) {
+    return { ok: false, reason: "Stripe captured amount is less than order total" };
+  }
+  if (intent.currency.toLowerCase() !== params.expectedCurrency.toLowerCase()) {
+    return { ok: false, reason: "Stripe payment currency mismatch" };
+  }
+  if (intent.metadata?.userId && intent.metadata.userId !== params.expectedUserId) {
+    return { ok: false, reason: "Stripe PaymentIntent user mismatch" };
+  }
+
+  return {
+    ok: true,
+    chargeId: intent.latest_charge ? String(intent.latest_charge) : intent.id,
+  };
 }
 
 /**
@@ -283,7 +418,12 @@ export async function finalizeCapturedPayment(params: {
 
   if (payment.couponCode) {
     const coupon = store.coupons.find((c) => c.code === payment.couponCode);
-    if (coupon) coupon.usedCount += 1;
+    if (coupon) {
+      if (coupon.usedCount >= coupon.usageLimit) {
+        throw new Error("Coupon usage limit reached during capture");
+      }
+      coupon.usedCount += 1;
+    }
   }
 
   const course =
@@ -327,7 +467,7 @@ export async function finalizeCapturedPayment(params: {
     store.enrollments.unshift(enrollment);
   }
 
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   await recordAuditLog({
     actorId: params.actorId ?? payment.userId,

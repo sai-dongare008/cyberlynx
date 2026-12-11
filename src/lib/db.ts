@@ -43,7 +43,7 @@ if (prisma && process.env.NODE_ENV !== "production") {
 export type Role = "STUDENT" | "INSTRUCTOR" | "ADMIN";
 export type EnrollmentStatus = "PENDING" | "ACTIVE" | "EXPIRED" | "REFUNDED" | "REVOKED";
 export type PlanType = "ONE_TIME" | "INSTALLMENT" | "MONTHLY" | "YEARLY" | "LIVE_24H";
-export type PaymentGateway = "RAZORPAY" | "STRIPE";
+export type PaymentGateway = "RAZORPAY" | "STRIPE" | "UPI_QR";
 export type PaymentStatus = "CREATED" | "CAPTURED" | "FAILED" | "REFUNDED" | "PARTIAL_REFUND";
 
 export interface DbUser {
@@ -146,6 +146,8 @@ export interface DbUpiProof {
   courseSlug: string;
   amountInr: number;
   utrNumber: string;
+  qrReference?: string | null;
+  imageSha256?: string | null;
   screenshotLink: string | null;
   storedFileName: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";

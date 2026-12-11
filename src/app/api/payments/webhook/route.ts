@@ -1,14 +1,23 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { ensureStoreReady, persistLocalStore, recordAuditLog } from "@/lib/db";
+import {
+  ensureStoreReady,
+  flushStoreToSupabase,
+  recordAuditLog,
+} from "@/lib/db";
 import { finalizeCapturedPayment } from "@/lib/payments";
 import { getClientIp, hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
+
+function isProdEnv(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+}
 
 /**
  * POST /api/payments/webhook
  * Signed & idempotent webhook endpoint for Razorpay and Stripe:
  * Handles payment.captured, payment.failed, refund.processed.
+ * Fails closed when webhook secrets are missing in production.
  */
 export async function POST(req: Request) {
   const rawBody = await req.text();
@@ -22,57 +31,91 @@ export async function POST(req: Request) {
   if (razorpaySig) {
     const secret =
       process.env.RAZORPAY_WEBHOOK_SECRET ||
-      process.env.JWT_ACCESS_SECRET ||
-      "clx-dev-razorpay-webhook-secret";
+      (isProdEnv() ? "" : "clx-dev-razorpay-webhook-secret");
+    if (!secret) {
+      return NextResponse.json(
+        { error: "RAZORPAY_WEBHOOK_SECRET is not configured" },
+        { status: 503 }
+      );
+    }
+
     const expected = hmacSha256Hex(secret, rawBody);
     if (!timingSafeEqualHex(expected, razorpaySig)) {
       return NextResponse.json({ error: "Invalid Razorpay webhook signature" }, { status: 401 });
     }
 
-    const payload = JSON.parse(rawBody);
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(rawBody) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON webhook payload" }, { status: 400 });
+    }
+
+    const payloadBody = payload?.payload as Record<string, { entity?: Record<string, unknown> }> | undefined;
+    const paymentEntity = payloadBody?.payment?.entity;
+    const refundEntity = payloadBody?.refund?.entity;
+
     const eventId =
       req.headers.get("x-razorpay-event-id") ||
-      payload?.payload?.payment?.entity?.id ||
+      (typeof paymentEntity?.id === "string" ? paymentEntity.id : null) ||
       `rzp_evt_${crypto.createHash("sha256").update(rawBody).digest("hex").slice(0, 16)}`;
 
-    // Idempotency check
     if (store.webhookEvents.some((e) => e.eventId === eventId)) {
       return NextResponse.json({ received: true, idempotentDuplicate: true });
     }
 
     const eventType = String(payload?.event || "");
-    const paymentEntity = payload?.payload?.payment?.entity;
 
-    if (eventType === "payment.captured" && paymentEntity?.order_id) {
-      try {
-        await finalizeCapturedPayment({
-          gatewayOrderId: paymentEntity.order_id,
-          gatewayPaymentId: paymentEntity.id,
-          gatewaySignature: razorpaySig,
-          ipAddress: ip,
-        });
-      } catch {
-        // Order may belong to another environment; still record webhook idempotently
+    if (
+      eventType === "payment.captured" &&
+      typeof paymentEntity?.order_id === "string" &&
+      typeof paymentEntity?.id === "string"
+    ) {
+      const existingPayment = store.payments.find(
+        (p) => p.gatewayOrderId === paymentEntity.order_id
+      );
+      if (
+        existingPayment &&
+        Number(paymentEntity.amount) === existingPayment.amountInr &&
+        String(paymentEntity.currency || "INR").toUpperCase() === existingPayment.currency
+      ) {
+        try {
+          await finalizeCapturedPayment({
+            gatewayOrderId: paymentEntity.order_id,
+            gatewayPaymentId: paymentEntity.id,
+            gatewaySignature: razorpaySig,
+            ipAddress: ip,
+          });
+        } catch {
+          // Idempotency recording continues below
+        }
       }
-    } else if (eventType === "payment.failed" && paymentEntity?.order_id) {
+    } else if (
+      eventType === "payment.failed" &&
+      typeof paymentEntity?.order_id === "string"
+    ) {
       const payment = store.payments.find(
         (p) => p.gatewayOrderId === paymentEntity.order_id
       );
       if (payment && payment.status !== "CAPTURED") {
         payment.status = "FAILED";
         payment.failureReason =
-          paymentEntity.error_description || "Payment declined by issuer";
+          String(paymentEntity.error_description || "Payment declined by issuer");
         payment.updatedAt = new Date().toISOString();
       }
-    } else if (eventType === "refund.processed" || eventType === "refund.created") {
-      const refundEntity = payload?.payload?.refund?.entity;
-      if (refundEntity?.payment_id) {
-        const payment = store.payments.find(
-          (p) => p.gatewayPaymentId === refundEntity.payment_id
-        );
-        if (payment) {
-          payment.status = "REFUNDED";
-          payment.updatedAt = new Date().toISOString();
+    } else if (
+      (eventType === "refund.processed" || eventType === "refund.created") &&
+      typeof refundEntity?.payment_id === "string"
+    ) {
+      const payment = store.payments.find(
+        (p) => p.gatewayPaymentId === refundEntity.payment_id
+      );
+      if (payment) {
+        const refundedPaise = Number(refundEntity.amount || payment.amountInr);
+        const isFullRefund = refundedPaise >= payment.amountInr;
+        payment.status = isFullRefund ? "REFUNDED" : "PARTIAL_REFUND";
+        payment.updatedAt = new Date().toISOString();
+        if (isFullRefund) {
           const enr = store.enrollments.find((e) => e.paymentId === payment.id);
           if (enr) enr.status = "REFUNDED";
         }
@@ -86,7 +129,7 @@ export async function POST(req: Request) {
       eventType,
       processedAt: new Date().toISOString(),
     });
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
 
     await recordAuditLog({
       action: "WEBHOOK_PROCESSED",
@@ -100,7 +143,14 @@ export async function POST(req: Request) {
   }
 
   // 2. Stripe Webhook Verification
-  if (stripeSig && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET) {
+  if (stripeSig) {
+    if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+      return NextResponse.json(
+        { error: "Stripe webhook secrets are not configured" },
+        { status: 503 }
+      );
+    }
+
     try {
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
       const event = stripe.webhooks.constructEvent(
@@ -115,12 +165,19 @@ export async function POST(req: Request) {
 
       if (event.type === "payment_intent.succeeded") {
         const pi = event.data.object as Stripe.PaymentIntent;
-        await finalizeCapturedPayment({
-          gatewayOrderId: pi.id,
-          gatewayPaymentId: pi.latest_charge ? String(pi.latest_charge) : pi.id,
-          gatewaySignature: stripeSig.slice(0, 64),
-          ipAddress: ip,
-        }).catch(() => {});
+        const existingPayment = store.payments.find((p) => p.gatewayOrderId === pi.id);
+        const expectedMinor =
+          existingPayment?.currency === "USD"
+            ? existingPayment.amountUsd
+            : existingPayment?.amountInr;
+        if (existingPayment && expectedMinor && pi.amount_received >= expectedMinor) {
+          await finalizeCapturedPayment({
+            gatewayOrderId: pi.id,
+            gatewayPaymentId: pi.latest_charge ? String(pi.latest_charge) : pi.id,
+            gatewaySignature: stripeSig.slice(0, 64),
+            ipAddress: ip,
+          }).catch(() => {});
+        }
       }
 
       store.webhookEvents.push({
@@ -130,7 +187,7 @@ export async function POST(req: Request) {
         eventType: event.type,
         processedAt: new Date().toISOString(),
       });
-      persistLocalStore(store);
+      await flushStoreToSupabase(store);
 
       return NextResponse.json({ received: true });
     } catch {

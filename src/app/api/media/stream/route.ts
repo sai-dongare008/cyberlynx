@@ -55,7 +55,14 @@ export async function GET(req: Request) {
     if (range) {
       const parts = range.replace(/bytes=/, "").split("-");
       const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+      const rawEnd = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+      const end = Math.min(fileSize - 1, Number.isFinite(rawEnd) ? rawEnd : fileSize - 1);
+      if (!Number.isFinite(start) || start < 0 || start > end || start >= fileSize) {
+        return new NextResponse(null, {
+          status: 416,
+          headers: { "Content-Range": `bytes */${fileSize}` },
+        });
+      }
       const chunkSize = end - start + 1;
       const buf = Buffer.alloc(chunkSize);
       const fd = fs.openSync(fullPath, "r");

@@ -96,40 +96,124 @@ export function checkRateLimit(
 }
 
 export function getClientIp(headers: Headers): string {
+  const vercelFwd = headers.get("x-vercel-forwarded-for");
+  if (vercelFwd) return vercelFwd.split(",")[0]?.trim() || "127.0.0.1";
+  const realIp = headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
   const fwd = headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]?.trim() || "127.0.0.1";
-  return headers.get("x-real-ip") || "127.0.0.1";
+  return "127.0.0.1";
+}
+
+function getCsrfSecret(): string {
+  const secret = process.env.CSRF_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CSRF_SECRET environment variable must be set in production");
+  }
+  return "cyberlynx-dev-csrf-secret-32bytes";
+}
+
+export const CSRF_NONCE_COOKIE = "clx_csrf_nonce";
+
+/**
+ * Generates an HttpOnly nonce + HMAC-signed double-submit CSRF token bound to expiry.
+ */
+export function issueSignedCsrfPair(): {
+  nonce: string;
+  token: string;
+  maxAgeSec: number;
+} {
+  const nonce = crypto.randomBytes(24).toString("hex");
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 4; // 4h
+  const sig = hmacSha256Hex(getCsrfSecret(), `${nonce}.${exp}`);
+  return {
+    nonce,
+    token: `${nonce}.${exp}.${sig}`,
+    maxAgeSec: 60 * 60 * 4,
+  };
+}
+
+export function verifySignedCsrfPair(
+  cookieNonce: string | undefined,
+  headerToken: string | null
+): boolean {
+  if (!cookieNonce || !headerToken) return false;
+  const parts = headerToken.trim().split(".");
+  if (parts.length !== 3) return false;
+  const [nonce, expStr, sig] = parts;
+  const exp = Number(expStr);
+  if (!nonce || !Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  if (nonce.length !== cookieNonce.length) return false;
+  if (
+    !crypto.timingSafeEqual(Buffer.from(nonce, "utf8"), Buffer.from(cookieNonce, "utf8"))
+  ) {
+    return false;
+  }
+  const expected = hmacSha256Hex(getCsrfSecret(), `${nonce}.${exp}`);
+  return timingSafeEqualHex(expected, sig);
 }
 
 /**
- * Validates Origin/Referer and optional CSRF header for mutating browser requests.
+ * Validates Origin/Referer and Sec-Fetch-Site for mutating browser requests.
  * Webhooks are exempted because they use cryptographic gateway HMAC signatures.
  */
 export function verifyCsrfOrigin(headers: Headers): boolean {
-  const origin = headers.get("origin");
-  const host = headers.get("host");
-  if (!origin) {
-    // Allow non-browser / same-origin fetch when Sec-Fetch-Site is same-origin
-    const secFetchSite = headers.get("sec-fetch-site");
-    if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
-      return false;
-    }
-    return true;
-  }
-  try {
-    const parsedOrigin = new URL(origin);
-    const allowedHosts = new Set([
-      host,
-      "localhost:3000",
-      "127.0.0.1:3000",
-      "cyberlynx.com",
-      "www.cyberlynx.com",
-    ]);
-    if (process.env.NEXT_PUBLIC_SITE_URL) {
-      allowedHosts.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).host);
-    }
-    return allowedHosts.has(parsedOrigin.host);
-  } catch {
+  const secFetchSite = headers.get("sec-fetch-site");
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
     return false;
   }
+
+  const origin = headers.get("origin");
+  const referer = headers.get("referer");
+  const host = headers.get("host");
+
+  const allowedHosts = new Set([
+    host,
+    "localhost:3000",
+    "127.0.0.1:3000",
+    "cyberlynx.com",
+    "www.cyberlynx.com",
+  ]);
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    try {
+      allowedHosts.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).host);
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  if (process.env.VERCEL_URL) {
+    allowedHosts.add(process.env.VERCEL_URL);
+  }
+
+  if (origin) {
+    try {
+      return allowedHosts.has(new URL(origin).host);
+    } catch {
+      return false;
+    }
+  }
+
+  if (referer) {
+    try {
+      return allowedHosts.has(new URL(referer).host);
+    } catch {
+      return false;
+    }
+  }
+
+  // Allow bearer-authenticated or same-origin non-browser calls without Origin
+  return secFetchSite === "same-origin" || Boolean(headers.get("authorization"));
+}
+
+/**
+ * Strict double-submit CSRF enforcement for sensitive payment & account mutations.
+ */
+export function verifyPaymentCsrf(req: Request, cookieNonce: string | undefined): boolean {
+  if (!verifyCsrfOrigin(req.headers)) return false;
+  if (req.headers.get("authorization")?.startsWith("Bearer ")) return true;
+  const headerToken = req.headers.get("x-clx-csrf");
+  return verifySignedCsrfPair(cookieNonce, headerToken);
 }

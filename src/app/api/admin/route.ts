@@ -242,7 +242,19 @@ export async function POST(req: Request) {
     const kind = (["PDF", "SLIDES", "CHEATSHEET", "LAB_GUIDE"].includes(String(body?.kind))
       ? String(body?.kind)
       : "PDF") as "PDF" | "SLIDES" | "CHEATSHEET" | "LAB_GUIDE";
-    const externalUrl = String(body?.externalUrl || "").trim() || null;
+    const externalUrlRaw = String(body?.externalUrl || "").trim();
+    let externalUrl: string | null = null;
+    if (externalUrlRaw) {
+      try {
+        const u = new URL(externalUrlRaw);
+        if (u.protocol !== "https:" && u.protocol !== "http:") {
+          return NextResponse.json({ error: "Material URL must be http or https" }, { status: 400 });
+        }
+        externalUrl = u.toString();
+      } catch {
+        return NextResponse.json({ error: "Invalid external material URL" }, { status: 400 });
+      }
+    }
     if (!title) return NextResponse.json({ error: "Material title required" }, { status: 400 });
 
     const mat = {
@@ -385,61 +397,118 @@ export async function POST(req: Request) {
     const decision = body?.decision === "REJECT" ? "REJECTED" : "APPROVED";
     const proof = store.upiProofs.find((p) => p.id === proofId);
     if (!proof) return NextResponse.json({ error: "UPI proof not found" }, { status: 404 });
+    if (proof.status !== "PENDING") {
+      return NextResponse.json(
+        { error: `Payment proof was already ${proof.status}` },
+        { status: 409 }
+      );
+    }
+
+    if (decision === "APPROVED") {
+      const dupUtr = store.upiProofs.some(
+        (p) =>
+          p.id !== proof.id &&
+          p.status === "APPROVED" &&
+          p.utrNumber.toUpperCase() === proof.utrNumber.toUpperCase()
+      );
+      if (dupUtr) {
+        return NextResponse.json(
+          { error: "Cannot approve: this UTR number was already approved on another order." },
+          { status: 409 }
+        );
+      }
+
+      const targetUser = store.users.find(
+        (u) =>
+          (proof.userId && u.id === proof.userId) ||
+          u.email.toLowerCase() === proof.studentEmail.toLowerCase()
+      );
+      if (!targetUser) {
+        return NextResponse.json(
+          { error: `No registered account found for ${proof.studentEmail}.` },
+          { status: 404 }
+        );
+      }
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const planType =
+        proof.courseSlug === "live-24h"
+          ? ("LIVE_24H" as const)
+          : proof.courseSlug === "all-access-monthly"
+          ? ("MONTHLY" as const)
+          : proof.courseSlug === "annual-pro-pass"
+          ? ("YEARLY" as const)
+          : ("ONE_TIME" as const);
+      const expiresAt =
+        planType === "LIVE_24H"
+          ? new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
+          : planType === "MONTHLY"
+          ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          : planType === "YEARLY"
+          ? new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+
+      const course = store.courses.find((c) => c.slug === proof.courseSlug);
+      const amountPaise = proof.amountInr * 100;
+      const invoiceSeq = String(
+        store.payments.filter((p) => p.invoiceNumber).length + 1
+      ).padStart(4, "0");
+
+      const paymentId = `pay-${crypto.randomUUID()}`;
+      store.payments.unshift({
+        id: paymentId,
+        userId: targetUser.id,
+        courseId: course?.id || proof.courseSlug,
+        courseSlug: proof.courseSlug,
+        gateway: "UPI_QR",
+        gatewayOrderId: proof.qrReference || proof.id,
+        gatewayPaymentId: `UTR_${proof.utrNumber}`,
+        gatewaySignature: `admin_verified_${user.id}`,
+        amountInr: amountPaise,
+        amountUsd: Math.round((proof.amountInr / 83) * 100),
+        currency: "INR",
+        gstAmountInr: Math.round((amountPaise * 18) / 118),
+        invoiceNumber: `CLX-INV-${now.getFullYear()}-${invoiceSeq}`,
+        planType,
+        couponCode: null,
+        status: "CAPTURED",
+        failureReason: null,
+        idempotencyKey: `qr_${proof.id}`,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+
+      const existingEnr = store.enrollments.find((e) =>
+        planType === "LIVE_24H"
+          ? e.userId === targetUser.id && e.planType === "LIVE_24H"
+          : e.userId === targetUser.id && e.courseSlug === proof.courseSlug
+      );
+      if (existingEnr) {
+        existingEnr.status = "ACTIVE";
+        existingEnr.paymentId = paymentId;
+        existingEnr.expiresAt = expiresAt;
+      } else {
+        store.enrollments.unshift({
+          id: `enr-${crypto.randomUUID()}`,
+          userId: targetUser.id,
+          courseId: course?.id || proof.courseSlug,
+          courseSlug: proof.courseSlug,
+          batchName:
+            course?.batchName ||
+            (planType === "LIVE_24H" ? "24h Live Pass" : "All-Access Pass"),
+          paymentId,
+          status: "ACTIVE",
+          planType,
+          progressPct: 0,
+          enrolledAt: nowIso,
+          expiresAt,
+        });
+      }
+    }
 
     proof.status = decision;
     proof.reviewedBy = user.email;
-
-    if (decision === "APPROVED") {
-      const targetUser = store.users.find(
-        (u) => u.email.toLowerCase() === proof.studentEmail.toLowerCase()
-      );
-      if (targetUser) {
-        const now = Date.now();
-        const planType =
-          proof.courseSlug === "live-24h"
-            ? ("LIVE_24H" as const)
-            : proof.courseSlug === "all-access-monthly"
-            ? ("MONTHLY" as const)
-            : proof.courseSlug === "annual-pro-pass"
-            ? ("YEARLY" as const)
-            : ("ONE_TIME" as const);
-        const expiresAt =
-          planType === "LIVE_24H"
-            ? new Date(now + 24 * 60 * 60 * 1000).toISOString()
-            : planType === "MONTHLY"
-            ? new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString()
-            : planType === "YEARLY"
-            ? new Date(now + 365 * 24 * 60 * 60 * 1000).toISOString()
-            : null;
-
-        const existingEnr = store.enrollments.find((e) =>
-          planType === "LIVE_24H"
-            ? e.userId === targetUser.id && e.planType === "LIVE_24H"
-            : e.userId === targetUser.id && e.courseSlug === proof.courseSlug
-        );
-        if (existingEnr) {
-          existingEnr.status = "ACTIVE";
-          existingEnr.expiresAt = expiresAt;
-        } else {
-          const course = store.courses.find((c) => c.slug === proof.courseSlug);
-          store.enrollments.unshift({
-            id: `enr-${crypto.randomUUID()}`,
-            userId: targetUser.id,
-            courseId: course?.id || proof.courseSlug,
-            courseSlug: proof.courseSlug,
-            batchName:
-              course?.batchName ||
-              (planType === "LIVE_24H" ? "24h Live Pass" : "All-Access Pass"),
-            paymentId: null,
-            status: "ACTIVE",
-            planType,
-            progressPct: 0,
-            enrolledAt: new Date(now).toISOString(),
-            expiresAt,
-          });
-        }
-      }
-    }
 
     await flushStoreToSupabase(store);
     await recordAuditLog({
@@ -449,7 +518,7 @@ export async function POST(req: Request) {
       resource: "UpiProof",
       resourceId: proof.id,
       ipAddress: ip,
-      details: `Admin ${decision} QR proof for ${proof.studentEmail} (${proof.courseSlug})`,
+      details: `Admin ${decision} QR proof (${proof.utrNumber}) for ${proof.studentEmail} (${proof.courseSlug})`,
     });
     return NextResponse.json({ proof });
   }

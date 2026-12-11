@@ -1,22 +1,36 @@
 import crypto from "crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ensureStoreReady, persistLocalStore, recordAuditLog } from "@/lib/db";
-import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import { ensureStoreReady, flushStoreToSupabase, recordAuditLog } from "@/lib/db";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  sanitizePlainText,
+  verifyPaymentCsrf,
+} from "@/lib/security";
 
 const RefundRequestSchema = z.object({
-  paymentId: z.string().min(3),
+  paymentId: z.string().min(3).max(120),
   reason: z.string().min(5).max(300),
 });
 
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyPaymentCsrf(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid origin or CSRF token" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`refund:${user.id}:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many refund requests" }, { status: 429 });
   }
 
   const body = await req.json();
@@ -56,7 +70,7 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
   store.refunds.unshift(refund);
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   await recordAuditLog({
     actorId: user.id,
@@ -64,7 +78,7 @@ export async function POST(req: Request) {
     action: "REFUND_REQUESTED",
     resource: "Refund",
     resourceId: refund.id,
-    ipAddress: getClientIp(req.headers),
+    ipAddress: ip,
     details: `Refund requested for ${payment.invoiceNumber || payment.id}`,
   });
 

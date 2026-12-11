@@ -118,6 +118,8 @@ interface AdminPayload {
     courseSlug: string;
     amountInr: number;
     utrNumber: string;
+    qrReference?: string | null;
+    imageSha256?: string | null;
     screenshotLink: string | null;
     storedFileName: string | null;
     status: string;
@@ -1124,7 +1126,11 @@ export default function AdminPanelPage() {
                               {p.studentName} ({p.studentEmail}) · {p.courseSlug} · ₹{p.amountInr} ·{" "}
                               {p.status}
                             </p>
-                            <p className="text-white/60">Ref/UTR: {p.utrNumber}</p>
+                            <p className="text-white/60">
+                              UTR: {p.utrNumber}
+                              {p.qrReference ? ` · Ref: ${p.qrReference}` : ""}
+                              {p.imageSha256 ? ` · SHA-256: ${p.imageSha256.slice(0, 12)}…` : ""}
+                            </p>
                             <div className="mt-1 flex gap-3">
                               {p.storedFileName && (
                                 <a

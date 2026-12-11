@@ -63,6 +63,14 @@ export async function PUT(req: Request) {
   if (!verifyCsrfOrigin(req.headers)) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`forgot-confirm:${ip}`, 8, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many reset verification attempts. Please wait." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
 
   try {
     const body = await req.json();

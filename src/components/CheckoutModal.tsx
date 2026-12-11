@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   X,
   ShieldCheck,
@@ -24,11 +24,43 @@ interface CheckoutModalProps {
   defaultCurrency?: "INR" | "USD";
 }
 
+interface QrChallenge {
+  qrReference: string;
+  amountInr: number;
+  expiresAt: number;
+  signature: string;
+  studentName: string;
+  studentEmail: string;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
 function getDefaultQrOption(courseSlug: string, planType: PlanType): string {
   if (planType === "LIVE_24H") return "live-24h";
   if (planType === "MONTHLY") return "all-access-monthly";
   if (planType === "YEARLY") return "annual-pro-pass";
   return courseSlug || "ethical-hacking";
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function createClientPaymentRef(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 }
 
 export function CheckoutModal(props: CheckoutModalProps) {
@@ -44,11 +76,14 @@ function CheckoutModalInner({
   defaultCurrency = "INR",
 }: CheckoutModalProps) {
   const [payMode, setPayMode] = useState<"QR" | "GATEWAY">("QR");
+  const [csrfToken, setCsrfToken] = useState<string>("");
 
   // QR + Screenshot state
   const [qrTarget, setQrTarget] = useState<string>(() =>
     getDefaultQrOption(defaultCourseSlug, defaultPlanType)
   );
+  const [qrChallenge, setQrChallenge] = useState<QrChallenge | null>(null);
+  const [qrAuthRequired, setQrAuthRequired] = useState(false);
   const [studentName, setStudentName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
   const [utrNumber, setUtrNumber] = useState("");
@@ -56,6 +91,7 @@ function CheckoutModalInner({
   const [file, setFile] = useState<File | null>(null);
   const [qrSuccess, setQrSuccess] = useState<{
     proofId: string;
+    qrReference?: string;
     message: string;
   } | null>(null);
 
@@ -78,13 +114,95 @@ function CheckoutModalInner({
     amountUsd: number;
     gstAmountInr: number;
     mode: "live" | "sandbox";
-    sandboxPreviewSig?: string;
+    publicKey?: string;
   } | null>(null);
   const [successData, setSuccessData] = useState<{
     invoiceNumber: string;
     enrollmentId: string;
     courseSlug: string;
   } | null>(null);
+
+  const fetchCsrf = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/csrf", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.csrfToken) {
+          setCsrfToken(json.csrfToken);
+          return String(json.csrfToken);
+        }
+      }
+    } catch {
+      // handled on request
+    }
+    return csrfToken;
+  }, [csrfToken]);
+
+  const fetchQrChallenge = useCallback(async (targetSlug: string) => {
+    try {
+      const res = await fetch(
+        `/api/payments/upi-proof?intent=1&courseSlug=${encodeURIComponent(targetSlug)}`,
+        { cache: "no-store" }
+      );
+      if (res.status === 401) {
+        setQrAuthRequired(true);
+        setQrChallenge(null);
+        return;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as QrChallenge;
+        setQrAuthRequired(false);
+        setQrChallenge(data);
+        setStudentName((prev) => prev || data.studentName || "");
+        setStudentEmail(data.studentEmail || "");
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/csrf", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.csrfToken) {
+          setCsrfToken(String(json.csrfToken));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (payMode !== "QR") return;
+    let active = true;
+    fetch(`/api/payments/upi-proof?intent=1&courseSlug=${encodeURIComponent(qrTarget)}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          setQrAuthRequired(true);
+          setQrChallenge(null);
+          return;
+        }
+        if (res.ok) {
+          const data = (await res.json()) as QrChallenge;
+          if (!active) return;
+          setQrAuthRequired(false);
+          setQrChallenge(data);
+          setStudentName((prev) => prev || data.studentName || "");
+          setStudentEmail(data.studentEmail || "");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [payMode, qrTarget]);
 
   const selectedQrOption =
     qrTarget === "live-24h"
@@ -114,18 +232,32 @@ function CheckoutModalInner({
     setError(null);
     setQrSuccess(null);
 
+    if (qrAuthRequired || !qrChallenge) {
+      setError("Please sign in first so this QR payment proof is verified against your account.");
+      return;
+    }
+
+    const cleanedUtr = utrNumber.replace(/[\s-]+/g, "").toUpperCase();
+    if (!/^[A-Z0-9]{10,24}$/.test(cleanedUtr) || /^(.)\1+$/.test(cleanedUtr)) {
+      setError("Enter a valid 10–24 character alphanumeric Transaction ID / UTR.");
+      return;
+    }
+
     if (!file && !screenshotLink.trim()) {
-      setError("Please attach a payment screenshot image or paste a screenshot link.");
+      setError("Please attach a payment screenshot image or paste an HTTPS screenshot link.");
       return;
     }
 
     setLoading(true);
     try {
+      const token = csrfToken || (await fetchCsrf());
       const fd = new FormData();
       fd.append("courseSlug", qrTarget);
-      fd.append("studentName", studentName);
-      fd.append("studentEmail", studentEmail);
-      fd.append("utrNumber", utrNumber);
+      fd.append("studentName", studentName || qrChallenge.studentName);
+      fd.append("utrNumber", cleanedUtr);
+      fd.append("qrReference", qrChallenge.qrReference);
+      fd.append("qrExpiresAt", String(qrChallenge.expiresAt));
+      fd.append("qrSignature", qrChallenge.signature);
       if (screenshotLink.trim()) {
         fd.append("screenshotLink", screenshotLink.trim());
       }
@@ -135,6 +267,7 @@ function CheckoutModalInner({
 
       const res = await fetch("/api/payments/upi-proof", {
         method: "POST",
+        headers: token ? { "x-clx-csrf": token } : undefined,
         body: fd,
       });
       const json = await res.json();
@@ -143,15 +276,50 @@ function CheckoutModalInner({
         return;
       }
 
-      setQrSuccess({ proofId: json.proofId, message: json.message });
+      setQrSuccess({
+        proofId: json.proofId,
+        qrReference: json.qrReference,
+        message: json.message,
+      });
       setFile(null);
       setScreenshotLink("");
       setUtrNumber("");
+      fetchQrChallenge(qrTarget);
     } catch {
       setError("Network error submitting payment screenshot.");
     } finally {
       setLoading(false);
     }
+  }
+
+  async function submitServerVerification(payload: {
+    gatewayOrderId: string;
+    gatewayPaymentId: string;
+    gatewaySignature: string;
+    sandboxAutoSign?: boolean;
+  }) {
+    const token = csrfToken || (await fetchCsrf());
+    const res = await fetch("/api/payments/verify", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "x-clx-csrf": token } : {}),
+      },
+      body: JSON.stringify({
+        gateway,
+        ...payload,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Payment verification failed");
+      return;
+    }
+    setSuccessData({
+      invoiceNumber: data.invoiceNumber,
+      enrollmentId: data.enrollmentId,
+      courseSlug: data.courseSlug,
+    });
   }
 
   async function handleCreateOrder(e: React.FormEvent) {
@@ -160,13 +328,17 @@ function CheckoutModalInner({
     setLoading(true);
 
     try {
+      const token = csrfToken || (await fetchCsrf());
       const idempotencyKey = `clx_${Date.now()}_${Math.random()
         .toString(36)
         .slice(2, 9)}`;
 
       const res = await fetch("/api/payments/create-order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "x-clx-csrf": token } : {}),
+        },
         body: JSON.stringify({
           courseSlug,
           planType,
@@ -193,7 +365,7 @@ function CheckoutModalInner({
         amountUsd: data.amountUsd,
         gstAmountInr: data.gstAmountInr,
         mode: data.mode,
-        sandboxPreviewSig: data.sandboxSignatureHint,
+        publicKey: data.publicKey,
       });
     } catch {
       setError("Network error creating payment order");
@@ -208,45 +380,64 @@ function CheckoutModalInner({
     setLoading(true);
     try {
       if (simulateFail) {
-        const failRes = await fetch("/api/payments/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            gateway,
-            gatewayOrderId: orderInfo.orderId,
-            gatewayPaymentId: `pay_fail_${Date.now()}`,
-            gatewaySignature: "invalid_tampered_signature_0000",
-          }),
+        await submitServerVerification({
+          gatewayOrderId: orderInfo.orderId,
+          gatewayPaymentId: createClientPaymentRef("pay_fail"),
+          gatewaySignature: "invalid_tampered_signature_0000",
         });
-        const failJson = await failRes.json();
-        setError(
-          failJson.error ||
-            "HMAC-SHA256 verification rejected tampered signature (access denied)."
-        );
         return;
       }
 
-      const paymentId = `pay_clx_${Date.now()}`;
-      const res = await fetch("/api/payments/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          gateway,
-          gatewayOrderId: orderInfo.orderId,
-          gatewayPaymentId: paymentId,
-          gatewaySignature: orderInfo.sandboxPreviewSig || "live_gateway_sig",
-          sandboxAutoSign: orderInfo.mode === "sandbox",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Payment verification failed");
+      if (orderInfo.mode === "live" && gateway === "RAZORPAY" && orderInfo.publicKey) {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setError("Unable to load Razorpay Checkout SDK. Check network or blockers.");
+          return;
+        }
+        const rzp = new window.Razorpay({
+          key: orderInfo.publicKey,
+          amount: orderInfo.amountInr,
+          currency: "INR",
+          name: "CyberLynx Academy",
+          description: selectedCourse.title,
+          order_id: orderInfo.orderId,
+          handler: async (resp: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            setLoading(true);
+            try {
+              await submitServerVerification({
+                gatewayOrderId: resp.razorpay_order_id,
+                gatewayPaymentId: resp.razorpay_payment_id,
+                gatewaySignature: resp.razorpay_signature,
+              });
+            } finally {
+              setLoading(false);
+            }
+          },
+          theme: { color: "#7B5CFA" },
+        });
+        rzp.open();
+        setLoading(false);
         return;
       }
-      setSuccessData({
-        invoiceNumber: data.invoiceNumber,
-        enrollmentId: data.enrollmentId,
-        courseSlug: data.courseSlug,
+
+      if (orderInfo.mode === "live" && gateway === "STRIPE") {
+        await submitServerVerification({
+          gatewayOrderId: orderInfo.orderId,
+          gatewayPaymentId: orderInfo.orderId,
+          gatewaySignature: "stripe_server_intent_check",
+        });
+        return;
+      }
+
+      await submitServerVerification({
+        gatewayOrderId: orderInfo.orderId,
+        gatewayPaymentId: createClientPaymentRef("pay_clx"),
+        gatewaySignature: "dev_sandbox_sig",
+        sandboxAutoSign: orderInfo.mode === "sandbox",
       });
     } catch {
       setError("Verification request failed");
@@ -337,8 +528,31 @@ function CheckoutModalInner({
                     ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
                   </strong>
                 </span>
+                {qrChallenge && (
+                  <span className="rounded-full border border-[#7B5CFA]/40 bg-[#7B5CFA]/15 px-2.5 py-0.5 font-mono text-[10px] text-[#2EE6C5]">
+                    Ref: {qrChallenge.qrReference}
+                  </span>
+                )}
               </div>
             </div>
+
+            {qrAuthRequired && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#F2B84B]/40 bg-[#F2B84B]/10 p-3.5 text-xs text-white/90">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F2B84B]" />
+                <div>
+                  <p className="font-medium">Sign in required for verified payment protection</p>
+                  <p className="mt-0.5 text-white/70">
+                    QR payment receipts, UTR IDs, and SHA-256 screenshot hashes are bound to your authenticated CyberLynx account to prevent spoofing.
+                  </p>
+                  <a
+                    href="/login"
+                    className="mt-2 inline-block font-semibold text-[#2EE6C5] underline"
+                  >
+                    Sign in or Register with OTP →
+                  </a>
+                </div>
+              </div>
+            )}
 
             {/* Screenshot Upload & Link Form */}
             <form onSubmit={handleQrSubmit} className="space-y-3.5">
@@ -373,13 +587,16 @@ function CheckoutModalInner({
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
-                    Transaction Reference / ID
+                    Transaction Reference / UTR *
                   </label>
                   <input
                     type="text"
+                    required
+                    minLength={10}
+                    maxLength={24}
                     value={utrNumber}
                     onChange={(e) => setUtrNumber(e.target.value)}
-                    placeholder="e.g. 432910884712"
+                    placeholder="10–24 char UTR (e.g. 432910884712)"
                     className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 font-mono text-xs text-white placeholder:text-white/30"
                   />
                 </div>
@@ -401,22 +618,21 @@ function CheckoutModalInner({
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
-                    Student Email
+                    Verified Account Email
                   </label>
                   <input
                     type="email"
-                    required
+                    readOnly
                     value={studentEmail}
-                    onChange={(e) => setStudentEmail(e.target.value)}
-                    placeholder="you@domain.com"
-                    className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-xs text-white placeholder:text-white/30"
+                    placeholder="Sign in to bind account email"
+                    className="w-full cursor-not-allowed rounded-lg border border-white/10 bg-black/60 px-3 py-2 text-xs text-white/75 placeholder:text-white/30"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
-                  Payment Screenshot Upload (PNG / JPG / WebP · Max 5 MB)
+                  Payment Screenshot Upload (PNG / JPG / WebP · 2 KB–5 MB)
                 </label>
                 <label
                   htmlFor="modal-upi-screenshot-input"
@@ -429,7 +645,7 @@ function CheckoutModalInner({
                       : "Click to upload payment screenshot"}
                   </span>
                   <span className="text-[11px] text-white/50">
-                    Upload confirmation receipt image
+                    SHA-256 deduplicated &amp; magic-byte verified receipt
                   </span>
                   <input
                     id="modal-upi-screenshot-input"
@@ -443,7 +659,7 @@ function CheckoutModalInner({
 
               <div>
                 <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
-                  Or Paste Payment Screenshot Link (Optional)
+                  Or Paste HTTPS Screenshot Link (Optional)
                 </label>
                 <div className="relative">
                   <Link2 className="absolute top-2.5 left-3 h-3.5 w-3.5 text-white/40" />
@@ -469,7 +685,7 @@ function CheckoutModalInner({
                   <div>
                     <p>{qrSuccess.message}</p>
                     <p className="mt-1 font-mono text-[10px] text-[#F2B84B]">
-                      Reference ID: {qrSuccess.proofId}
+                      Reference ID: {qrSuccess.qrReference || qrSuccess.proofId}
                     </p>
                   </div>
                 </div>
@@ -477,15 +693,15 @@ function CheckoutModalInner({
 
               <button
                 type="submit"
-                disabled={loading}
-                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
+                disabled={loading || qrAuthRequired}
+                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <UploadCloud className="h-4 w-4" />
                 )}
-                Submit Payment Screenshot
+                Submit Verified Payment Proof
               </button>
             </form>
           </div>
@@ -695,7 +911,7 @@ function CheckoutModalInner({
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#2EE6C5]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Zero card data stored · Server-side HMAC-SHA256 verification
+                Zero card data stored · Server-side gateway + HMAC-SHA256 verification
               </div>
             </div>
 
@@ -712,16 +928,22 @@ function CheckoutModalInner({
                 onClick={() => handleCompleteVerification(false)}
                 className="clx-pill-btn flex-1 py-3"
               >
-                {loading ? "Verifying HMAC..." : `Authorize & Verify (${paymentMethodNote})`}
+                {loading
+                  ? "Verifying..."
+                  : orderInfo.mode === "live"
+                  ? `Pay Securely (${paymentMethodNote})`
+                  : `Verify Sandbox (${paymentMethodNote})`}
               </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleCompleteVerification(true)}
-                className="rounded-full border border-white/15 px-4 py-3 text-[11px] font-medium text-white/70 uppercase hover:border-red-400/50 hover:text-red-300"
-              >
-                Test Tampered Sig
-              </button>
+              {process.env.NODE_ENV !== "production" && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => handleCompleteVerification(true)}
+                  className="rounded-full border border-white/15 px-4 py-3 text-[11px] font-medium text-white/70 uppercase hover:border-red-400/50 hover:text-red-300"
+                >
+                  Test Tampered Sig
+                </button>
+              )}
             </div>
           </div>
         )}
