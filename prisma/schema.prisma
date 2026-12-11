@@ -1,0 +1,409 @@
+// CyberLynx PostgreSQL Database Schema (Prisma ORM)
+// Covers Auth (JWT/Refresh/OTP/2FA/Google), Courses, Batches, Enrollments,
+// Live Classes (Zoom + Google Meet), Video Lectures + Progress, Study Materials,
+// Quizzes, Certificates with QR verification, Coupons, Razorpay/Stripe Payments,
+// Idempotent Webhooks, Refunds, GST Invoices, and Security Audit Logs.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum OtpPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  ADMIN_2FA
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REFUNDED
+  REVOKED
+}
+
+enum PlanType {
+  ONE_TIME
+  INSTALLMENT
+  MONTHLY
+  YEARLY
+  LIVE_24H
+}
+
+enum LivePlatform {
+  ZOOM
+  GOOGLE_MEET
+}
+
+enum MaterialKind {
+  PDF
+  SLIDES
+  CHEATSHEET
+  LAB_GUIDE
+}
+
+enum PaymentGateway {
+  RAZORPAY
+  STRIPE
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIAL_REFUND
+}
+
+enum RefundStatus {
+  REQUESTED
+  PROCESSED
+  FAILED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  username      String?        @unique
+  name          String
+  passwordHash  String?
+  role          Role           @default(STUDENT)
+  emailVerified Boolean        @default(false)
+  googleId      String?        @unique
+  avatarUrl     String?
+  totpSecret    String?
+  totpEnabled   Boolean        @default(false)
+  bio           String?
+  certifications String[]      @default([])
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  refreshTokens RefreshToken[]
+  otpTokens     OtpToken[]
+  instructed    Course[]       @relation("CourseInstructor")
+  enrollments   Enrollment[]
+  videoProgress VideoProgress[]
+  quizAttempts  QuizAttempt[]
+  certificates  Certificate[]
+  payments      Payment[]
+  attendances   Attendance[]
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpToken {
+  id        String     @id @default(cuid())
+  userId    String?
+  email     String
+  codeHash  String
+  purpose   OtpPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime   @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+}
+
+model Course {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  title         String
+  subtitle      String
+  description   String
+  level         String
+  durationWeeks Int
+  priceInr      Int             // stored in paise? No, major INR rupees or paise: we store INR rupees & convert *100 for Razorpay
+  priceUsd      Int             // USD dollars
+  category      String
+  thumbnailUrl  String?
+  published     Boolean         @default(true)
+  featured      Boolean         @default(false)
+  syllabusJson  Json            @default("[]")
+  instructorId  String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  instructor    User?           @relation("CourseInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+  batches       Batch[]
+  enrollments   Enrollment[]
+  liveSessions  LiveSession[]
+  videos        VideoLecture[]
+  materials     StudyMaterial[]
+  quizzes       Quiz[]
+  certificates  Certificate[]
+  payments      Payment[]
+}
+
+model Batch {
+  id           String        @id @default(cuid())
+  courseId     String
+  name         String
+  startDate    DateTime
+  endDate      DateTime
+  scheduleText String
+  maxSeats     Int           @default(40)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments  Enrollment[]
+  liveSessions LiveSession[]
+  payments     Payment[]
+}
+
+model Enrollment {
+  id         String           @id @default(cuid())
+  userId     String
+  courseId   String
+  batchId    String?
+  paymentId  String?          @unique
+  status     EnrollmentStatus @default(PENDING)
+  planType   PlanType         @default(ONE_TIME)
+  progressPct Int             @default(0)
+  enrolledAt DateTime         @default(now())
+  expiresAt  DateTime?
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batch      Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  payment    Payment?         @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, courseId])
+  @@index([userId, status])
+}
+
+model LiveSession {
+  id              String       @id @default(cuid())
+  courseId        String
+  batchId         String?
+  title           String
+  description     String
+  startsAt        DateTime
+  durationMin     Int          @default(90)
+  platform        LivePlatform @default(ZOOM)
+  zoomMeetingId   String?
+  zoomPasscode    String?
+  zoomJoinUrl     String?
+  meetUrl         String?
+  calendarEventId String?
+  hostName        String
+  createdAt       DateTime     @default(now())
+
+  course          Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batch           Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  attendances     Attendance[]
+
+  @@index([courseId, startsAt])
+}
+
+model Attendance {
+  id        String      @id @default(cuid())
+  sessionId String
+  userId    String
+  provider  LivePlatform
+  joinedAt  DateTime    @default(now())
+
+  session   LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model VideoLecture {
+  id            String          @id @default(cuid())
+  courseId      String
+  moduleIndex   Int
+  lessonIndex   Int
+  title         String
+  description   String
+  durationSec   Int
+  storageKey    String
+  streamId      String?
+  chaptersJson  Json            @default("[]")
+  isFreePreview Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+
+  course        Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress      VideoProgress[]
+
+  @@index([courseId, moduleIndex, lessonIndex])
+}
+
+model VideoProgress {
+  id          String       @id @default(cuid())
+  userId      String
+  videoId     String
+  positionSec Int          @default(0)
+  completed   Boolean      @default(false)
+  updatedAt   DateTime     @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video       VideoLecture @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model StudyMaterial {
+  id         String       @id @default(cuid())
+  courseId   String
+  title      String
+  kind       MaterialKind @default(PDF)
+  storageKey String
+  fileSizeKb Int          @default(256)
+  locked     Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Quiz {
+  id           String        @id @default(cuid())
+  courseId     String
+  title        String
+  passingScore Int           @default(70)
+  questionsJson Json
+  createdAt    DateTime      @default(now())
+
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  attempts     QuizAttempt[]
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  quizId      String
+  userId      String
+  score       Int
+  passed      Boolean
+  answersJson Json
+  attemptedAt DateTime @default(now())
+
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, quizId])
+}
+
+model Certificate {
+  id       String   @id @default(cuid())
+  userId   String
+  courseId String
+  code     String   @unique
+  issuedAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model Coupon {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  discountPct    Int
+  maxDiscountInr Int?
+  validUntil     DateTime?
+  usageLimit     Int       @default(500)
+  usedCount      Int       @default(0)
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+}
+
+model Payment {
+  id               String         @id @default(cuid())
+  userId           String
+  courseId         String
+  batchId          String?
+  gateway          PaymentGateway
+  gatewayOrderId   String         @unique
+  gatewayPaymentId String?        @unique
+  gatewaySignature String?
+  amountInr        Int            // total in INR paise (e.g. 1499900 = ₹14,999.00)
+  amountUsd        Int            // total in USD cents
+  currency         String         @default("INR")
+  gstAmountInr     Int            @default(0)
+  invoiceNumber    String?        @unique
+  planType         PlanType       @default(ONE_TIME)
+  couponCode       String?
+  status           PaymentStatus  @default(CREATED)
+  failureReason    String?
+  idempotencyKey   String         @unique
+  metadataJson     Json?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course           Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batch            Batch?         @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  enrollment       Enrollment?
+  refunds          Refund[]
+
+  @@index([userId, status])
+}
+
+model PaymentWebhookEvent {
+  id          String         @id @default(cuid())
+  gateway     PaymentGateway
+  eventId     String         @unique
+  eventType   String
+  payloadJson Json
+  processedAt DateTime       @default(now())
+}
+
+model Refund {
+  id              String       @id @default(cuid())
+  paymentId       String
+  gatewayRefundId String?      @unique
+  amountInr       Int
+  reason          String
+  status          RefundStatus @default(REQUESTED)
+  requestedBy     String
+  processedBy     String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  payment         Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String?
+  action     String
+  resource   String
+  resourceId String?
+  ipAddress  String?
+  userAgent  String?
+  detailsJson Json?
+  createdAt  DateTime @default(now())
+
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+}

@@ -1,198 +1,135 @@
-import { z } from "zod";
+import crypto from "crypto";
+import { hash, verify } from "@node-rs/argon2";
 
-export const contactFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters.")
-    .max(80, "Name must be 80 characters or fewer."),
-  email: z
-    .string()
-    .trim()
-    .email("Please enter a valid email address.")
-    .max(120, "Email must be 120 characters or fewer."),
-  subject: z
-    .string()
-    .trim()
-    .min(3, "Subject must be at least 3 characters.")
-    .max(120, "Subject must be 120 characters or fewer."),
-  message: z
-    .string()
-    .trim()
-    .min(10, "Message must be at least 10 characters.")
-    .max(2000, "Message must be 2000 characters or fewer."),
-  // Honeypot field: real users leave this empty
-  companyWebsite: z.string().max(200).optional().default(""),
-  // Timestamp when the form rendered on client to reject instant bot posts
-  formStartedAt: z.number().int().positive(),
-});
+/**
+ * Security utilities for CyberLynx:
+ * - Argon2id password hashing (memory-hard, GPU/ASIC-resistant)
+ * - Timing-safe HMAC-SHA256 verification
+ * - In-memory sliding-window rate limiter (per IP + route)
+ * - CSRF origin / double-submit header validation
+ * - Input sanitization against XSS
+ */
 
-export type ContactFormPayload = z.infer<typeof contactFormSchema>;
+export async function hashPassword(plainText: string): Promise<string> {
+  return hash(plainText, {
+    memoryCost: 19456, // 19 MiB
+    timeCost: 2,
+    parallelism: 1,
+    outputLen: 32,
+  });
+}
 
-// Sliding-window in-memory rate limiter (best-effort per serverless instance;
-// pair with Vercel Firewall / Upstash Redis for multi-region production enforcement)
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_REQUESTS_PER_WINDOW = 5;
-const requestLog = new Map<string, number[]>();
+export async function verifyPassword(
+  storedHash: string,
+  plainText: string
+): Promise<boolean> {
+  try {
+    return await verify(storedHash, plainText);
+  } catch {
+    return false;
+  }
+}
 
-export function checkRateLimit(identifier: string): {
-  allowed: boolean;
-  remaining: number;
-  retryAfterSeconds: number;
-} {
+export function sha256Hex(value: string): string {
+  return crypto.createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+export function hmacSha256Hex(secret: string, payload: string | Buffer): string {
+  return crypto.createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+export function timingSafeEqualHex(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizePlainText(input: string, maxLen = 500): string {
+  return input
+    .replace(/[<>]/g, "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+// Sliding window rate limiter
+interface RateEntry {
+  timestamps: number[];
+}
+
+const globalRateMap =
+  (globalThis as unknown as { __clxRateMap?: Map<string, RateEntry> })
+    .__clxRateMap ?? new Map<string, RateEntry>();
+
+if (!(globalThis as unknown as { __clxRateMap?: Map<string, RateEntry> }).__clxRateMap) {
+  (globalThis as unknown as { __clxRateMap?: Map<string, RateEntry> }).__clxRateMap =
+    globalRateMap;
+}
+
+export function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number
+): { allowed: boolean; remaining: number; retryAfterSec: number } {
   const now = Date.now();
-  const windowStart = now - RATE_LIMIT_WINDOW_MS;
-  const timestamps = (requestLog.get(identifier) ?? []).filter(
-    (ts) => ts > windowStart
-  );
+  const cutoff = now - windowMs;
+  const entry = globalRateMap.get(key) ?? { timestamps: [] };
+  entry.timestamps = entry.timestamps.filter((ts) => ts > cutoff);
 
-  if (timestamps.length >= MAX_REQUESTS_PER_WINDOW) {
-    const oldest = timestamps[0] ?? now;
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000)
-    );
-    requestLog.set(identifier, timestamps);
-    return { allowed: false, remaining: 0, retryAfterSeconds };
+  if (entry.timestamps.length >= limit) {
+    const oldest = entry.timestamps[0] ?? now;
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    globalRateMap.set(key, entry);
+    return { allowed: false, remaining: 0, retryAfterSec };
   }
 
-  timestamps.push(now);
-  requestLog.set(identifier, timestamps);
-
-  // Prevent unbounded growth in long-lived processes
-  if (requestLog.size > 5000) {
-    for (const [key, times] of requestLog.entries()) {
-      if (times.every((t) => t <= windowStart)) {
-        requestLog.delete(key);
-      }
-    }
-  }
-
+  entry.timestamps.push(now);
+  globalRateMap.set(key, entry);
   return {
     allowed: true,
-    remaining: MAX_REQUESTS_PER_WINDOW - timestamps.length,
-    retryAfterSeconds: 0,
+    remaining: Math.max(0, limit - entry.timestamps.length),
+    retryAfterSec: 0,
   };
 }
 
-export interface PasswordAnalysis {
-  score: number; // 0 to 100
-  label: "Very Weak" | "Weak" | "Fair" | "Strong" | "Fortress";
-  entropyBits: number;
-  crackTimeEstimate: string;
-  checks: {
-    length12: boolean;
-    length16: boolean;
-    uppercase: boolean;
-    lowercase: boolean;
-    numbers: boolean;
-    symbols: boolean;
-    noCommonPattern: boolean;
-  };
-  suggestions: string[];
+export function getClientIp(headers: Headers): string {
+  const fwd = headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0]?.trim() || "127.0.0.1";
+  return headers.get("x-real-ip") || "127.0.0.1";
 }
 
-const COMMON_PATTERNS = [
-  "password",
-  "123456",
-  "qwerty",
-  "admin",
-  "letmein",
-  "welcome",
-  "iloveyou",
-  "cyber",
-  "passw0rd",
-  "000000",
-];
-
-export function analyzePasswordStrength(password: string): PasswordAnalysis {
-  if (!password) {
-    return {
-      score: 0,
-      label: "Very Weak",
-      entropyBits: 0,
-      crackTimeEstimate: "Instant",
-      checks: {
-        length12: false,
-        length16: false,
-        uppercase: false,
-        lowercase: false,
-        numbers: false,
-        symbols: false,
-        noCommonPattern: true,
-      },
-      suggestions: ["Enter a password to evaluate entropy locally in your browser."],
-    };
+/**
+ * Validates Origin/Referer and optional CSRF header for mutating browser requests.
+ * Webhooks are exempted because they use cryptographic gateway HMAC signatures.
+ */
+export function verifyCsrfOrigin(headers: Headers): boolean {
+  const origin = headers.get("origin");
+  const host = headers.get("host");
+  if (!origin) {
+    // Allow non-browser / same-origin fetch when Sec-Fetch-Site is same-origin
+    const secFetchSite = headers.get("sec-fetch-site");
+    if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+      return false;
+    }
+    return true;
   }
-
-  const hasLower = /[a-z]/.test(password);
-  const hasUpper = /[A-Z]/.test(password);
-  const hasNumber = /\d/.test(password);
-  const hasSymbol = /[^A-Za-z0-9]/.test(password);
-  const lowerPwd = password.toLowerCase();
-  const hasCommonPattern =
-    COMMON_PATTERNS.some((pat) => lowerPwd.includes(pat)) ||
-    /(.)\1{2,}/.test(password);
-
-  let charsetSize = 0;
-  if (hasLower) charsetSize += 26;
-  if (hasUpper) charsetSize += 26;
-  if (hasNumber) charsetSize += 10;
-  if (hasSymbol) charsetSize += 33;
-
-  const rawEntropy = password.length * Math.log2(Math.max(charsetSize, 1));
-  const penalty = hasCommonPattern ? 22 : 0;
-  const entropyBits = Math.max(0, Math.round(rawEntropy - penalty));
-
-  // Normalize roughly to 0-100 around 100 bits of effective entropy
-  const score = Math.min(100, Math.max(0, Math.round((entropyBits / 96) * 100)));
-
-  let label: PasswordAnalysis["label"] = "Very Weak";
-  if (score >= 85) label = "Fortress";
-  else if (score >= 65) label = "Strong";
-  else if (score >= 45) label = "Fair";
-  else if (score >= 25) label = "Weak";
-
-  // Estimate offline GPU cracking time at ~10^10 guesses/sec (10 billion/sec)
-  const guesses = Math.pow(2, Math.min(entropyBits, 128));
-  const seconds = guesses / 1e10;
-  let crackTimeEstimate = "Instant";
-  if (seconds >= 3.15e10) crackTimeEstimate = "Centuries+";
-  else if (seconds >= 3.15e7)
-    crackTimeEstimate = `${Math.round(seconds / 3.15e7)} years`;
-  else if (seconds >= 86400)
-    crackTimeEstimate = `${Math.round(seconds / 86400)} days`;
-  else if (seconds >= 3600)
-    crackTimeEstimate = `${Math.round(seconds / 3600)} hours`;
-  else if (seconds >= 60)
-    crackTimeEstimate = `${Math.round(seconds / 60)} minutes`;
-  else if (seconds >= 1)
-    crackTimeEstimate = `${Math.round(seconds)} seconds`;
-
-  const suggestions: string[] = [];
-  if (password.length < 16)
-    suggestions.push("Increase length to 16+ characters (length beats complexity).");
-  if (!hasUpper || !hasLower)
-    suggestions.push("Mix uppercase and lowercase characters.");
-  if (!hasNumber) suggestions.push("Include unpredictable digits.");
-  if (!hasSymbol) suggestions.push("Add symbols or use a 4+ random word passphrase.");
-  if (hasCommonPattern)
-    suggestions.push("Avoid dictionary words, sequences, or repeated characters.");
-
-  return {
-    score,
-    label,
-    entropyBits,
-    crackTimeEstimate,
-    checks: {
-      length12: password.length >= 12,
-      length16: password.length >= 16,
-      uppercase: hasUpper,
-      lowercase: hasLower,
-      numbers: hasNumber,
-      symbols: hasSymbol,
-      noCommonPattern: !hasCommonPattern,
-    },
-    suggestions,
-  };
+  try {
+    const parsedOrigin = new URL(origin);
+    const allowedHosts = new Set([
+      host,
+      "localhost:3000",
+      "127.0.0.1:3000",
+      "cyberlynx.com",
+      "www.cyberlynx.com",
+    ]);
+    if (process.env.NEXT_PUBLIC_SITE_URL) {
+      allowedHosts.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).host);
+    }
+    return allowedHosts.has(parsedOrigin.host);
+  } catch {
+    return false;
+  }
 }

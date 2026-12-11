@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
+import { ensureStoreReady } from "@/lib/db";
+
+export async function GET(req: Request) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const store = await ensureStoreReady();
+
+  const enrollments = store.enrollments
+    .filter((e) => e.userId === user.id)
+    .map((e) => {
+      const course =
+        store.courses.find((c) => c.slug === e.courseSlug) ??
+        COURSES_CATALOG.find((c) => c.slug === e.courseSlug);
+      return {
+        ...e,
+        courseTitle: course?.title || e.courseSlug,
+        courseLevel: course?.level || "Intermediate",
+        instructorName: course?.instructorName || "CyberLynx Faculty",
+        scheduleText: course?.scheduleText || "Live + Recorded",
+      };
+    });
+
+  const now = Date.now();
+  const activeEnrollments = enrollments.filter(
+    (e) =>
+      e.status === "ACTIVE" &&
+      (!e.expiresAt || new Date(e.expiresAt).getTime() > now)
+  );
+  const activeSlugs = new Set(
+    activeEnrollments
+      .filter((e) => e.planType !== "LIVE_24H")
+      .map((e) => e.courseSlug)
+  );
+  const hasAllAccessOrLivePass = activeEnrollments.some(
+    (e) =>
+      e.planType === "MONTHLY" ||
+      e.planType === "YEARLY" ||
+      e.planType === "LIVE_24H"
+  );
+
+  const upcomingSessions = store.liveSessions.map((s) => ({
+    ...s,
+    unlocked:
+      user.role === "ADMIN" ||
+      user.role === "INSTRUCTOR" ||
+      hasAllAccessOrLivePass ||
+      activeSlugs.has(s.courseSlug),
+  }));
+
+  const payments = store.payments.filter((p) => p.userId === user.id);
+  const certificates = store.certificates.filter((c) => c.userId === user.id);
+  const quizAttempts = store.quizAttempts.filter((a) => a.userId === user.id);
+
+  return NextResponse.json({
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      emailVerified: user.emailVerified,
+    },
+    enrollments,
+    upcomingSessions,
+    payments,
+    certificates,
+    quizAttempts,
+  });
+}

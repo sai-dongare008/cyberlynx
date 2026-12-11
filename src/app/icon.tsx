@@ -11,18 +11,18 @@ export default function Icon() {
           width: "100%",
           height: "100%",
           borderRadius: "8px",
-          background: "#000000",
-          border: "1.5px solid #FF7A45",
+          background: "#05040A",
+          border: "1.5px solid #7B5CFA",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#ffffff",
-          fontSize: "16px",
-          fontWeight: 800,
+          color: "#2EE6C5",
+          fontSize: "14px",
+          fontWeight: 700,
           fontFamily: "sans-serif",
         }}
       >
-        SD
+        CL
       </div>
     ),
     { ...size }

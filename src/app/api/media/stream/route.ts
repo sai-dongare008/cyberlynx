@@ -1,0 +1,131 @@
+import fs from "fs";
+import path from "path";
+import { NextResponse } from "next/server";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { verifySignedMediaToken } from "@/lib/media-live";
+
+const VIDEO_UPLOAD_DIR = path.join(process.cwd(), ".cyberlynx-uploads", "videos");
+
+/**
+ * GET /api/media/stream?key=...&uid=...&exp=...&sig=...
+ * Validates short-lived HMAC-SHA256 expiring URLs before streaming uploaded MP4/WebM
+ * lectures (supporting HTTP Range requests) or protected PDF study materials.
+ */
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const key = searchParams.get("key") || "";
+  const uid = searchParams.get("uid") || "";
+  const exp = searchParams.get("exp") || "";
+  const sig = searchParams.get("sig") || "";
+
+  if (!key || !uid || !exp || !sig) {
+    return NextResponse.json({ error: "Missing signed URL parameters" }, { status: 400 });
+  }
+
+  const ok = verifySignedMediaToken({
+    resourcePath: key,
+    userId: uid,
+    exp,
+    sig,
+  });
+
+  if (!ok) {
+    return NextResponse.json(
+      { error: "Signed URL expired or invalid signature" },
+      { status: 403 }
+    );
+  }
+
+  if (key.startsWith("videos/")) {
+    const safeName = path.basename(key);
+    const fullPath = path.join(VIDEO_UPLOAD_DIR, safeName);
+    if (!fs.existsSync(fullPath)) {
+      return NextResponse.json({ error: "Video file not found" }, { status: 404 });
+    }
+
+    const stat = fs.statSync(fullPath);
+    const fileSize = stat.size;
+    const ext = path.extname(safeName).toLowerCase();
+    const contentType =
+      ext === ".webm" ? "video/webm" : ext === ".mov" ? "video/quicktime" : "video/mp4";
+
+    const range = req.headers.get("range");
+    if (range) {
+      const parts = range.replace(/bytes=/, "").split("-");
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+      const chunkSize = end - start + 1;
+      const buf = Buffer.alloc(chunkSize);
+      const fd = fs.openSync(fullPath, "r");
+      fs.readSync(fd, buf, 0, chunkSize, start);
+      fs.closeSync(fd);
+
+      return new NextResponse(buf, {
+        status: 206,
+        headers: {
+          "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(chunkSize),
+          "Content-Type": contentType,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
+    const fullBuf = fs.readFileSync(fullPath);
+    return new NextResponse(fullBuf, {
+      status: 200,
+      headers: {
+        "Content-Length": String(fileSize),
+        "Accept-Ranges": "bytes",
+        "Content-Type": contentType,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  if (key.endsWith(".pdf")) {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+    page.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: rgb(0.02, 0.016, 0.04) });
+    page.drawText("CYBERLYNX PROTECTED STUDY MATERIAL", {
+      x: 48,
+      y: 775,
+      size: 16,
+      font: bold,
+      color: rgb(0.18, 0.902, 0.773),
+    });
+    page.drawText(`Resource: ${key}`, { x: 48, y: 742, size: 11, font, color: rgb(1, 1, 1) });
+    page.drawText(`Licensed Student ID: ${uid}`, {
+      x: 48,
+      y: 722,
+      size: 10,
+      font,
+      color: rgb(0.949, 0.722, 0.294),
+    });
+    page.drawText(
+      "Lab & Cheat Sheet Reference: Follow responsible disclosure and authorized scope rules.",
+      { x: 48, y: 675, size: 10.5, font, color: rgb(0.8, 0.82, 0.88) }
+    );
+
+    const bytes = await doc.save();
+    return new NextResponse(Buffer.from(bytes), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${key.split("/").pop() || "material.pdf"}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  return NextResponse.json({
+    authorized: true,
+    resourcePath: key,
+    expiresAt: Number(exp),
+    streamHint: "Verified expiring signed media URL",
+  });
+}

@@ -1,0 +1,151 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
+import {
+  ensureStoreReady,
+  flushStoreToSupabase,
+  recordAuditLog,
+} from "@/lib/db";
+import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import {
+  isSupabaseAdminConfigured,
+  SUPABASE_BUCKETS,
+  uploadBufferToSupabaseStorage,
+} from "@/lib/supabase";
+
+const VIDEO_UPLOAD_DIR = path.join(process.cwd(), ".cyberlynx-uploads", "videos");
+const MAX_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB
+
+export async function POST(req: Request) {
+  if (!verifyCsrfOrigin(req.headers)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const user = await getAuthenticatedUser(req);
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Admin privileges required" }, { status: 403 });
+  }
+
+  try {
+    const formData = await req.formData();
+    const courseSlug = String(formData.get("courseSlug") || "").trim();
+    const title = sanitizePlainText(String(formData.get("title") || ""), 120);
+    const description = sanitizePlainText(String(formData.get("description") || ""), 400);
+    const durationMin = Math.max(1, Number(formData.get("durationMin") || 20));
+    const isFreePreview = String(formData.get("isFreePreview") || "false") === "true";
+    const externalUrlRaw = String(formData.get("externalUrl") || "").trim();
+    const file = formData.get("videoFile") as File | null;
+
+    const store = await ensureStoreReady();
+    const course = store.courses.find((c) => c.slug === courseSlug);
+    if (!course) {
+      return NextResponse.json({ error: "Select a valid course" }, { status: 400 });
+    }
+    if (!title) {
+      return NextResponse.json({ error: "Lecture title is required" }, { status: 400 });
+    }
+
+    let externalUrl: string | null = null;
+    if (externalUrlRaw) {
+      try {
+        const u = new URL(externalUrlRaw);
+        if (u.protocol !== "https:" && u.protocol !== "http:") {
+          return NextResponse.json({ error: "Video URL must be http or https" }, { status: 400 });
+        }
+        externalUrl = u.toString();
+      } catch {
+        return NextResponse.json({ error: "Invalid external video URL" }, { status: 400 });
+      }
+    }
+
+    let uploadedFileName: string | null = null;
+    let storageKey = `courses/${course.slug}/lecture-${Date.now()}.mp4`;
+    let storedInSupabase = false;
+
+    if (file && file.size > 0) {
+      if (file.size > MAX_VIDEO_BYTES) {
+        return NextResponse.json({ error: "Video exceeds 250 MB limit" }, { status: 400 });
+      }
+      const ext = path.extname(file.name).toLowerCase();
+      if (![".mp4", ".webm", ".mov", ".m4v"].includes(ext)) {
+        return NextResponse.json(
+          { error: "Only MP4, WebM, or MOV video files are supported" },
+          { status: 400 }
+        );
+      }
+      uploadedFileName = `lec_${Date.now()}_${crypto.randomBytes(5).toString("hex")}${ext}`;
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const mime =
+        ext === ".webm" ? "video/webm" : ext === ".mov" ? "video/quicktime" : "video/mp4";
+
+      if (isSupabaseAdminConfigured()) {
+        const objectPath = `${course.slug}/${uploadedFileName}`;
+        const up = await uploadBufferToSupabaseStorage({
+          bucket: SUPABASE_BUCKETS.videos,
+          objectPath,
+          buffer,
+          contentType: mime,
+        });
+        if (!up.ok) {
+          return NextResponse.json(
+            { error: `Supabase Storage upload failed: ${up.error}` },
+            { status: 500 }
+          );
+        }
+        storageKey = `supabase-videos:${objectPath}`;
+        storedInSupabase = true;
+      } else {
+        fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+        fs.writeFileSync(path.join(VIDEO_UPLOAD_DIR, uploadedFileName), buffer);
+        storageKey = `videos/${uploadedFileName}`;
+      }
+    }
+
+    if (!uploadedFileName && !externalUrl) {
+      return NextResponse.json(
+        { error: "Upload a recorded video file (MP4/WebM) or provide a stream URL." },
+        { status: 400 }
+      );
+    }
+
+    const existingCount = store.videos.filter((v) => v.courseSlug === course.slug).length;
+    const video = {
+      id: `vid-${crypto.randomUUID().slice(0, 8)}`,
+      courseSlug: course.slug,
+      moduleIndex: 1,
+      lessonIndex: existingCount + 1,
+      title,
+      description: description || "Recorded CyberLynx instructor deep-dive.",
+      durationSec: Math.round(durationMin * 60),
+      storageKey,
+      uploadedFileName,
+      externalUrl,
+      chapters: [
+        { timeSec: 0, label: "Introduction & Lab Scope" },
+        { timeSec: Math.round(durationMin * 20), label: "Live Walkthrough" },
+      ],
+      isFreePreview,
+      createdAt: new Date().toISOString(),
+    };
+
+    store.videos.push(video);
+    await flushStoreToSupabase(store);
+
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_VIDEO_UPLOADED",
+      resource: "VideoLecture",
+      resourceId: video.id,
+      ipAddress: getClientIp(req.headers),
+      details: `Uploaded recorded lecture "${title}" to ${course.slug} (${storedInSupabase ? "Supabase Storage" : "Local"})`,
+    });
+
+    return NextResponse.json({ video, storedInSupabase }, { status: 201 });
+  } catch (err) {
+    console.error("Video upload error:", err);
+    return NextResponse.json({ error: "Failed to upload recorded lecture" }, { status: 500 });
+  }
+}

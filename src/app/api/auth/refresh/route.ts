@@ -1,0 +1,71 @@
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import {
+  clearAuthCookies,
+  issueSessionTokens,
+  REFRESH_COOKIE_NAME,
+  setAuthCookies,
+  verifyRefreshToken,
+} from "@/lib/auth";
+import { ensureStoreReady, persistLocalStore } from "@/lib/db";
+import { getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
+
+export async function POST(req: Request) {
+  if (!verifyCsrfOrigin(req.headers)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const cookieStore = await cookies();
+  const rawToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+  if (!rawToken) {
+    return NextResponse.json({ error: "Missing refresh token" }, { status: 401 });
+  }
+
+  const decoded = await verifyRefreshToken(rawToken);
+  if (!decoded) {
+    await clearAuthCookies();
+    return NextResponse.json({ error: "Invalid refresh token" }, { status: 401 });
+  }
+
+  const store = await ensureStoreReady();
+  const tokenHash = sha256Hex(rawToken);
+  const stored = store.refreshTokens.find(
+    (t) =>
+      t.id === decoded.jti &&
+      t.tokenHash === tokenHash &&
+      !t.revokedAt &&
+      new Date(t.expiresAt).getTime() > Date.now()
+  );
+
+  if (!stored) {
+    await clearAuthCookies();
+    return NextResponse.json({ error: "Refresh token revoked or expired" }, { status: 401 });
+  }
+
+  const user = store.users.find((u) => u.id === decoded.sub);
+  if (!user) {
+    await clearAuthCookies();
+    return NextResponse.json({ error: "User not found" }, { status: 401 });
+  }
+
+  // Rotate refresh token
+  stored.revokedAt = new Date().toISOString();
+  persistLocalStore(store);
+
+  const { accessToken, refreshToken } = await issueSessionTokens(user, {
+    ipAddress: getClientIp(req.headers),
+    userAgent: req.headers.get("user-agent"),
+  });
+  await setAuthCookies(accessToken, refreshToken);
+
+  return NextResponse.json({
+    refreshed: true,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      emailVerified: user.emailVerified,
+    },
+  });
+}

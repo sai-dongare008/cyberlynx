@@ -1,7 +1,5 @@
-import { getAllBlogPosts } from "@/lib/blog";
-import PortfolioShell from "@/components/PortfolioShell";
+import CyberLynxLanding from "@/components/CyberLynxLanding";
 
 export default function HomePage() {
-  const posts = getAllBlogPosts();
-  return <PortfolioShell posts={posts} />;
+  return <CyberLynxLanding />;
 }

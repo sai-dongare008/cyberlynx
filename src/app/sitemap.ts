@@ -1,15 +1,14 @@
 import type { MetadataRoute } from "next";
-import { getAllBlogPosts } from "@/lib/blog";
+import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://saidongare.vercel.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cyberlynx.com";
 
-  const posts = getAllBlogPosts().map((post) => ({
-    url: `${siteUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.date),
-    changeFrequency: "monthly" as const,
-    priority: 0.7,
+  const courses = COURSES_CATALOG.map((c) => ({
+    url: `${siteUrl}/courses/${c.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly" as const,
+    priority: 0.85,
   }));
 
   return [
@@ -19,6 +18,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1.0,
     },
-    ...posts,
+    {
+      url: `${siteUrl}/live`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    ...courses,
   ];
 }
