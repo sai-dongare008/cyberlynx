@@ -4,7 +4,9 @@ import { NextResponse } from "next/server";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { verifySignedMediaToken } from "@/lib/media-live";
 
-const VIDEO_UPLOAD_DIR = path.join(process.cwd(), ".cyberlynx-uploads", "videos");
+const VIDEO_UPLOAD_DIR = process.env.VERCEL
+  ? "/tmp/.cyberlynx-uploads/videos"
+  : path.join(process.cwd(), ".cyberlynx-uploads", "videos");
 
 /**
  * GET /api/media/stream?key=...&uid=...&exp=...&sig=...

@@ -290,7 +290,9 @@ export interface LocalStoreData {
   attendance: Array<{ sessionId: string; userId: string; joinedAt: string; provider: string }>;
 }
 
-const LOCAL_DB_PATH = path.join(process.cwd(), ".cyberlynx-local-db.json");
+const LOCAL_DB_PATH = process.env.VERCEL
+  ? "/tmp/.cyberlynx-local-db.json"
+  : path.join(process.cwd(), ".cyberlynx-local-db.json");
 
 function createInitialStore(): LocalStoreData {
   return {

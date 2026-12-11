@@ -22,7 +22,9 @@ import {
   uploadBufferToSupabaseStorage,
 } from "@/lib/supabase";
 
-const UPLOAD_DIR = path.join(process.cwd(), ".cyberlynx-uploads");
+const UPLOAD_DIR = process.env.VERCEL
+  ? "/tmp/.cyberlynx-uploads"
+  : path.join(process.cwd(), ".cyberlynx-uploads");
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 function detectImageExtension(buf: Buffer): string | null {

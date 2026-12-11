@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate",
     "api:dev": "tsx watch server/src/index.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

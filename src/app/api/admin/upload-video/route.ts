@@ -15,7 +15,9 @@ import {
   uploadBufferToSupabaseStorage,
 } from "@/lib/supabase";
 
-const VIDEO_UPLOAD_DIR = path.join(process.cwd(), ".cyberlynx-uploads", "videos");
+const VIDEO_UPLOAD_DIR = process.env.VERCEL
+  ? "/tmp/.cyberlynx-uploads/videos"
+  : path.join(process.cwd(), ".cyberlynx-uploads", "videos");
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB
 
 export async function POST(req: Request) {
