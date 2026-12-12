@@ -70,8 +70,10 @@ interface AdminPayload {
     name: string;
     email: string;
     username: string | null;
+    mobileNumber?: string | null;
     role: string;
     emailVerified: boolean;
+    accountApproved?: boolean;
   }>;
   enrollments: Array<{
     id: string;
@@ -1064,8 +1066,9 @@ export default function AdminPanelPage() {
                     <thead className="border-b border-white/10 text-[10px] text-white/55 uppercase">
                       <tr>
                         <th className="py-2">Name</th>
-                        <th className="py-2">Email / Username</th>
+                        <th className="py-2">Mobile / Email / Username</th>
                         <th className="py-2">Role</th>
+                        <th className="py-2">Login Status</th>
                         <th className="py-2">Change Role</th>
                       </tr>
                     </thead>
@@ -1074,9 +1077,32 @@ export default function AdminPanelPage() {
                         <tr key={u.id}>
                           <td className="py-2.5 text-white">{u.name}</td>
                           <td className="py-2.5 font-mono text-white/75">
+                            {u.mobileNumber ? `${u.mobileNumber} · ` : ""}
                             {u.email} {u.username ? `(@${u.username})` : ""}
                           </td>
                           <td className="py-2.5 text-[#2EE6C5]">{u.role}</td>
+                          <td className="py-2.5">
+                            {u.role === "ADMIN" ? (
+                              <span className="text-[#F2B84B]">Approved</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  runAction(
+                                    { action: "toggle-user-approval", userId: u.id },
+                                    `Updated login approval for ${u.email}`
+                                  )
+                                }
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                                  u.accountApproved !== false
+                                    ? "bg-[#2EE6C5]/15 text-[#2EE6C5]"
+                                    : "bg-red-500/20 text-red-300"
+                                }`}
+                              >
+                                {u.accountApproved !== false ? "Approved" : "Suspended"}
+                              </button>
+                            )}
+                          </td>
                           <td className="py-2.5">
                             <select
                               value={u.role}

@@ -74,14 +74,16 @@ enum RefundStatus {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  username      String?        @unique
-  name          String
-  passwordHash  String?
-  role          Role           @default(STUDENT)
-  emailVerified Boolean        @default(false)
-  googleId      String?        @unique
+  id              String         @id @default(cuid())
+  email           String         @unique
+  username        String?        @unique
+  mobileNumber    String?        @unique
+  name            String
+  passwordHash    String?
+  role            Role           @default(STUDENT)
+  emailVerified   Boolean        @default(false)
+  accountApproved Boolean        @default(true)
+  googleId        String?        @unique
   avatarUrl     String?
   totpSecret    String?
   totpEnabled   Boolean        @default(false)

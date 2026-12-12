@@ -6,7 +6,13 @@ import {
   issueSessionTokens,
   setAuthCookies,
 } from "@/lib/auth";
-import { ensureStoreReady, flushStoreToSupabase, recordAuditLog } from "@/lib/db";
+import {
+  doesMobileMatch,
+  flushStoreToSupabase,
+  normalizeMobileNumber,
+  recordAuditLog,
+  refreshUsersFromStore,
+} from "@/lib/db";
 import { sendCyberLynxEmail } from "@/lib/email";
 import {
   checkRateLimit,
@@ -18,6 +24,7 @@ import {
 
 const RegisterSchema = z.object({
   name: z.string().trim().min(2).max(80),
+  mobileNumber: z.string().trim().min(10).max(20),
   email: z.string().trim().email().max(160),
   password: z
     .string()
@@ -49,24 +56,46 @@ export async function POST(req: Request) {
       );
     }
 
-    const store = await ensureStoreReady();
+    const normalizedMobile = normalizeMobileNumber(parsed.data.mobileNumber);
+    if (!normalizedMobile) {
+      return NextResponse.json(
+        { error: "Enter a valid 10–15 digit mobile number." },
+        { status: 400 }
+      );
+    }
+
+    const store = await refreshUsersFromStore();
     const email = parsed.data.email.toLowerCase();
-    const existing = store.users.find((u) => u.email === email);
-    if (existing) {
+
+    if (store.users.some((u) => u.email.toLowerCase() === email)) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
       );
     }
 
+    if (store.users.some((u) => doesMobileMatch(u.mobileNumber, normalizedMobile))) {
+      return NextResponse.json(
+        { error: "An account with this mobile number already exists." },
+        { status: 409 }
+      );
+    }
+
     const passwordHash = await hashPassword(parsed.data.password);
+    const hasEmailProvider = Boolean(process.env.RESEND_API_KEY);
+    const isDevNoResend =
+      process.env.NODE_ENV !== "production" && !hasEmailProvider;
+
     const user = {
       id: `usr-${crypto.randomUUID()}`,
       email,
+      username: null,
+      mobileNumber: normalizedMobile,
       name: sanitizePlainText(parsed.data.name, 80),
       passwordHash,
       role: "STUDENT" as const,
-      emailVerified: false,
+      emailVerified: !hasEmailProvider && process.env.NODE_ENV === "production",
+      accountApproved: true,
       googleId: null,
       totpSecret: null,
       totpEnabled: false,
@@ -77,12 +106,18 @@ export async function POST(req: Request) {
     store.users.push(user);
     await flushStoreToSupabase(store);
 
-    const otp = await createOtp(email, "VERIFY_EMAIL", user.id);
-    await sendCyberLynxEmail({
-      to: email,
-      subject: "Verify your CyberLynx Academy account",
-      html: `<p>Welcome to CyberLynx, ${user.name}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
-    });
+    let devOtpHint: string | undefined;
+    if (hasEmailProvider || isDevNoResend) {
+      const otp = await createOtp(email, "VERIFY_EMAIL", user.id);
+      await sendCyberLynxEmail({
+        to: email,
+        subject: "Verify your CyberLynx Academy account",
+        html: `<p>Welcome to CyberLynx, ${user.name}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
+      });
+      if (isDevNoResend) {
+        devOtpHint = otp;
+      }
+    }
 
     const { accessToken, refreshToken } = await issueSessionTokens(user, {
       ipAddress: ip,
@@ -97,23 +132,22 @@ export async function POST(req: Request) {
       resource: "User",
       resourceId: user.id,
       ipAddress: ip,
-      details: "Student account registered; email OTP dispatched.",
+      details: `Registered with mobile ${normalizedMobile} and stored in database.`,
     });
-
-    const isDevNoResend =
-      process.env.NODE_ENV !== "production" && !process.env.RESEND_API_KEY;
 
     return NextResponse.json(
       {
         user: {
           id: user.id,
           email: user.email,
+          mobileNumber: user.mobileNumber,
           name: user.name,
           role: user.role,
           emailVerified: user.emailVerified,
+          accountApproved: user.accountApproved,
         },
-        requiresOtpVerification: true,
-        ...(isDevNoResend ? { devOtpHint: otp } : {}),
+        requiresOtpVerification: hasEmailProvider || isDevNoResend,
+        ...(devOtpHint ? { devOtpHint } : {}),
       },
       { status: 201 }
     );

@@ -5,7 +5,11 @@ import {
   setAuthCookies,
   verifyTotpCode,
 } from "@/lib/auth";
-import { ensureStoreReady, recordAuditLog } from "@/lib/db";
+import {
+  findUserByIdentifier,
+  recordAuditLog,
+  refreshUsersFromStore,
+} from "@/lib/db";
 import {
   checkRateLimit,
   getClientIp,
@@ -16,6 +20,7 @@ import {
 const LoginSchema = z.object({
   identifier: z.string().trim().min(2).max(160).optional(),
   email: z.string().trim().min(2).max(160).optional(),
+  mobileNumber: z.string().trim().min(10).max(20).optional(),
   password: z.string().min(1),
   totpCode: z.string().optional(),
 });
@@ -38,33 +43,68 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid login credentials" }, { status: 400 });
     }
 
-    const rawId = (parsed.data.identifier || parsed.data.email || "").trim().toLowerCase();
+    const rawId = (
+      parsed.data.identifier ||
+      parsed.data.mobileNumber ||
+      parsed.data.email ||
+      ""
+    ).trim();
     if (!rawId) {
-      return NextResponse.json({ error: "Email or username is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Mobile number, email, or username is required" },
+        { status: 400 }
+      );
     }
 
-    const store = await ensureStoreReady();
-    const user = store.users.find(
-      (u) => u.email.toLowerCase() === rawId || (u.username && u.username.toLowerCase() === rawId)
-    );
+    const store = await refreshUsersFromStore();
+    const user = findUserByIdentifier(store.users, rawId);
 
     if (!user || !user.passwordHash) {
-      return NextResponse.json({ error: "Invalid username/email or password" }, { status: 401 });
+      await recordAuditLog({
+        actorEmail: rawId.toLowerCase(),
+        action: "LOGIN_FAILED_UNKNOWN_USER",
+        resource: "Auth",
+        ipAddress: ip,
+        details: "Login denied: account details not found in database",
+      });
+      return NextResponse.json(
+        { error: "Invalid mobile number / email or password" },
+        { status: 401 }
+      );
     }
 
     const ok = await verifyPassword(user.passwordHash, parsed.data.password);
     if (!ok) {
       await recordAuditLog({
-        actorEmail: rawId,
+        actorId: user.id,
+        actorEmail: user.email,
         action: "LOGIN_FAILED",
         resource: "Auth",
         ipAddress: ip,
         details: "Invalid password attempt",
       });
-      return NextResponse.json({ error: "Invalid username/email or password" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Invalid mobile number / email or password" },
+        { status: 401 }
+      );
+    }
+
+    if (user.accountApproved === false) {
+      await recordAuditLog({
+        actorId: user.id,
+        actorEmail: user.email,
+        action: "LOGIN_REJECTED_NOT_APPROVED",
+        resource: "Auth",
+        ipAddress: ip,
+        details: "Login blocked because account approval is disabled",
+      });
+      return NextResponse.json(
+        { error: "Your account is awaiting admin approval or has been suspended." },
+        { status: 403 }
+      );
     }
 
     // Enforce Admin 2FA when enabled
@@ -92,19 +132,22 @@ export async function POST(req: Request) {
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
-      action: "LOGIN_SUCCESS",
+      action: "LOGIN_APPROVED",
       resource: "Auth",
       ipAddress: ip,
-      details: `Signed in as ${user.role}`,
+      details: `Database details verified & login approved (${user.role})`,
     });
 
     return NextResponse.json({
+      approved: true,
       user: {
         id: user.id,
         email: user.email,
+        mobileNumber: user.mobileNumber ?? null,
         name: user.name,
         role: user.role,
         emailVerified: user.emailVerified,
+        accountApproved: true,
         totpEnabled: user.totpEnabled,
       },
     });

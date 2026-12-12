@@ -78,10 +78,12 @@ export async function loadStoreFromSupabase(): Promise<Partial<LocalStoreData> |
       id: r.id,
       email: r.email,
       username: r.username,
+      mobileNumber: r.mobile_number ?? null,
       name: r.name,
       passwordHash: r.password_hash,
       role: r.role,
       emailVerified: Boolean(r.email_verified),
+      accountApproved: r.account_approved !== false,
       googleId: r.google_id,
       totpSecret: r.totp_secret,
       totpEnabled: Boolean(r.totp_enabled),
@@ -332,6 +334,33 @@ export async function loadStoreFromSupabase(): Promise<Partial<LocalStoreData> |
   }
 }
 
+export async function fetchUsersFromSupabase(): Promise<DbUser[] | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from("clx_users").select("*");
+    if (error || !data) return null;
+    return data.map((r) => ({
+      id: r.id,
+      email: r.email,
+      username: r.username,
+      mobileNumber: r.mobile_number ?? null,
+      name: r.name,
+      passwordHash: r.password_hash,
+      role: r.role,
+      emailVerified: Boolean(r.email_verified),
+      accountApproved: r.account_approved !== false,
+      googleId: r.google_id,
+      totpSecret: r.totp_secret,
+      totpEnabled: Boolean(r.totp_enabled),
+      certifications: Array.isArray(r.certifications) ? r.certifications : [],
+      createdAt: r.created_at,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Syncs store state cleanly to Supabase Postgres tables.
  */
@@ -346,10 +375,12 @@ export async function syncStoreToSupabase(store: LocalStoreData): Promise<void> 
           id: u.id,
           email: u.email,
           username: u.username ?? null,
+          mobile_number: u.mobileNumber ?? null,
           name: u.name,
           password_hash: u.passwordHash,
           role: u.role,
           email_verified: u.emailVerified,
+          account_approved: u.accountApproved !== false,
           google_id: u.googleId,
           totp_secret: u.totpSecret,
           totp_enabled: u.totpEnabled,

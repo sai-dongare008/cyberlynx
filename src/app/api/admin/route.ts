@@ -34,9 +34,11 @@ export async function GET(req: Request) {
       id: u.id,
       email: u.email,
       username: u.username ?? null,
+      mobileNumber: u.mobileNumber ?? null,
       name: u.name,
       role: u.role,
       emailVerified: u.emailVerified,
+      accountApproved: u.accountApproved !== false,
       totpEnabled: u.totpEnabled,
       createdAt: u.createdAt,
     })),
@@ -311,7 +313,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid user or role" }, { status: 400 });
     }
     target.role = newRole;
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
@@ -322,6 +324,25 @@ export async function POST(req: Request) {
       details: `Changed ${target.email} role to ${newRole}`,
     });
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "toggle-user-approval") {
+    const target = store.users.find((u) => u.id === String(body?.userId || ""));
+    if (!target || target.role === "ADMIN") {
+      return NextResponse.json({ error: "Cannot modify admin approval status" }, { status: 400 });
+    }
+    target.accountApproved = target.accountApproved === false;
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: target.accountApproved ? "ADMIN_USER_APPROVED" : "ADMIN_USER_SUSPENDED",
+      resource: "User",
+      resourceId: target.id,
+      ipAddress: ip,
+      details: `${target.accountApproved ? "Approved" : "Suspended"} login access for ${target.email}`,
+    });
+    return NextResponse.json({ accountApproved: target.accountApproved });
   }
 
   if (action === "grant-enrollment") {

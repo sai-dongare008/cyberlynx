@@ -10,6 +10,7 @@ import {
 import { hashPassword } from "@/lib/security";
 import { isSupabaseAdminConfigured } from "@/lib/supabase";
 import {
+  fetchUsersFromSupabase,
   loadStoreFromSupabase,
   syncStoreToSupabase,
 } from "@/lib/supabase-sync";
@@ -50,15 +51,50 @@ export interface DbUser {
   id: string;
   email: string;
   username?: string | null;
+  mobileNumber?: string | null;
   name: string;
   passwordHash: string | null;
   role: Role;
   emailVerified: boolean;
+  accountApproved?: boolean;
   googleId: string | null;
   totpSecret: string | null;
   totpEnabled: boolean;
   certifications: string[];
   createdAt: string;
+}
+
+export function normalizeMobileNumber(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) return null;
+  return digits;
+}
+
+export function doesMobileMatch(stored: string | null | undefined, input: string): boolean {
+  if (!stored) return false;
+  const a = stored.replace(/\D/g, "");
+  const b = input.replace(/\D/g, "");
+  if (!a || !b || b.length < 10) return false;
+  if (a === b) return true;
+  if (a.length === 12 && a.startsWith("91") && a.slice(2) === b) return true;
+  if (b.length === 12 && b.startsWith("91") && b.slice(2) === a) return true;
+  return false;
+}
+
+export function findUserByIdentifier(users: DbUser[], rawIdentifier: string): DbUser | undefined {
+  const trimmed = rawIdentifier.trim();
+  const lower = trimmed.toLowerCase();
+  const byEmailOrUsername = users.find(
+    (u) =>
+      u.email.toLowerCase() === lower ||
+      (u.username && u.username.toLowerCase() === lower)
+  );
+  if (byEmailOrUsername) return byEmailOrUsername;
+
+  if (/^[\d+\s()-]{10,20}$/.test(trimmed)) {
+    return users.find((u) => doesMobileMatch(u.mobileNumber, trimmed));
+  }
+  return undefined;
 }
 
 export interface DbRefreshToken {
@@ -604,6 +640,17 @@ export function persistLocalStore(store: LocalStoreData): void {
       .then(() => syncStoreToSupabase(store))
       .catch(() => {});
   }
+}
+
+export async function refreshUsersFromStore(): Promise<LocalStoreData> {
+  const store = await ensureStoreReady();
+  if (isSupabaseAdminConfigured()) {
+    const freshUsers = await fetchUsersFromSupabase();
+    if (freshUsers && freshUsers.length > 0) {
+      store.users = freshUsers;
+    }
+  }
+  return store;
 }
 
 export async function flushStoreToSupabase(store: LocalStoreData): Promise<void> {
