@@ -121,10 +121,15 @@ export default function CyberLynxLanding() {
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               LIVE CLASSES · ZOOM &amp; GOOGLE MEET
             </p>
-            <h1 className="text-[46px] leading-[1.03] font-light tracking-[-0.03em] text-slate-900 sm:text-[64px] lg:text-[72px] dark:text-white">
+            <h1
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-[46px] leading-[1.03] font-bold tracking-[-0.03em] text-slate-900 sm:text-[64px] lg:text-[72px]"
+            >
               Learn from
               <br />
-              live cyber
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                live cyber
+              </span>
               <br />
               attacks.
             </h1>
@@ -163,10 +168,15 @@ export default function CyberLynxLanding() {
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               STUDY MATERIAL · RECORDED LECTURES · LAB GUIDES
             </p>
-            <h2 className="text-4xl leading-[1.08] font-light tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+            <h2
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-4xl leading-[1.08] font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl"
+            >
               Recorded lectures
               <br />
-              &amp; study material
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                &amp; study material
+              </span>
             </h2>
             <p className="text-[15px] leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
               Stream chapter-indexed HD recordings with speed controls, resume
@@ -201,10 +211,15 @@ export default function CyberLynxLanding() {
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               EXECUTIVE PORTAL · PROGRESS · CERTIFICATES
             </p>
-            <h2 className="text-4xl leading-[1.08] font-light tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+            <h2
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-4xl leading-[1.08] font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl"
+            >
               Professional
               <br />
-              student dashboard
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                student dashboard
+              </span>
             </h2>
             <p className="text-[15px] leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
               Monitor lab completion percentages, launch unlocked live Zoom &amp;
@@ -239,10 +254,15 @@ export default function CyberLynxLanding() {
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               MOBILE NUMBER · EMAIL · PASSWORD AUTHENTICATION
             </p>
-            <h2 className="text-4xl leading-[1.12] font-light tracking-[-0.03em] text-slate-900 sm:text-6xl dark:text-white">
+            <h2
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-4xl leading-[1.12] font-bold tracking-[-0.03em] text-slate-900 sm:text-6xl"
+            >
               Verified access to
               <br />
-              CyberLynx Portal.
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                CyberLynx Portal.
+              </span>
             </h2>
             <p className="mx-auto max-w-[500px] text-[15px] text-slate-600 dark:font-light dark:text-white/70">
               Sign up with your mobile number, email, and password or verify your
