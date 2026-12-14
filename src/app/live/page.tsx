@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, Clock, ExternalLink, Lock, ShieldCheck, UploadCloud, UserPlus, Video } from "lucide-react";
+import { Calendar, Clock, ExternalLink, Lock, ShieldCheck, UserPlus, Video } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
@@ -189,65 +189,46 @@ export default function LiveClassesPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               <div>
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                  Live Class Pass
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
+                  REGISTRATION LINK
                 </p>
-                <p className="text-xs text-slate-500 dark:text-white/60">
-                  Register first, then complete the ₹29 QR payment below.
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Create or sign in to your CyberLynx student account.
                 </p>
               </div>
-              <span className="rounded-full bg-[#6D4AFF]/10 px-4 py-1.5 font-mono text-base font-semibold text-[#6D4AFF] dark:bg-[#7B5CFA]/20 dark:text-[#2EE6C5]">
-                ₹29
-              </span>
+              <Link
+                href="/login"
+                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-2.5"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Register / Login
+              </Link>
             </div>
           </div>
 
-          <div className="clx-glass flex flex-col items-center justify-between space-y-5 rounded-2xl p-6 text-center lg:col-span-6">
-            {/* Registration Link ABOVE Scanner */}
-            <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                STEP 1 · REGISTRATION LINK
-              </p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-white/70">
-                Create or verify your CyberLynx student account before uploading your payment screenshot.
-              </p>
-              <Link
-                href="/login"
-                className="clx-pill-btn mt-3 inline-flex items-center gap-2 px-6 py-2.5"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Register / Login Link
-              </Link>
-            </div>
-
-            {/* Clean QR Scanner ONLY (No name, amount, UPI ID, app name, or logo) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-slate-900 uppercase dark:text-white">
-                <span>Live Class Fee:</span>
-                <span className="font-mono text-base font-bold text-[#0D9488] dark:text-[#2EE6C5]">
-                  ₹29
-                </span>
-              </div>
-
-              <div className="mx-auto inline-block overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-white/15">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/upi-qr.png"
-                  alt="QR Scanner"
-                  className="h-auto w-[210px] object-contain sm:w-[230px]"
-                />
-              </div>
+          <div className="clx-glass flex flex-col items-center justify-center space-y-4 rounded-2xl p-6 text-center lg:col-span-6">
+            {/* Clean QR Scanner ONLY (No details or extra UI below scanner) */}
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-slate-900 uppercase">
+              <span>Live Class Fee:</span>
+              <span className="font-mono text-base font-bold text-[#0D9488]">
+                ₹29
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="clx-pill-btn inline-flex w-full items-center justify-center gap-2 px-6 py-3"
+              aria-label="Open QR payment modal"
+              className="mx-auto inline-block cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-[#6D4AFF]/50 hover:shadow-md"
             >
-              <UploadCloud className="h-4 w-4" />
-              Upload ₹29 Payment Screenshot
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/upi-qr.png"
+                alt="QR Scanner"
+                className="h-auto w-[220px] object-contain sm:w-[245px]"
+              />
             </button>
           </div>
         </div>
