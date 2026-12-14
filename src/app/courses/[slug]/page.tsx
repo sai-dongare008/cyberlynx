@@ -27,8 +27,8 @@ export default function CourseDetailPage({
 
       <main className="relative z-10 mx-auto max-w-[1140px] px-6 pt-28 pb-20 sm:px-10">
         <div className="mb-4 text-xs text-white/55">
-          <Link href="/#courses" className="hover:text-white">
-            ← All Courses
+          <Link href="/" className="hover:text-white">
+            ← Home
           </Link>
         </div>
 

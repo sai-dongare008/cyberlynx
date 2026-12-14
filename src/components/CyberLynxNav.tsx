@@ -15,7 +15,6 @@ interface NavUser {
 export function CyberLynxLogo() {
   return (
     <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
-      {/* Glowing triangle-shield prism mark matching reference video logo */}
       <svg
         width="26"
         height="26"
@@ -51,7 +50,8 @@ export function CyberLynxLogo() {
   );
 }
 
-export function CyberLynxNav({ onEnrolClick }: { onEnrolClick?: () => void }) {
+export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
+  void props.onEnrolClick;
   const router = useRouter();
   const [user, setUser] = useState<NavUser | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -85,28 +85,16 @@ export function CyberLynxNav({ onEnrolClick }: { onEnrolClick?: () => void }) {
           className="hidden items-center gap-7 md:flex"
         >
           <Link
-            href="/#courses"
-            className="text-[11px] font-medium tracking-[0.18em] text-white/70 uppercase transition-colors hover:text-white"
-          >
-            COURSES
-          </Link>
-          <Link
             href="/live"
-            className="text-[11px] font-medium tracking-[0.18em] text-white/70 uppercase transition-colors hover:text-white"
+            className="text-[11px] font-medium tracking-[0.18em] text-white/75 uppercase transition-colors hover:text-white"
           >
-            LIVE CLASSES
+            LIVE CLASS
           </Link>
           <Link
             href="/learn/ethical-hacking"
-            className="text-[11px] font-medium tracking-[0.18em] text-white/70 uppercase transition-colors hover:text-white"
+            className="text-[11px] font-medium tracking-[0.18em] text-white/75 uppercase transition-colors hover:text-white"
           >
             MATERIAL
-          </Link>
-          <Link
-            href="/#pricing"
-            className="text-[11px] font-medium tracking-[0.18em] text-white/70 uppercase transition-colors hover:text-white"
-          >
-            PRICING
           </Link>
 
           {user ? (
@@ -128,28 +116,13 @@ export function CyberLynxNav({ onEnrolClick }: { onEnrolClick?: () => void }) {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-4">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-white/80 uppercase transition hover:text-white"
-              >
-                <User className="h-3.5 w-3.5 text-[#F2B84B]" />
-                LOGIN
-              </Link>
-              {onEnrolClick ? (
-                <button
-                  type="button"
-                  onClick={onEnrolClick}
-                  className="clx-pill-btn px-4 py-2"
-                >
-                  JOIN A BATCH
-                </button>
-              ) : (
-                <Link href="/#pricing" className="clx-pill-btn px-4 py-2">
-                  JOIN A BATCH
-                </Link>
-              )}
-            </div>
+            <Link
+              href="/login"
+              className="clx-pill-btn inline-flex items-center gap-1.5 px-5 py-2"
+            >
+              <User className="h-3.5 w-3.5" />
+              LOGIN
+            </Link>
           )}
         </nav>
 
@@ -166,17 +139,19 @@ export function CyberLynxNav({ onEnrolClick }: { onEnrolClick?: () => void }) {
       {mobileOpen && (
         <div className="border-t border-white/10 bg-[#05040A]/95 px-6 py-5 backdrop-blur-xl md:hidden">
           <div className="flex flex-col gap-4">
-            <Link href="/#courses" onClick={() => setMobileOpen(false)} className="text-xs tracking-[0.18em] text-white/80 uppercase">
-              Courses
+            <Link
+              href="/live"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs tracking-[0.18em] text-white/80 uppercase"
+            >
+              Live Class
             </Link>
-            <Link href="/live" onClick={() => setMobileOpen(false)} className="text-xs tracking-[0.18em] text-white/80 uppercase">
-              Live Classes
-            </Link>
-            <Link href="/learn/ethical-hacking" onClick={() => setMobileOpen(false)} className="text-xs tracking-[0.18em] text-white/80 uppercase">
-              Study Material
-            </Link>
-            <Link href="/#pricing" onClick={() => setMobileOpen(false)} className="text-xs tracking-[0.18em] text-white/80 uppercase">
-              Pricing
+            <Link
+              href="/learn/ethical-hacking"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs tracking-[0.18em] text-white/80 uppercase"
+            >
+              Material
             </Link>
             {user ? (
               <Link
@@ -187,22 +162,13 @@ export function CyberLynxNav({ onEnrolClick }: { onEnrolClick?: () => void }) {
                 Open {user.role === "ADMIN" ? "Admin Panel" : "Dashboard"}
               </Link>
             ) : (
-              <div className="flex gap-3 pt-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-full border border-white/20 py-2.5 text-center text-xs font-semibold tracking-widest uppercase"
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/#pricing"
-                  onClick={() => setMobileOpen(false)}
-                  className="clx-pill-btn flex-1 py-2.5 text-center"
-                >
-                  Join a Batch
-                </Link>
-              </div>
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="clx-pill-btn py-2.5 text-center"
+              >
+                Login
+              </Link>
             )}
           </div>
         </div>

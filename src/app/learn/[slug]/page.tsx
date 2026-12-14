@@ -235,8 +235,8 @@ export default function LearnCoursePage({
                         <p className="text-xs text-white/65">
                           Only enrolled students receive signed expiring CloudFront/Stream URLs.
                         </p>
-                        <Link href="/#pricing" className="clx-pill-btn inline-block px-5 py-2">
-                          Enrol to Unlock
+                        <Link href="/login" className="clx-pill-btn inline-block px-5 py-2">
+                          Login to Unlock
                         </Link>
                       </div>
                     ) : (
