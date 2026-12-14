@@ -1,73 +1,90 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --color-clx-bg: #05040A;
-  --color-clx-purple: #7B5CFA;
-  --color-clx-gold: #F2B84B;
-  --color-clx-teal: #2EE6C5;
+  --color-clx-bg: #F8FAFC;
+  --color-clx-purple: #6D4AFF;
+  --color-clx-gold: #D97706;
+  --color-clx-teal: #0D9488;
 }
 
-:root {
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-pure: #F8FAFC;
+  --clx-surface: rgba(255, 255, 255, 0.9);
+  --clx-border: rgba(15, 23, 42, 0.09);
+  --clx-shadow: 0 18px 42px rgba(15, 23, 42, 0.06);
+  --clx-purple: #6D4AFF;
+  --clx-gold: #D97706;
+  --clx-teal: #0D9488;
+  --clx-track: #F1F5F9;
+}
+
+[data-theme="dark"] {
   color-scheme: dark;
   --bg-pure: #05040A;
+  --clx-surface: rgba(14, 12, 26, 0.72);
+  --clx-border: rgba(255, 255, 255, 0.1);
+  --clx-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
   --clx-purple: #7B5CFA;
   --clx-gold: #F2B84B;
   --clx-teal: #2EE6C5;
+  --clx-track: #05040A;
 }
 
 html {
-  background-color: #05040A;
-  color: #ffffff;
+  background-color: var(--bg-pure);
 }
 
 body {
-  background-color: #05040A;
-  color: #ffffff;
+  background-color: var(--bg-pure);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom thin purple scrollbar matching CyberLynx spec */
+/* Custom thin purple scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #05040A;
+  background: var(--clx-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #7B5CFA 0%, #2EE6C5 100%);
+  background: linear-gradient(180deg, #6D4AFF 0%, #0D9488 100%);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9277FF;
+  background: #7B5CFA;
 }
 
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #7B5CFA #05040A;
+  scrollbar-color: #6D4AFF var(--clx-track);
 }
 
-/* Reference-style glass card surface */
+/* Adaptive clean card surface: crisp white elevation in light theme, obsidian glass in dark */
 .clx-glass {
-  background: rgba(14, 12, 26, 0.72);
+  background: var(--clx-surface);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  border: 1px solid var(--clx-border);
+  box-shadow: var(--clx-shadow);
 }
 
 .clx-pill-btn {
-  background: #7B5CFA;
+  background: #6D4AFF;
   color: #ffffff;
   border-radius: 9999px;
   font-size: 11px;
@@ -75,20 +92,19 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 0 28px rgba(123, 92, 250, 0.35);
+  box-shadow: 0 8px 24px rgba(109, 74, 255, 0.28);
 }
 
 .clx-pill-btn:hover {
-  background: #8B6EFF;
+  background: #5B38F2;
   transform: translateY(-1px);
-  box-shadow: 0 0 36px rgba(123, 92, 250, 0.55);
+  box-shadow: 0 12px 28px rgba(109, 74, 255, 0.38);
 }
 
 .clx-pill-btn:active {
   transform: translateY(0);
 }
 
-/* Floating gentle drift for trusted company tags */
 @keyframes clx-float {
   0%, 100% {
     transform: translate3d(0, 0, 0);
@@ -103,12 +119,12 @@ body {
 }
 
 ::selection {
-  background: rgba(123, 92, 250, 0.4);
-  color: #ffffff;
+  background: rgba(109, 74, 255, 0.22);
+  color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid #7B5CFA;
+  outline: 2px solid #6D4AFF;
   outline-offset: 3px;
 }
 
@@ -119,8 +135,9 @@ body {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -185,19 +185,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#05040A] text-white">
-      {/* Keep the glowing triangle particle background */}
+    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxCanvas dimmed />
       <CyberLynxNav />
 
       <main className="relative z-10 mx-auto flex min-h-screen max-w-[1100px] items-center justify-center px-6 pt-24 pb-16">
-        <div className="clx-glass w-full max-w-md rounded-2xl border border-white/15 p-7 sm:p-9">
+        <div className="clx-glass w-full max-w-md rounded-2xl p-7 sm:p-9">
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-semibold tracking-[0.2em] text-[#F2B84B] uppercase">
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                 CYBERLYNX ACCESS PORTAL
               </p>
-              <h1 className="mt-1 text-3xl font-light tracking-tight text-white">
+              <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900 dark:text-white">
                 {mode === "login"
                   ? "Sign in"
                   : mode === "register"
@@ -207,11 +206,11 @@ export default function LoginPage() {
                   : "Reset password"}
               </h1>
             </div>
-            <ShieldCheck className="h-7 w-7 text-[#2EE6C5]" />
+            <ShieldCheck className="h-7 w-7 text-[#0D9488] dark:text-[#2EE6C5]" />
           </div>
 
           {/* Mode tabs */}
-          <div className="mb-6 flex gap-2 rounded-full border border-white/10 bg-black/40 p-1 text-xs">
+          <div className="mb-6 flex gap-2 rounded-full border border-slate-200 bg-slate-100 p-1 text-xs dark:border-white/10 dark:bg-black/40">
             <button
               type="button"
               onClick={() => {
@@ -219,7 +218,9 @@ export default function LoginPage() {
                 setError(null);
               }}
               className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "login" ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                mode === "login"
+                  ? "bg-[#6D4AFF] text-white shadow-sm"
+                  : "text-slate-600 dark:text-white/60"
               }`}
             >
               Sign In
@@ -231,7 +232,9 @@ export default function LoginPage() {
                 setError(null);
               }}
               className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "register" ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                mode === "register"
+                  ? "bg-[#6D4AFF] text-white shadow-sm"
+                  : "text-slate-600 dark:text-white/60"
               }`}
             >
               Sign Up
@@ -243,7 +246,9 @@ export default function LoginPage() {
                 setError(null);
               }}
               className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "forgot" ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                mode === "forgot"
+                  ? "bg-[#6D4AFF] text-white shadow-sm"
+                  : "text-slate-600 dark:text-white/60"
               }`}
             >
               Forgot
@@ -251,20 +256,20 @@ export default function LoginPage() {
           </div>
 
           {message && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#2EE6C5]/40 bg-[#2EE6C5]/10 p-3 text-xs text-[#2EE6C5]">
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{message}</span>
             </div>
           )}
 
           {devHint && (
-            <div className="mb-4 rounded-lg border border-[#F2B84B]/40 bg-[#F2B84B]/10 p-2.5 font-mono text-[11px] text-[#F2B84B]">
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-2.5 font-mono text-[11px] text-amber-800 dark:border-[#F2B84B]/40 dark:bg-[#F2B84B]/10 dark:text-[#F2B84B]">
               Dev OTP Hint: <strong>{devHint}</strong>
             </div>
           )}
 
           {error && (
-            <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
               {error}
             </div>
           )}
@@ -272,40 +277,40 @@ export default function LoginPage() {
           {mode === "login" && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Mobile Number, Email or Username
                 </label>
                 <div className="relative">
-                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="9876543210, you@domain.com, or username"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
               {needs2FA && (
                 <div>
-                  <label className="mb-1 block text-[11px] tracking-wider text-[#F2B84B] uppercase">
+                  <label className="mb-1 block text-[11px] font-medium tracking-wider text-[#D97706] uppercase dark:text-[#F2B84B]">
                     Admin 2FA Code
                   </label>
                   <input
@@ -314,7 +319,7 @@ export default function LoginPage() {
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
                     placeholder="6-digit TOTP"
-                    className="w-full rounded-lg border border-[#F2B84B]/40 bg-black/50 px-3 py-2 font-mono text-sm text-white"
+                    className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-[#F2B84B]/40 dark:bg-black/50 dark:text-white"
                   />
                 </div>
               )}
@@ -328,19 +333,19 @@ export default function LoginPage() {
                 Verify Details &amp; Sign In
               </button>
 
-              <p className="text-center text-[11px] text-white/50">
+              <p className="text-center text-[11px] text-slate-500 dark:text-white/50">
                 Credentials are verified against the CyberLynx database before login approval.
               </p>
 
-              <div className="rounded-xl border border-white/10 bg-black/40 p-3 text-[11px] text-white/60">
-                <p className="mb-1 font-semibold text-white/80">Student Demo Account:</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-white/10 dark:bg-black/40 dark:text-white/60">
+                <p className="mb-1 font-semibold text-slate-800 dark:text-white/80">Student Demo Account:</p>
                 <button
                   type="button"
                   onClick={() => {
                     setIdentifier("student@cyberlynx.com");
                     setPassword("CyberLynx@2026!");
                   }}
-                  className="text-[#2EE6C5] underline"
+                  className="font-medium text-[#6D4AFF] underline dark:text-[#2EE6C5]"
                 >
                   Fill Demo Student
                 </button>
@@ -351,27 +356,27 @@ export default function LoginPage() {
           {mode === "register" && (
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Full Name
                 </label>
                 <div className="relative">
-                  <User className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <User className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Aria Sharma"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Mobile Number
                 </label>
                 <div className="relative">
-                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="tel"
                     required
@@ -380,32 +385,32 @@ export default function LoginPage() {
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(e.target.value)}
                     placeholder="+91 9876543210"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 font-mono text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <Mail className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@domain.com"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Password (min 8 chars)
                 </label>
                 <div className="relative">
-                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                   <input
                     type="password"
                     required
@@ -413,7 +418,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Strong passphrase"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 text-sm text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
@@ -430,11 +435,11 @@ export default function LoginPage() {
 
           {mode === "otp" && (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <p className="text-xs text-white/70">
-                Enter the 6-digit OTP sent to <span className="text-[#2EE6C5]">{email}</span>.
+              <p className="text-xs text-slate-600 dark:text-white/70">
+                Enter the 6-digit OTP sent to <span className="font-medium text-[#0D9488] dark:text-[#2EE6C5]">{email}</span>.
               </p>
               <div className="relative">
-                <KeyRound className="absolute top-2.5 left-3 h-4 w-4 text-white/40" />
+                <KeyRound className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
                 <input
                   type="text"
                   required
@@ -442,7 +447,7 @@ export default function LoginPage() {
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full rounded-lg border border-white/15 bg-black/50 py-2 pr-3 pl-9 font-mono text-base tracking-[0.35em] text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-base tracking-[0.35em] text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                 />
               </div>
               <button type="submit" disabled={loading} className="clx-pill-btn w-full py-3">
@@ -454,7 +459,7 @@ export default function LoginPage() {
           {mode === "forgot" && (
             <form onSubmit={handleForgot} className="space-y-4">
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                   Account Email
                 </label>
                 <input
@@ -462,13 +467,13 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                 />
               </div>
               {resetStep === "confirm" && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                       6-Digit Reset OTP
                     </label>
                     <input
@@ -477,11 +482,11 @@ export default function LoginPage() {
                       maxLength={6}
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 font-mono text-sm text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
                       New Password
                     </label>
                     <input
@@ -490,7 +495,7 @@ export default function LoginPage() {
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                     />
                   </div>
                 </>
@@ -501,8 +506,8 @@ export default function LoginPage() {
             </form>
           )}
 
-          <p className="mt-6 text-center text-[11px] text-white/45">
-            <Link href="/" className="hover:text-white">
+          <p className="mt-6 text-center text-[11px] text-slate-500 dark:text-white/45">
+            <Link href="/" className="hover:text-slate-900 dark:hover:text-white">
               ← Return to cyberlynx.com
             </Link>
           </p>

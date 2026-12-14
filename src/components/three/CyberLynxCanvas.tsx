@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { buildAllShapes } from "@/components/three/shapeGenerators";
+import { useTheme } from "@/components/ThemeProvider";
 
 export interface MorphSceneState {
   /** Continuous morph index 0..5 across the 6 shapes */
@@ -111,6 +112,7 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
 `;
 
 const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uLightTheme;
   varying float vCore;
   varying float vPhase;
   varying float vColorSeed;
@@ -166,8 +168,27 @@ const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
     float whiteMix = clamp(vCore * 0.72 + vMouseHeat * 0.85, 0.0, 1.0);
     vec3 finalCol = mix(baseCol, colWhite, whiteMix);
 
+    if (uLightTheme > 0.5) {
+      vec3 lightGold   = vec3(0.851, 0.467, 0.024);
+      vec3 lightViolet = vec3(0.427, 0.290, 1.000);
+      vec3 lightTeal   = vec3(0.051, 0.580, 0.533);
+      vec3 lightCore   = vec3(0.118, 0.106, 0.294);
+      vec3 lBase;
+      if (vColorSeed < 0.36) {
+        lBase = mix(lightGold, lightViolet, vColorSeed / 0.36);
+      } else if (vColorSeed < 0.72) {
+        lBase = mix(lightViolet, lightTeal, (vColorSeed - 0.36) / 0.36);
+      } else {
+        lBase = mix(lightTeal, lightGold, (vColorSeed - 0.72) / 0.28);
+      }
+      finalCol = mix(lBase, lightCore, clamp(vCore * 0.65 + vMouseHeat * 0.75, 0.0, 1.0));
+    }
+
     // Depth-of-field atmospheric dimming on far particles
     alpha *= mix(0.95, 0.42, vDepth);
+    if (uLightTheme > 0.5) {
+      alpha *= 0.62;
+    }
 
     gl_FragColor = vec4(finalCol, alpha);
   }
@@ -214,14 +235,17 @@ function FloatingWireframeTriangles({
   scrollRef,
   reducedMotion,
   isMobile,
+  lightMode,
 }: {
   mouseRef: React.MutableRefObject<{ x: number; y: number }>;
   scrollRef: React.MutableRefObject<MorphSceneState>;
   reducedMotion: boolean;
   isMobile: boolean;
+  lightMode: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const count = isMobile ? 22 : 48;
+  const lightColors = ["#0D9488", "#D97706", "#6D4AFF", "#334155"];
 
   const configs = useMemo<FloatingTetraConfig[]>(
     () => buildTetraConfigs(count),
@@ -269,10 +293,10 @@ function FloatingWireframeTriangles({
           rotation={[idx * 0.6, idx * 0.9, 0]}
         >
           <lineBasicMaterial
-            color={cfg.color}
+            color={lightMode ? lightColors[idx % lightColors.length] : cfg.color}
             transparent
-            opacity={cfg.opacity}
-            blending={THREE.AdditiveBlending}
+            opacity={lightMode ? cfg.opacity * 0.48 : cfg.opacity}
+            blending={lightMode ? THREE.NormalBlending : THREE.AdditiveBlending}
             depthWrite={false}
           />
         </lineSegments>
@@ -286,11 +310,13 @@ function MorphingParticleCloud({
   sceneStateRef,
   reducedMotion,
   isMobile,
+  lightMode,
 }: {
   mouseRef: React.MutableRefObject<{ x: number; y: number }>;
   sceneStateRef: React.MutableRefObject<MorphSceneState>;
   reducedMotion: boolean;
   isMobile: boolean;
+  lightMode: boolean;
 }) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.ShaderMaterial>(null);
@@ -363,6 +389,7 @@ function MorphingParticleCloud({
       uReducedMotion: { value: reducedMotion ? 1.0 : 0.0 },
       uMouse3D: { value: new THREE.Vector3(99, 99, 0) },
       uMouseActive: { value: 0 },
+      uLightTheme: { value: 1.0 },
     };
 
     return { geometry: geom, uniforms: unif };
@@ -450,18 +477,20 @@ function MorphingParticleCloud({
     mat.uniforms.uDispersion.value = cur.dispersion;
     mat.uniforms.uMouse3D.value.copy(cur.mouse3D);
     mat.uniforms.uReducedMotion.value = reducedMotion ? 1.0 : 0.0;
+    mat.uniforms.uLightTheme.value = lightMode ? 1.0 : 0.0;
   });
 
   return (
     <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
       <shaderMaterial
+        key={lightMode ? "light-mat" : "dark-mat"}
         ref={materialRef}
         vertexShader={PARTICLE_VERTEX_SHADER}
         fragmentShader={PARTICLE_FRAGMENT_SHADER}
         uniforms={uniforms}
         transparent
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
+        blending={lightMode ? THREE.NormalBlending : THREE.AdditiveBlending}
       />
     </points>
   );
@@ -474,6 +503,8 @@ export function CyberLynxCanvas({
   sceneStateRef?: React.MutableRefObject<MorphSceneState>;
   dimmed?: boolean;
 }) {
+  const { theme } = useTheme();
+  const lightMode = theme === "light";
   const internalStateRef = useRef<MorphSceneState>(DEFAULT_SCENE_STATE);
   const activeStateRef = sceneStateRef ?? internalStateRef;
   const mouseRef = useRef({ x: 0, y: 0 });
@@ -527,10 +558,13 @@ export function CyberLynxCanvas({
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none bg-[#05040A]"
+        className={`fixed inset-0 z-0 pointer-events-none ${
+          lightMode ? "bg-[#F8FAFC]" : "bg-[#05040A]"
+        }`}
         style={{
-          backgroundImage:
-            "radial-gradient(circle at 72% 45%, rgba(123,92,250,0.22), transparent 45%), radial-gradient(circle at 60% 35%, rgba(242,184,75,0.16), transparent 38%), radial-gradient(circle at 30% 70%, rgba(46,230,197,0.14), transparent 42%)",
+          backgroundImage: lightMode
+            ? "radial-gradient(circle at 72% 45%, rgba(109,74,255,0.12), transparent 45%), radial-gradient(circle at 60% 35%, rgba(217,119,6,0.08), transparent 38%), radial-gradient(circle at 30% 70%, rgba(13,148,136,0.09), transparent 42%)"
+            : "radial-gradient(circle at 72% 45%, rgba(123,92,250,0.22), transparent 45%), radial-gradient(circle at 60% 35%, rgba(242,184,75,0.16), transparent 38%), radial-gradient(circle at 30% 70%, rgba(46,230,197,0.14), transparent 42%)",
         }}
       />
     );
@@ -540,11 +574,14 @@ export function CyberLynxCanvas({
     <div
       aria-hidden="true"
       className={`fixed inset-0 z-0 pointer-events-none transition-opacity duration-500 ${
-        dimmed ? "opacity-40" : "opacity-100 md:opacity-100"
+        dimmed ? (lightMode ? "opacity-30" : "opacity-40") : "opacity-100 md:opacity-100"
       }`}
     >
-      {/* Subtle mobile scrim so stacked text stays legible over the 3D particle scene */}
-      <div className="absolute inset-0 bg-[#05040A]/55 md:bg-transparent z-10 pointer-events-none" />
+      <div
+        className={`absolute inset-0 z-10 pointer-events-none ${
+          lightMode ? "bg-[#F8FAFC]/65 md:bg-[#F8FAFC]/25" : "bg-[#05040A]/55 md:bg-transparent"
+        }`}
+      />
       <Canvas
         dpr={[1, 2]}
         camera={{ position: [0, 0, 5.6], fov: 45, near: 0.1, far: 50 }}
@@ -553,19 +590,21 @@ export function CyberLynxCanvas({
           alpha: true,
           powerPreference: "high-performance",
         }}
-        style={{ background: "#05040A" }}
+        style={{ background: lightMode ? "#F8FAFC" : "#05040A" }}
       >
         <MorphingParticleCloud
           mouseRef={mouseRef}
           sceneStateRef={activeStateRef}
           reducedMotion={reducedMotion}
           isMobile={isMobile}
+          lightMode={lightMode}
         />
         <FloatingWireframeTriangles
           mouseRef={mouseRef}
           scrollRef={activeStateRef}
           reducedMotion={reducedMotion}
           isMobile={isMobile}
+          lightMode={lightMode}
         />
       </Canvas>
     </div>

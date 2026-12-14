@@ -37,19 +37,19 @@ export default async function LegalPage({
   if (!doc) notFound();
 
   return (
-    <div className="min-h-screen bg-[#05040A] text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxNav />
       <main className="mx-auto max-w-3xl px-6 pt-28 pb-20">
-        <p className="text-[11px] font-semibold tracking-[0.22em] text-[#F2B84B] uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
           CYBERLYNX.COM · LEGAL
         </p>
         <h1 className="mt-2 text-4xl font-light">{doc.title}</h1>
-        <div className="mt-8 space-y-5 text-sm leading-relaxed font-light text-white/75">
+        <div className="mt-8 space-y-5 text-sm leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
           {doc.body.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
-        <Link href="/" className="mt-10 inline-block text-xs text-[#2EE6C5] underline">
+        <Link href="/" className="mt-10 inline-block text-xs font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
           ← Back to CyberLynx
         </Link>
       </main>

@@ -32,28 +32,30 @@ export default function VerifyCertificatePage({
   }, [code]);
 
   return (
-    <div className="relative min-h-screen bg-[#05040A] text-white">
+    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxCanvas dimmed />
       <CyberLynxNav />
 
       <main className="relative z-10 mx-auto flex min-h-screen max-w-[780px] items-center justify-center px-6 pt-24 pb-16">
         <div className="clx-glass w-full rounded-2xl p-8 text-center">
           {!data ? (
-            <p className="text-sm text-white/70">Verifying credential signature...</p>
+            <p className="text-sm text-slate-600 dark:text-white/70">Verifying credential signature...</p>
           ) : data.valid && data.certificate ? (
             <div className="space-y-4">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-[#2EE6C5]" />
-              <p className="text-[11px] font-semibold tracking-[0.22em] text-[#F2B84B] uppercase">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#0D9488] dark:text-[#2EE6C5]" />
+              <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                 VERIFIED CYBERLYNX CREDENTIAL
               </p>
-              <h1 className="text-3xl font-light">{data.certificate.userName}</h1>
-              <p className="text-sm text-white/75">
+              <h1 className="text-3xl font-medium text-slate-900 dark:font-light dark:text-white">
+                {data.certificate.userName}
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-white/75">
                 Successfully completed{" "}
-                <span className="font-semibold text-[#2EE6C5]">
+                <span className="font-semibold text-[#0D9488] dark:text-[#2EE6C5]">
                   {data.certificate.courseTitle}
                 </span>
               </p>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-1.5 font-mono text-xs text-[#F2B84B]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-4 py-1.5 font-mono text-xs text-[#D97706] dark:border-white/15 dark:bg-black/40 dark:text-[#F2B84B]">
                 <Award className="h-4 w-4" />
                 {data.certificate.code} · Issued{" "}
                 {new Date(data.certificate.issuedAt).toLocaleDateString()}
@@ -70,9 +72,9 @@ export default function VerifyCertificatePage({
             </div>
           ) : (
             <div className="space-y-3">
-              <ShieldAlert className="mx-auto h-12 w-12 text-red-400" />
-              <h1 className="text-2xl font-light">Credential Not Found</h1>
-              <p className="text-xs text-white/60">
+              <ShieldAlert className="mx-auto h-12 w-12 text-red-500 dark:text-red-400" />
+              <h1 className="text-2xl font-medium dark:font-light">Credential Not Found</h1>
+              <p className="text-xs text-slate-500 dark:text-white/60">
                 No verified CyberLynx certificate matches ID <span className="font-mono">{code}</span>.
               </p>
               <Link href="/" className="clx-pill-btn inline-block px-5 py-2">

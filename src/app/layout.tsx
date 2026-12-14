@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -56,8 +57,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05040A",
-  colorScheme: "dark",
+  themeColor: "#F8FAFC",
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
 };
@@ -70,16 +71,19 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="light"
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#05040A] text-white antialiased selection:bg-[#7B5CFA]/40 selection:text-white">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-[#7B5CFA] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-        >
-          Skip to main content
-        </a>
-        {children}
+      <body className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased transition-colors duration-200 selection:bg-[#6D4AFF]/20 selection:text-slate-900 dark:bg-[#05040A] dark:text-white dark:selection:bg-[#7B5CFA]/40 dark:selection:text-white">
+        <ThemeProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-[#6D4AFF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+          >
+            Skip to main content
+          </a>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

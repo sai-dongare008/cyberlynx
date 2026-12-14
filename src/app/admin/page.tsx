@@ -292,41 +292,49 @@ export default function AdminPanelPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#05040A] text-white">
+    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxCanvas dimmed />
       <CyberLynxNav />
 
       <main className="relative z-10 mx-auto max-w-[1320px] px-6 pt-28 pb-20 sm:px-10">
         {error ? (
           <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
-            <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#F2B84B]" />
-            <h1 className="text-2xl font-light">{error}</h1>
+            <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#D97706] dark:text-[#F2B84B]" />
+            <h1 className="text-2xl font-light text-slate-900 dark:text-white">{error}</h1>
             <Link href="/login" className="clx-pill-btn mt-5 inline-block px-6 py-2.5">
               Sign In as Admin
             </Link>
           </div>
         ) : !data ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-white/65">
+          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600 dark:text-white/65">
             Loading CyberLynx Full-Site Admin Console...
           </div>
         ) : (
           <div className="space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#F2B84B] uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                   CYBERLYNX MASTER ADMIN CONSOLE ·{" "}
-                  <span className={data.supabaseConnected ? "text-[#2EE6C5]" : "text-amber-300"}>
+                  <span
+                    className={
+                      data.supabaseConnected
+                        ? "text-[#0D9488] dark:text-[#2EE6C5]"
+                        : "text-amber-700 dark:text-amber-300"
+                    }
+                  >
                     {data.supabaseConnected
                       ? "SUPABASE POSTGRES & STORAGE LIVE"
                       : "SUPABASE SCHEMA READY (ADD SERVICE ROLE KEY TO .ENV)"}
                   </span>
                 </p>
-                <h1 className="mt-1 text-4xl font-light">Full Website Control</h1>
+                <h1 className="mt-1 text-4xl font-light text-slate-900 dark:text-white">
+                  Full Website Control
+                </h1>
               </div>
               <button
                 type="button"
                 onClick={start2FASetup}
-                className="inline-flex items-center gap-2 rounded-full border border-[#F2B84B]/50 px-4 py-2 text-xs font-semibold text-[#F2B84B] uppercase hover:bg-[#F2B84B]/10"
+                className="inline-flex items-center gap-2 rounded-full border border-amber-400/70 bg-amber-50 px-4 py-2 text-xs font-semibold text-[#D97706] uppercase hover:bg-amber-100 dark:border-[#F2B84B]/50 dark:bg-transparent dark:text-[#F2B84B] dark:hover:bg-[#F2B84B]/10"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Configure Admin 2FA
@@ -334,7 +342,7 @@ export default function AdminPanelPage() {
             </div>
 
             {/* Admin Tabs */}
-            <div className="flex flex-wrap gap-2 rounded-2xl border border-white/10 bg-black/50 p-1.5 text-xs">
+            <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white/90 p-1.5 text-xs shadow-sm dark:border-white/10 dark:bg-black/50 dark:shadow-none">
               {(
                 [
                   ["overview", "Overview"],
@@ -350,7 +358,9 @@ export default function AdminPanelPage() {
                   type="button"
                   onClick={() => setTab(key)}
                   className={`rounded-xl px-4 py-2 font-medium transition ${
-                    tab === key ? "bg-[#7B5CFA] text-white" : "text-white/65 hover:text-white"
+                    tab === key
+                      ? "bg-[#6D4AFF] text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-white/65 dark:hover:text-white"
                   }`}
                 >
                   {label}
@@ -359,24 +369,24 @@ export default function AdminPanelPage() {
             </div>
 
             {notice && (
-              <div className="rounded-xl border border-[#2EE6C5]/40 bg-[#2EE6C5]/10 p-3 text-xs text-[#2EE6C5]">
+              <div className="rounded-xl border border-teal-300 bg-teal-50 p-3 text-xs font-medium text-teal-900 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]">
                 {notice}
               </div>
             )}
 
             {totpSetup && (
-              <div className="clx-glass space-y-3 rounded-2xl border border-[#F2B84B]/40 p-5 text-xs">
-                <p className="font-semibold text-[#F2B84B]">
+              <div className="clx-glass space-y-3 rounded-2xl border border-amber-300 p-5 text-xs dark:border-[#F2B84B]/40">
+                <p className="font-semibold text-[#D97706] dark:text-[#F2B84B]">
                   Add this Base32 TOTP secret to your authenticator app:
                 </p>
-                <p className="font-mono text-sm text-white">{totpSetup.secret}</p>
+                <p className="font-mono text-sm text-slate-900 dark:text-white">{totpSetup.secret}</p>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={totpVerifyCode}
                     onChange={(e) => setTotpVerifyCode(e.target.value)}
                     placeholder="Enter 6-digit TOTP"
-                    className="rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 font-mono text-white"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/50 dark:text-white"
                   />
                   <button type="button" onClick={enable2FA} className="clx-pill-btn px-4 py-1.5">
                     Activate 2FA
@@ -389,32 +399,38 @@ export default function AdminPanelPage() {
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="clx-glass rounded-2xl p-5">
-                    <IndianRupee className="h-5 w-5 text-[#F2B84B]" />
-                    <p className="mt-3 text-3xl font-light">
+                    <IndianRupee className="h-5 w-5 text-[#D97706] dark:text-[#F2B84B]" />
+                    <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
                       ₹{data.metrics.totalRevenueInr.toLocaleString("en-IN")}
                     </p>
-                    <p className="text-xs text-white/55">Captured Revenue</p>
+                    <p className="text-xs text-slate-500 dark:text-white/55">Captured Revenue</p>
                   </div>
                   <div className="clx-glass rounded-2xl p-5">
-                    <Users className="h-5 w-5 text-[#2EE6C5]" />
-                    <p className="mt-3 text-3xl font-light">{data.metrics.totalUsers}</p>
-                    <p className="text-xs text-white/55">
+                    <Users className="h-5 w-5 text-[#0D9488] dark:text-[#2EE6C5]" />
+                    <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
+                      {data.metrics.totalUsers}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-white/55">
                       Users · {data.metrics.activeEnrollments} Active Enrollments
                     </p>
                   </div>
                   <div className="clx-glass rounded-2xl p-5">
-                    <Video className="h-5 w-5 text-[#7B5CFA]" />
-                    <p className="mt-3 text-3xl font-light">
+                    <Video className="h-5 w-5 text-[#6D4AFF] dark:text-[#7B5CFA]" />
+                    <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
                       {data.metrics.totalVideos} / {data.metrics.totalLiveSessions}
                     </p>
-                    <p className="text-xs text-white/55">Recorded Videos / Live Classes</p>
+                    <p className="text-xs text-slate-500 dark:text-white/55">
+                      Recorded Videos / Live Classes
+                    </p>
                   </div>
                   <div className="clx-glass rounded-2xl p-5">
-                    <RefreshCcw className="h-5 w-5 text-red-400" />
-                    <p className="mt-3 text-3xl font-light">
+                    <RefreshCcw className="h-5 w-5 text-red-500 dark:text-red-400" />
+                    <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
                       {data.metrics.pendingUpiProofs} / {data.metrics.pendingRefunds}
                     </p>
-                    <p className="text-xs text-white/55">Pending QR Proofs / Refunds</p>
+                    <p className="text-xs text-slate-500 dark:text-white/55">
+                      Pending QR Proofs / Refunds
+                    </p>
                   </div>
                 </div>
 
@@ -422,33 +438,39 @@ export default function AdminPanelPage() {
                   <button
                     type="button"
                     onClick={() => setTab("lectures")}
-                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#7B5CFA]"
+                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#6D4AFF]"
                   >
-                    <UploadCloud className="h-5 w-5 text-[#2EE6C5]" />
-                    <p className="mt-2 text-base font-medium">Upload Recorded Lecture</p>
-                    <p className="mt-1 text-xs text-white/60">
+                    <UploadCloud className="h-5 w-5 text-[#0D9488] dark:text-[#2EE6C5]" />
+                    <p className="mt-2 text-base font-medium text-slate-900 dark:text-white">
+                      Upload Recorded Lecture
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
                       Publish MP4/WebM videos or stream links directly to courses.
                     </p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setTab("live")}
-                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#7B5CFA]"
+                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#6D4AFF]"
                   >
-                    <Video className="h-5 w-5 text-[#F2B84B]" />
-                    <p className="mt-2 text-base font-medium">Share Zoom &amp; Meet Links</p>
-                    <p className="mt-1 text-xs text-white/60">
+                    <Video className="h-5 w-5 text-[#D97706] dark:text-[#F2B84B]" />
+                    <p className="mt-2 text-base font-medium text-slate-900 dark:text-white">
+                      Share Zoom &amp; Meet Links
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
                       Schedule live sessions and copy shareable join links.
                     </p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setTab("payments")}
-                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#7B5CFA]"
+                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#6D4AFF]"
                   >
-                    <Activity className="h-5 w-5 text-[#7B5CFA]" />
-                    <p className="mt-2 text-base font-medium">Verify QR Screenshots</p>
-                    <p className="mt-1 text-xs text-white/60">
+                    <Activity className="h-5 w-5 text-[#6D4AFF] dark:text-[#7B5CFA]" />
+                    <p className="mt-2 text-base font-medium text-slate-900 dark:text-white">
+                      Verify QR Screenshots
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
                       Approve uploaded payment proofs and inspect security logs.
                     </p>
                   </button>
@@ -463,19 +485,19 @@ export default function AdminPanelPage() {
                   onSubmit={handleUploadVideo}
                   className="clx-glass space-y-4 rounded-2xl p-6 lg:col-span-5"
                 >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#2EE6C5] uppercase">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     <UploadCloud className="h-4 w-4" />
                     Upload Recorded Lecture
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Target Course
                     </label>
                     <select
                       value={vidCourse}
                       onChange={(e) => setVidCourse(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
                       {data.courses.map((c) => (
                         <option key={c.slug} value={c.slug}>
@@ -486,7 +508,7 @@ export default function AdminPanelPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Lecture Title
                     </label>
                     <input
@@ -495,12 +517,12 @@ export default function AdminPanelPage() {
                       value={vidTitle}
                       onChange={(e) => setVidTitle(e.target.value)}
                       placeholder="e.g. Lab 02: ADCS ESC8 Relay Exploitation"
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Description
                     </label>
                     <textarea
@@ -508,13 +530,13 @@ export default function AdminPanelPage() {
                       value={vidDesc}
                       onChange={(e) => setVidDesc(e.target.value)}
                       placeholder="What students will learn in this recorded session..."
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                         Duration (min)
                       </label>
                       <input
@@ -522,34 +544,34 @@ export default function AdminPanelPage() {
                         min={1}
                         value={vidDuration}
                         onChange={(e) => setVidDuration(Number(e.target.value))}
-                        className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                       />
                     </div>
-                    <label className="flex items-center gap-2 pt-5 text-xs text-white/80">
+                    <label className="flex items-center gap-2 pt-5 text-xs text-slate-700 dark:text-white/80">
                       <input
                         type="checkbox"
                         checked={vidPreview}
                         onChange={(e) => setVidPreview(e.target.checked)}
-                        className="accent-[#7B5CFA]"
+                        className="accent-[#6D4AFF]"
                       />
                       Free Preview
                     </label>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Upload Video File (MP4 / WebM / MOV · Max 250 MB)
                     </label>
                     <input
                       type="file"
                       accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
                       onChange={(e) => setVidFile(e.target.files?.[0] ?? null)}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Or External Video / Stream URL
                     </label>
                     <input
@@ -557,7 +579,7 @@ export default function AdminPanelPage() {
                       value={vidUrl}
                       onChange={(e) => setVidUrl(e.target.value)}
                       placeholder="https://cdn.cyberlynx.com/..."
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
@@ -572,21 +594,21 @@ export default function AdminPanelPage() {
                 </form>
 
                 <div className="clx-glass space-y-3 rounded-2xl p-6 lg:col-span-7">
-                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                     Published Recorded Lectures ({data.videos.length})
                   </h2>
                   <div className="space-y-2.5">
                     {data.videos.map((v) => (
                       <div
                         key={v.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
                       >
                         <div>
-                          <p className="text-[10px] font-semibold text-[#2EE6C5] uppercase">
+                          <p className="text-[10px] font-semibold text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                             {v.courseSlug} · {Math.round(v.durationSec / 60)}m{" "}
                             {v.uploadedFileName ? "· Uploaded MP4/WebM" : v.externalUrl ? "· Stream URL" : ""}
                           </p>
-                          <p className="mt-0.5 font-medium text-white">{v.title}</p>
+                          <p className="mt-0.5 font-medium text-slate-900 dark:text-white">{v.title}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
@@ -597,10 +619,10 @@ export default function AdminPanelPage() {
                                 "Updated free preview setting."
                               )
                             }
-                            className={`rounded-full border px-3 py-1 text-[10px] uppercase ${
+                            className={`rounded-full border px-3 py-1 text-[10px] font-medium uppercase ${
                               v.isFreePreview
-                                ? "border-[#2EE6C5]/50 text-[#2EE6C5]"
-                                : "border-white/15 text-white/55"
+                                ? "border-[#0D9488]/50 text-[#0D9488] dark:border-[#2EE6C5]/50 dark:text-[#2EE6C5]"
+                                : "border-slate-300 text-slate-600 dark:border-white/15 dark:text-white/55"
                             }`}
                           >
                             {v.isFreePreview ? "Free Preview" : "Enrolled Only"}
@@ -613,7 +635,7 @@ export default function AdminPanelPage() {
                                 "Deleted recorded lecture."
                               )
                             }
-                            className="rounded-full border border-red-400/30 p-1.5 text-red-300 hover:bg-red-500/10"
+                            className="rounded-full border border-red-300 p-1.5 text-red-600 hover:bg-red-50 dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -651,20 +673,20 @@ export default function AdminPanelPage() {
                   }}
                   className="clx-glass space-y-4 rounded-2xl p-6 lg:col-span-5"
                 >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#F2B84B] uppercase">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
                     <Video className="h-4 w-4" />
                     Add &amp; Share Zoom / Google Meet Link
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                         Course
                       </label>
                       <select
                         value={liveCourse}
                         onChange={(e) => setLiveCourse(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                       >
                         {data.courses.map((c) => (
                           <option key={c.slug} value={c.slug}>
@@ -674,7 +696,7 @@ export default function AdminPanelPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                         Platform
                       </label>
                       <select
@@ -682,7 +704,7 @@ export default function AdminPanelPage() {
                         onChange={(e) =>
                           setLivePlatform(e.target.value as "ZOOM" | "GOOGLE_MEET")
                         }
-                        className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                       >
                         <option value="ZOOM">Zoom Meeting</option>
                         <option value="GOOGLE_MEET">Google Meet</option>
@@ -691,7 +713,7 @@ export default function AdminPanelPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Session Title
                     </label>
                     <input
@@ -700,12 +722,12 @@ export default function AdminPanelPage() {
                       value={liveTitle}
                       onChange={(e) => setLiveTitle(e.target.value)}
                       placeholder="Live Attack Lab: Kerberoasting & OAuth2"
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       {livePlatform === "ZOOM" ? "Zoom Meeting URL" : "Google Meet URL"}
                     </label>
                     <input
@@ -717,25 +739,25 @@ export default function AdminPanelPage() {
                           ? "https://zoom.us/j/84291047712?pwd=..."
                           : "https://meet.google.com/abc-defg-hij"
                       }
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                         Schedule Date &amp; Time
                       </label>
                       <input
                         type="datetime-local"
                         value={liveDate}
                         onChange={(e) => setLiveDate(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                       />
                     </div>
                     {livePlatform === "ZOOM" && (
                       <div>
-                        <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                        <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                           Passcode (Optional)
                         </label>
                         <input
@@ -743,14 +765,14 @@ export default function AdminPanelPage() {
                           value={livePasscode}
                           onChange={(e) => setLivePasscode(e.target.value)}
                           placeholder="clx2026"
-                          className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono text-xs text-white"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                         />
                       </div>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                       Session Notes
                     </label>
                     <input
@@ -758,7 +780,7 @@ export default function AdminPanelPage() {
                       value={liveDesc}
                       onChange={(e) => setLiveDesc(e.target.value)}
                       placeholder="Bring Burp Suite / Kali lab VM ready."
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
 
@@ -768,22 +790,22 @@ export default function AdminPanelPage() {
                 </form>
 
                 <div className="clx-glass space-y-3 rounded-2xl p-6 lg:col-span-7">
-                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#2EE6C5] uppercase">
+                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     Scheduled Zoom &amp; Google Meet Sessions ({data.liveSessions.length})
                   </h2>
                   <div className="space-y-3">
                     {data.liveSessions.map((s) => (
                       <div
                         key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
                       >
                         <div className="max-w-md">
-                          <p className="text-[10px] font-semibold text-[#F2B84B] uppercase">
+                          <p className="text-[10px] font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
                             {s.platform.replace("_", " ")} · {s.courseTitle} ·{" "}
                             {new Date(s.startsAt).toLocaleString()}
                           </p>
-                          <p className="mt-0.5 font-medium text-white">{s.title}</p>
-                          <p className="mt-1 truncate font-mono text-[11px] text-[#2EE6C5]">
+                          <p className="mt-0.5 font-medium text-slate-900 dark:text-white">{s.title}</p>
+                          <p className="mt-1 truncate font-mono text-[11px] text-[#0D9488] dark:text-[#2EE6C5]">
                             {s.zoomJoinUrl ||
                               s.meetUrl ||
                               (s.platform === "ZOOM"
@@ -796,7 +818,7 @@ export default function AdminPanelPage() {
                           <button
                             type="button"
                             onClick={() => copyLiveShareLink(s)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#2EE6C5]/40 bg-[#2EE6C5]/10 px-3 py-1.5 text-[11px] font-semibold text-[#2EE6C5]"
+                            className="inline-flex items-center gap-1 rounded-full border border-teal-300 bg-teal-50 px-3 py-1.5 text-[11px] font-semibold text-[#0D9488] dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]"
                           >
                             {copiedId === s.id ? (
                               <Check className="h-3.5 w-3.5" />
@@ -813,7 +835,7 @@ export default function AdminPanelPage() {
                                 "Deleted live session."
                               )
                             }
-                            className="rounded-full border border-red-400/30 p-1.5 text-red-300"
+                            className="rounded-full border border-red-300 p-1.5 text-red-600 dark:border-red-400/30 dark:text-red-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -829,20 +851,22 @@ export default function AdminPanelPage() {
             {tab === "courses" && (
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#F2B84B] uppercase">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
                     <BookOpen className="h-4 w-4" />
                     Manage Courses &amp; Pricing
                   </div>
                   {data.courses.map((c) => (
                     <div
                       key={c.slug}
-                      className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-4 text-xs"
+                      className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-white">{c.title}</span>
-                        <span className="font-mono text-[#2EE6C5]">₹{c.priceInr}</span>
+                        <span className="text-sm font-medium text-slate-900 dark:text-white">{c.title}</span>
+                        <span className="font-mono font-semibold text-[#0D9488] dark:text-[#2EE6C5]">
+                          ₹{c.priceInr}
+                        </span>
                       </div>
-                      <p className="text-white/60">
+                      <p className="text-slate-600 dark:text-white/60">
                         {c.batchName} · {c.scheduleText}
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
@@ -864,7 +888,7 @@ export default function AdminPanelPage() {
                               );
                             }
                           }}
-                          className="rounded-full border border-white/15 px-3 py-1 text-[11px] hover:bg-white/10"
+                          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
                         >
                           Edit Price
                         </button>
@@ -886,13 +910,13 @@ export default function AdminPanelPage() {
                               );
                             }
                           }}
-                          className="rounded-full border border-white/15 px-3 py-1 text-[11px] hover:bg-white/10"
+                          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
                         >
                           Edit Batch
                         </button>
                         <Link
                           href={`/learn/${c.slug}`}
-                          className="inline-flex items-center gap-1 text-[#2EE6C5] underline"
+                          className="inline-flex items-center gap-1 font-medium text-[#0D9488] underline dark:text-[#2EE6C5]"
                         >
                           Open Studio <ExternalLink className="h-3 w-3" />
                         </Link>
@@ -902,7 +926,7 @@ export default function AdminPanelPage() {
                 </div>
 
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#2EE6C5] uppercase">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     <FileText className="h-4 w-4" />
                     Add Study Material (PDF / Slides / Lab Guides)
                   </div>
@@ -910,7 +934,7 @@ export default function AdminPanelPage() {
                     <select
                       value={matCourse}
                       onChange={(e) => setMatCourse(e.target.value)}
-                      className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
                       {data.courses.map((c) => (
                         <option key={c.slug} value={c.slug}>
@@ -925,7 +949,7 @@ export default function AdminPanelPage() {
                           e.target.value as "PDF" | "SLIDES" | "CHEATSHEET" | "LAB_GUIDE"
                         )
                       }
-                      className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
                       <option value="PDF">PDF Playbook</option>
                       <option value="SLIDES">Slides</option>
@@ -938,7 +962,7 @@ export default function AdminPanelPage() {
                     value={matTitle}
                     onChange={(e) => setMatTitle(e.target.value)}
                     placeholder="Material title (e.g. Kerberoasting Lab Guide)"
-                    className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                   />
                   <div className="flex gap-2">
                     <input
@@ -946,7 +970,7 @@ export default function AdminPanelPage() {
                       value={matUrl}
                       onChange={(e) => setMatUrl(e.target.value)}
                       placeholder="Optional external PDF URL"
-                      className="flex-1 rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                     <button
                       type="button"
@@ -974,10 +998,10 @@ export default function AdminPanelPage() {
                     {data.materials.map((m) => (
                       <div
                         key={m.id}
-                        className="flex items-center justify-between rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
+                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-white/10 dark:bg-black/40 dark:text-white"
                       >
                         <span>
-                          <strong className="text-[#F2B84B]">{m.kind}</strong> · {m.title} ({m.courseSlug})
+                          <strong className="text-[#D97706] dark:text-[#F2B84B]">{m.kind}</strong> · {m.title} ({m.courseSlug})
                         </span>
                         <button
                           type="button"
@@ -987,7 +1011,7 @@ export default function AdminPanelPage() {
                               "Removed study material."
                             )
                           }
-                          className="text-red-300 hover:text-red-200"
+                          className="text-red-600 hover:text-red-500 dark:text-red-300 dark:hover:text-red-200"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1002,7 +1026,7 @@ export default function AdminPanelPage() {
             {tab === "users" && (
               <div className="space-y-6">
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
-                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#2EE6C5] uppercase">
+                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     Grant Course / 24h Live Pass Access Manually
                   </h2>
                   <div className="grid gap-3 sm:grid-cols-4">
@@ -1011,12 +1035,12 @@ export default function AdminPanelPage() {
                       value={grantEmail}
                       onChange={(e) => setGrantEmail(e.target.value)}
                       placeholder="student@cyberlynx.com"
-                      className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                     <select
                       value={grantCourse}
                       onChange={(e) => setGrantCourse(e.target.value)}
-                      className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
                       {data.courses.map((c) => (
                         <option key={c.slug} value={c.slug}>
@@ -1031,7 +1055,7 @@ export default function AdminPanelPage() {
                           e.target.value as "ONE_TIME" | "LIVE_24H" | "MONTHLY" | "YEARLY"
                         )
                       }
-                      className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
                       <option value="ONE_TIME">Course Seat (₹999)</option>
                       <option value="LIVE_24H">Live 24h Pass (₹10)</option>
@@ -1059,11 +1083,11 @@ export default function AdminPanelPage() {
                 </div>
 
                 <div className="clx-glass overflow-x-auto rounded-2xl p-6">
-                  <h2 className="mb-4 text-xs font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+                  <h2 className="mb-4 text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                     Registered Users ({data.users.length})
                   </h2>
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-white/10 text-[10px] text-white/55 uppercase">
+                    <thead className="border-b border-slate-200 text-[10px] text-slate-500 uppercase dark:border-white/10 dark:text-white/55">
                       <tr>
                         <th className="py-2">Name</th>
                         <th className="py-2">Mobile / Email / Username</th>
@@ -1072,18 +1096,18 @@ export default function AdminPanelPage() {
                         <th className="py-2">Change Role</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/10">
+                    <tbody className="divide-y divide-slate-200 dark:divide-white/10">
                       {data.users.map((u) => (
                         <tr key={u.id}>
-                          <td className="py-2.5 text-white">{u.name}</td>
-                          <td className="py-2.5 font-mono text-white/75">
+                          <td className="py-2.5 font-medium text-slate-900 dark:text-white">{u.name}</td>
+                          <td className="py-2.5 font-mono text-slate-600 dark:text-white/75">
                             {u.mobileNumber ? `${u.mobileNumber} · ` : ""}
                             {u.email} {u.username ? `(@${u.username})` : ""}
                           </td>
-                          <td className="py-2.5 text-[#2EE6C5]">{u.role}</td>
+                          <td className="py-2.5 font-semibold text-[#0D9488] dark:text-[#2EE6C5]">{u.role}</td>
                           <td className="py-2.5">
                             {u.role === "ADMIN" ? (
-                              <span className="text-[#F2B84B]">Approved</span>
+                              <span className="font-semibold text-[#D97706] dark:text-[#F2B84B]">Approved</span>
                             ) : (
                               <button
                                 type="button"
@@ -1095,8 +1119,8 @@ export default function AdminPanelPage() {
                                 }
                                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                                   u.accountApproved !== false
-                                    ? "bg-[#2EE6C5]/15 text-[#2EE6C5]"
-                                    : "bg-red-500/20 text-red-300"
+                                    ? "bg-teal-50 text-[#0D9488] dark:bg-[#2EE6C5]/15 dark:text-[#2EE6C5]"
+                                    : "bg-red-50 text-red-700 dark:bg-red-500/20 dark:text-red-300"
                                 }`}
                               >
                                 {u.accountApproved !== false ? "Approved" : "Suspended"}
@@ -1116,7 +1140,7 @@ export default function AdminPanelPage() {
                                   `Updated ${u.email} to ${e.target.value}`
                                 )
                               }
-                              className="rounded border border-white/15 bg-black/60 px-2 py-1 text-[11px]"
+                              className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                             >
                               <option value="STUDENT">STUDENT</option>
                               <option value="INSTRUCTOR">INSTRUCTOR</option>
@@ -1135,24 +1159,26 @@ export default function AdminPanelPage() {
             {tab === "payments" && (
               <div className="space-y-6">
                 <div className="clx-glass rounded-2xl p-6">
-                  <h2 className="mb-4 text-xs font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+                  <h2 className="mb-4 text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                     QR Payment Screenshot Queue
                   </h2>
                   {data.upiProofs.length === 0 ? (
-                    <p className="text-xs text-white/55">No QR payment screenshots uploaded yet.</p>
+                    <p className="text-xs text-slate-500 dark:text-white/55">
+                      No QR payment screenshots uploaded yet.
+                    </p>
                   ) : (
                     <div className="space-y-3">
                       {data.upiProofs.map((p) => (
                         <div
                           key={p.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-4 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
                         >
                           <div>
-                            <p className="font-mono text-white">
+                            <p className="font-mono font-medium text-slate-900 dark:text-white">
                               {p.studentName} ({p.studentEmail}) · {p.courseSlug} · ₹{p.amountInr} ·{" "}
                               {p.status}
                             </p>
-                            <p className="text-white/60">
+                            <p className="text-slate-600 dark:text-white/60">
                               UTR: {p.utrNumber}
                               {p.qrReference ? ` · Ref: ${p.qrReference}` : ""}
                               {p.imageSha256 ? ` · SHA-256: ${p.imageSha256.slice(0, 12)}…` : ""}
@@ -1163,7 +1189,7 @@ export default function AdminPanelPage() {
                                   href={`/api/payments/upi-proof?id=${p.id}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[#2EE6C5] underline"
+                                  className="font-medium text-[#0D9488] underline dark:text-[#2EE6C5]"
                                 >
                                   View Screenshot
                                 </a>
@@ -1173,7 +1199,7 @@ export default function AdminPanelPage() {
                                   href={p.screenshotLink}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[#F2B84B] underline"
+                                  className="font-medium text-[#D97706] underline dark:text-[#F2B84B]"
                                 >
                                   Open Link
                                 </a>
@@ -1190,7 +1216,7 @@ export default function AdminPanelPage() {
                                     "Payment verified & access activated."
                                   )
                                 }
-                                className="rounded-full bg-[#2EE6C5] px-3.5 py-1.5 font-semibold text-[#05040A]"
+                                className="rounded-full bg-[#0D9488] px-3.5 py-1.5 font-semibold text-white dark:bg-[#2EE6C5] dark:text-[#05040A]"
                               >
                                 Verify &amp; Activate
                               </button>
@@ -1202,7 +1228,7 @@ export default function AdminPanelPage() {
                                     "Payment proof rejected."
                                   )
                                 }
-                                className="rounded-full border border-red-400/40 px-3.5 py-1.5 text-red-300"
+                                className="rounded-full border border-red-300 px-3.5 py-1.5 text-red-600 dark:border-red-400/40 dark:text-red-300"
                               >
                                 Reject
                               </button>
@@ -1216,7 +1242,7 @@ export default function AdminPanelPage() {
 
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="clx-glass space-y-4 rounded-2xl p-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#F2B84B] uppercase">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
                       <Ticket className="h-4 w-4" />
                       Promo Coupons
                     </div>
@@ -1226,13 +1252,13 @@ export default function AdminPanelPage() {
                         value={couponCode}
                         onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                         placeholder="HACK30"
-                        className="flex-1 rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm"
+                        className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                       />
                       <input
                         type="number"
                         value={couponPct}
                         onChange={(e) => setCouponPct(Number(e.target.value))}
-                        className="w-20 rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm"
+                        className="w-20 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
                       />
                       <button
                         type="button"
@@ -1260,8 +1286,8 @@ export default function AdminPanelPage() {
                           }
                           className={`rounded-full border px-3 py-1 font-mono ${
                             c.active
-                              ? "border-[#2EE6C5]/40 text-white"
-                              : "border-white/10 text-white/40 line-through"
+                              ? "border-[#0D9488]/50 text-slate-900 dark:border-[#2EE6C5]/40 dark:text-white"
+                              : "border-slate-200 text-slate-400 line-through dark:border-white/10 dark:text-white/40"
                           }`}
                         >
                           {c.code} ({c.discountPct}% · {c.usedCount} used)
@@ -1271,16 +1297,16 @@ export default function AdminPanelPage() {
                   </div>
 
                   <div className="clx-glass space-y-3 rounded-2xl p-6">
-                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                       Refund Queue
                     </h2>
                     {data.refunds.length === 0 ? (
-                      <p className="text-xs text-white/55">No refund requests.</p>
+                      <p className="text-xs text-slate-500 dark:text-white/55">No refund requests.</p>
                     ) : (
                       data.refunds.map((r) => (
                         <div
                           key={r.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 p-3 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-white/10 dark:bg-black/40 dark:text-white"
                         >
                           <span>
                             {r.requestedBy} · ₹{(r.amountInr / 100).toLocaleString("en-IN")} · {r.status}
@@ -1295,7 +1321,7 @@ export default function AdminPanelPage() {
                                     "Refund processed."
                                   )
                                 }
-                                className="rounded-full bg-[#2EE6C5] px-3 py-1 font-semibold text-[#05040A]"
+                                className="rounded-full bg-[#0D9488] px-3 py-1 font-semibold text-white dark:bg-[#2EE6C5] dark:text-[#05040A]"
                               >
                                 Approve
                               </button>
@@ -1307,7 +1333,7 @@ export default function AdminPanelPage() {
                                     "Refund rejected."
                                   )
                                 }
-                                className="rounded-full border border-red-400/40 px-3 py-1 text-red-300"
+                                className="rounded-full border border-red-300 px-3 py-1 text-red-600 dark:border-red-400/40 dark:text-red-300"
                               >
                                 Reject
                               </button>
@@ -1320,7 +1346,7 @@ export default function AdminPanelPage() {
                 </div>
 
                 <div className="clx-glass rounded-2xl p-6">
-                  <div className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[#2EE6C5] uppercase">
+                  <div className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     <Activity className="h-4 w-4" />
                     Security &amp; Payment Audit Log
                   </div>
@@ -1328,11 +1354,11 @@ export default function AdminPanelPage() {
                     {data.auditLogs.map((log) => (
                       <div
                         key={log.id}
-                        className="flex flex-wrap justify-between gap-2 rounded-lg border border-white/5 bg-black/40 px-3 py-2"
+                        className="flex flex-wrap justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/5 dark:bg-black/40"
                       >
-                        <span className="text-[#F2B84B]">{log.action}</span>
-                        <span className="text-white/80">{log.details}</span>
-                        <span className="text-white/45">
+                        <span className="font-semibold text-[#D97706] dark:text-[#F2B84B]">{log.action}</span>
+                        <span className="text-slate-700 dark:text-white/80">{log.details}</span>
+                        <span className="text-slate-500 dark:text-white/45">
                           {log.actorEmail || "system"} ·{" "}
                           {new Date(log.createdAt).toLocaleTimeString()}
                         </span>

@@ -451,26 +451,26 @@ function CheckoutModalInner({
       role="dialog"
       aria-modal="true"
       aria-label="CyberLynx Secure Checkout"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md dark:bg-black/85"
     >
-      <div className="clx-glass relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 p-6 sm:p-8">
+      <div className="clx-glass relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 text-slate-900 sm:p-8 dark:border-white/15 dark:text-white">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close checkout"
-          className="absolute top-4 right-4 rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+          className="absolute top-4 right-4 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
 
-        <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+        <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
           <Lock className="h-3.5 w-3.5" />
           CYBERLYNX SECURE PAYMENT · VERIFIED ENROLLMENT
         </div>
 
         {/* Switch between QR + Screenshot Upload and Online Gateway */}
         {!successData && !orderInfo && (
-          <div className="mb-5 flex gap-2 rounded-full border border-white/10 bg-black/40 p-1 text-xs">
+          <div className="mb-5 flex gap-2 rounded-full border border-slate-200 bg-slate-100 p-1 text-xs dark:border-white/10 dark:bg-black/40">
             <button
               type="button"
               onClick={() => {
@@ -478,7 +478,7 @@ function CheckoutModalInner({
                 setError(null);
               }}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 font-medium transition ${
-                payMode === "QR" ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                payMode === "QR" ? "bg-[#6D4AFF] text-white" : "text-slate-600 dark:text-white/60"
               }`}
             >
               <QrCode className="h-3.5 w-3.5" />
@@ -491,7 +491,7 @@ function CheckoutModalInner({
                 setError(null);
               }}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 font-medium transition ${
-                payMode === "GATEWAY" ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                payMode === "GATEWAY" ? "bg-[#6D4AFF] text-white" : "text-slate-600 dark:text-white/60"
               }`}
             >
               <CreditCard className="h-3.5 w-3.5" />
@@ -503,13 +503,13 @@ function CheckoutModalInner({
         {payMode === "QR" ? (
           <div className="space-y-5">
             {/* Clean CyberLynx QR Code & Summary */}
-            <div className="flex flex-col items-center border-b border-white/10 pb-5 text-center">
-              <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+            <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center dark:border-white/10">
+              <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                 <QrCode className="h-4 w-4" />
                 SCAN QR TO PAY ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
               </div>
 
-              <div className="overflow-hidden rounded-2xl border-2 border-[#7B5CFA]/60 bg-white p-3 shadow-[0_0_40px_rgba(123,92,250,0.28)]">
+              <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/50 bg-white p-3 shadow-lg shadow-[#6D4AFF]/15 dark:border-[#7B5CFA]/60 dark:shadow-[0_0_40px_rgba(123,92,250,0.28)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/upi-qr.png"
@@ -518,18 +518,18 @@ function CheckoutModalInner({
                 />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-white/75">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-600 dark:text-white/75">
                 <span>
-                  Payee: <strong className="text-white">CyberLynx Academy</strong>
+                  Payee: <strong className="text-slate-900 dark:text-white">CyberLynx Academy</strong>
                 </span>
                 <span>
                   Amount:{" "}
-                  <strong className="font-mono text-[#2EE6C5]">
+                  <strong className="font-mono text-[#0D9488] dark:text-[#2EE6C5]">
                     ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
                   </strong>
                 </span>
                 {qrChallenge && (
-                  <span className="rounded-full border border-[#7B5CFA]/40 bg-[#7B5CFA]/15 px-2.5 py-0.5 font-mono text-[10px] text-[#2EE6C5]">
+                  <span className="rounded-full border border-[#6D4AFF]/30 bg-[#6D4AFF]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#6D4AFF] dark:border-[#7B5CFA]/40 dark:bg-[#7B5CFA]/15 dark:text-[#2EE6C5]">
                     Ref: {qrChallenge.qrReference}
                   </span>
                 )}
@@ -537,18 +537,18 @@ function CheckoutModalInner({
             </div>
 
             {qrAuthRequired && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-[#F2B84B]/40 bg-[#F2B84B]/10 p-3.5 text-xs text-white/90">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F2B84B]" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-[#F2B84B]/40 dark:bg-[#F2B84B]/10 dark:text-white/90">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#F2B84B]" />
                 <div>
-                  <p className="font-medium">Sign in required for verified payment protection</p>
-                  <p className="mt-0.5 text-white/70">
+                  <p className="font-semibold">Sign in required for verified payment protection</p>
+                  <p className="mt-0.5 text-amber-900/80 dark:text-white/70">
                     QR payment receipts, UTR IDs, and SHA-256 screenshot hashes are bound to your authenticated CyberLynx account to prevent spoofing.
                   </p>
                   <a
                     href="/login"
-                    className="mt-2 inline-block font-semibold text-[#2EE6C5] underline"
+                    className="mt-2 inline-block font-semibold text-[#0D9488] underline dark:text-[#2EE6C5]"
                   >
-                    Sign in or Register with OTP →
+                    Sign in or Register →
                   </a>
                 </div>
               </div>
@@ -557,23 +557,23 @@ function CheckoutModalInner({
             {/* Screenshot Upload & Link Form */}
             <form onSubmit={handleQrSubmit} className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold tracking-wider text-white uppercase">
+                <h3 className="text-xs font-semibold tracking-wider text-slate-900 uppercase dark:text-white">
                   Upload Payment Screenshot
                 </h3>
-                <span className="font-mono text-xs text-[#F2B84B]">
+                <span className="font-mono text-xs font-semibold text-[#D97706] dark:text-[#F2B84B]">
                   ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
                 </span>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                     Plan / Course Paid For
                   </label>
                   <select
                     value={qrTarget}
                     onChange={(e) => setQrTarget(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
                   >
                     <option value="live-24h">Live Class 24h Pass — ₹10 (resets in 24h)</option>
                     <option value="all-access-monthly">All-Access Monthly — ₹2,999/mo</option>
@@ -586,7 +586,7 @@ function CheckoutModalInner({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                     Transaction Reference / UTR *
                   </label>
                   <input
@@ -597,14 +597,14 @@ function CheckoutModalInner({
                     value={utrNumber}
                     onChange={(e) => setUtrNumber(e.target.value)}
                     placeholder="10–24 char UTR (e.g. 432910884712)"
-                    className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 font-mono text-xs text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                     Full Name
                   </label>
                   <input
@@ -613,11 +613,11 @@ function CheckoutModalInner({
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
                     placeholder="Your full name"
-                    className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-xs text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                     Verified Account Email
                   </label>
                   <input
@@ -625,26 +625,26 @@ function CheckoutModalInner({
                     readOnly
                     value={studentEmail}
                     placeholder="Sign in to bind account email"
-                    className="w-full cursor-not-allowed rounded-lg border border-white/10 bg-black/60 px-3 py-2 text-xs text-white/75 placeholder:text-white/30"
+                    className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-600 placeholder:text-slate-400 dark:border-white/10 dark:bg-black/60 dark:text-white/75 dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Payment Screenshot Upload (PNG / JPG / WebP · 2 KB–5 MB)
                 </label>
                 <label
                   htmlFor="modal-upi-screenshot-input"
-                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#7B5CFA]/60 bg-[#7B5CFA]/[0.07] px-4 py-3.5 text-center transition hover:border-[#2EE6C5] hover:bg-[#2EE6C5]/[0.06]"
+                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#6D4AFF]/50 bg-[#6D4AFF]/[0.04] px-4 py-3.5 text-center transition hover:border-[#0D9488] hover:bg-[#0D9488]/[0.05] dark:border-[#7B5CFA]/60 dark:bg-[#7B5CFA]/[0.07] dark:hover:border-[#2EE6C5] dark:hover:bg-[#2EE6C5]/[0.06]"
                 >
-                  <UploadCloud className="h-5 w-5 text-[#2EE6C5]" />
-                  <span className="text-xs font-medium text-white">
+                  <UploadCloud className="h-5 w-5 text-[#0D9488] dark:text-[#2EE6C5]" />
+                  <span className="text-xs font-medium text-slate-900 dark:text-white">
                     {file
                       ? `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`
                       : "Click to upload payment screenshot"}
                   </span>
-                  <span className="text-[11px] text-white/50">
+                  <span className="text-[11px] text-slate-500 dark:text-white/50">
                     SHA-256 deduplicated &amp; magic-byte verified receipt
                   </span>
                   <input
@@ -658,33 +658,33 @@ function CheckoutModalInner({
               </div>
 
               <div>
-                <label className="mb-1 block text-[10px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Or Paste HTTPS Screenshot Link (Optional)
                 </label>
                 <div className="relative">
-                  <Link2 className="absolute top-2.5 left-3 h-3.5 w-3.5 text-white/40" />
+                  <Link2 className="absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400 dark:text-white/40" />
                   <input
                     type="url"
                     value={screenshotLink}
                     onChange={(e) => setScreenshotLink(e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-lg border border-white/15 bg-[#0C0A17] py-2 pr-3 pl-8 text-xs text-white placeholder:text-white/30"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-8 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
               </div>
 
               {error && (
-                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+                <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
                   {error}
                 </div>
               )}
 
               {qrSuccess && (
-                <div className="flex items-start gap-2 rounded-lg border border-[#2EE6C5]/40 bg-[#2EE6C5]/10 p-3 text-xs text-[#2EE6C5]">
+                <div className="flex items-start gap-2 rounded-lg border border-teal-300 bg-teal-50 p-3 text-xs text-teal-900 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <div>
                     <p>{qrSuccess.message}</p>
-                    <p className="mt-1 font-mono text-[10px] text-[#F2B84B]">
+                    <p className="mt-1 font-mono text-[10px] font-semibold text-[#D97706] dark:text-[#F2B84B]">
                       Reference ID: {qrSuccess.qrReference || qrSuccess.proofId}
                     </p>
                   </div>
@@ -707,11 +707,11 @@ function CheckoutModalInner({
           </div>
         ) : successData ? (
           <div className="space-y-4 py-4 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-[#2EE6C5]" />
-            <h3 className="text-2xl font-light text-white">Enrollment Activated</h3>
-            <p className="text-sm text-white/70">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-[#0D9488] dark:text-[#2EE6C5]" />
+            <h3 className="text-2xl font-light text-slate-900 dark:text-white">Enrollment Activated</h3>
+            <p className="text-sm text-slate-600 dark:text-white/70">
               Your payment passed server-side cryptographic signature verification.
-              Invoice <span className="font-mono text-[#F2B84B]">{successData.invoiceNumber}</span>{" "}
+              Invoice <span className="font-mono font-semibold text-[#D97706] dark:text-[#F2B84B]">{successData.invoiceNumber}</span>{" "}
               has been issued.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -723,7 +723,7 @@ function CheckoutModalInner({
               </a>
               <a
                 href="/dashboard"
-                className="rounded-full border border-white/20 px-6 py-2.5 text-xs font-semibold tracking-wider text-white uppercase hover:bg-white/10"
+                className="rounded-full border border-slate-300 bg-white px-6 py-2.5 text-xs font-semibold tracking-wider text-slate-900 uppercase hover:bg-slate-100 dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
               >
                 Go to Dashboard
               </a>
@@ -731,19 +731,19 @@ function CheckoutModalInner({
           </div>
         ) : !orderInfo ? (
           <form onSubmit={handleCreateOrder} className="space-y-4">
-            <h3 className="text-2xl font-light tracking-tight text-white">
-              Enrol in <span className="text-[#2EE6C5]">{selectedCourse.title}</span>
+            <h3 className="text-2xl font-light tracking-tight text-slate-900 dark:text-white">
+              Enrol in <span className="font-normal text-[#0D9488] dark:text-[#2EE6C5]">{selectedCourse.title}</span>
             </h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Course Track
                 </label>
                 <select
                   value={courseSlug}
                   onChange={(e) => setCourseSlug(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
                 >
                   {COURSES_CATALOG.map((c) => (
                     <option key={c.slug} value={c.slug}>
@@ -753,13 +753,13 @@ function CheckoutModalInner({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Billing Plan
                 </label>
                 <select
                   value={planType}
                   onChange={(e) => setPlanType(e.target.value as PlanType)}
-                  className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
                 >
                   <option value="ONE_TIME">One-Time Course Seat (₹999)</option>
                   <option value="LIVE_24H">Live Class 24h Pass (₹10 · resets in 24h)</option>
@@ -772,7 +772,7 @@ function CheckoutModalInner({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Currency
                 </label>
                 <div className="flex gap-2">
@@ -784,8 +784,8 @@ function CheckoutModalInner({
                     }}
                     className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                       currency === "INR"
-                        ? "border-[#7B5CFA] bg-[#7B5CFA]/20 text-white"
-                        : "border-white/10 bg-white/5 text-white/60"
+                        ? "border-[#6D4AFF] bg-[#6D4AFF]/10 text-[#6D4AFF] dark:border-[#7B5CFA] dark:bg-[#7B5CFA]/20 dark:text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                     }`}
                   >
                     INR (₹)
@@ -798,8 +798,8 @@ function CheckoutModalInner({
                     }}
                     className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                       currency === "USD"
-                        ? "border-[#2EE6C5] bg-[#2EE6C5]/20 text-white"
-                        : "border-white/10 bg-white/5 text-white/60"
+                        ? "border-[#0D9488] bg-[#0D9488]/10 text-[#0D9488] dark:border-[#2EE6C5] dark:bg-[#2EE6C5]/20 dark:text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                     }`}
                   >
                     USD ($)
@@ -808,7 +808,7 @@ function CheckoutModalInner({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] tracking-wider text-white/60 uppercase">
+                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Coupon Code (e.g. CYBER20)
                 </label>
                 <input
@@ -816,14 +816,14 @@ function CheckoutModalInner({
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="CYBER20"
-                  className="w-full rounded-lg border border-white/15 bg-[#0C0A17] px-3 py-2 text-sm text-white placeholder:text-white/30"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
                 />
               </div>
             </div>
 
             {currency === "INR" && (
               <div>
-                <span className="mb-1.5 block text-[11px] tracking-wider text-white/60 uppercase">
+                <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
                   Payment Method
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -835,8 +835,8 @@ function CheckoutModalInner({
                         onClick={() => setPaymentMethodNote(m)}
                         className={`rounded-md border px-2.5 py-1 text-[11px] font-medium ${
                           paymentMethodNote === m
-                            ? "border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]"
-                            : "border-white/10 text-white/60"
+                            ? "border-[#D97706] bg-amber-50 text-[#D97706] dark:border-[#F2B84B] dark:bg-[#F2B84B]/15 dark:text-[#F2B84B]"
+                            : "border-slate-200 text-slate-600 dark:border-white/10 dark:text-white/60"
                         }`}
                       >
                         {m}
@@ -847,31 +847,31 @@ function CheckoutModalInner({
               </div>
             )}
 
-            <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 text-xs text-white/75">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-white/10 dark:bg-black/40 dark:text-white/75">
               <div className="flex justify-between">
                 <span>Estimated Base Total (18% GST incl.)</span>
-                <span className="font-mono font-semibold text-white">
+                <span className="font-mono font-semibold text-slate-900 dark:text-white">
                   {currency === "INR"
                     ? `₹${tierPriceInr.toLocaleString("en-IN")}`
                     : `$${selectedCourse.priceUsd}`}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-white/50">
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-white/50">
                 Final amount &amp; coupon discount are calculated strictly on the CyberLynx server.
               </p>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <div className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                 <div>
                   <p>{error}</p>
                   {error.includes("sign in") && (
                     <a
                       href="/login"
-                      className="mt-1 inline-block font-semibold text-[#2EE6C5] underline"
+                      className="mt-1 inline-block font-semibold text-[#0D9488] underline dark:text-[#2EE6C5]"
                     >
-                      Sign in or register with OTP →
+                      Sign in or register →
                     </a>
                   )}
                 </div>
@@ -893,30 +893,30 @@ function CheckoutModalInner({
           </form>
         ) : (
           <div className="space-y-4">
-            <h3 className="text-xl font-light text-white">
-              Order Ready: <span className="font-mono text-[#2EE6C5]">{orderInfo.orderId}</span>
+            <h3 className="text-xl font-light text-slate-900 dark:text-white">
+              Order Ready: <span className="font-mono text-[#0D9488] dark:text-[#2EE6C5]">{orderInfo.orderId}</span>
             </h3>
-            <div className="rounded-xl border border-white/10 bg-black/50 p-4 text-sm">
-              <div className="flex justify-between text-white/80">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-white/10 dark:bg-black/50">
+              <div className="flex justify-between text-slate-700 dark:text-white/80">
                 <span>Payable Total</span>
-                <span className="font-mono font-semibold text-[#F2B84B]">
+                <span className="font-mono font-semibold text-[#D97706] dark:text-[#F2B84B]">
                   {currency === "INR"
                     ? `₹${(orderInfo.amountInr / 100).toLocaleString("en-IN")}`
                     : `$${(orderInfo.amountUsd / 100).toFixed(2)}`}
                 </span>
               </div>
-              <div className="mt-1 flex justify-between text-xs text-white/50">
+              <div className="mt-1 flex justify-between text-xs text-slate-500 dark:text-white/50">
                 <span>Included IGST (18%)</span>
                 <span>₹{(orderInfo.gstAmountInr / 100).toFixed(2)}</span>
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#2EE6C5]">
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#0D9488] dark:text-[#2EE6C5]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Zero card data stored · Server-side gateway + HMAC-SHA256 verification
               </div>
             </div>
 
             {error && (
-              <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+              <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
                 {error}
               </div>
             )}
@@ -939,7 +939,7 @@ function CheckoutModalInner({
                   type="button"
                   disabled={loading}
                   onClick={() => handleCompleteVerification(true)}
-                  className="rounded-full border border-white/15 px-4 py-3 text-[11px] font-medium text-white/70 uppercase hover:border-red-400/50 hover:text-red-300"
+                  className="rounded-full border border-slate-300 px-4 py-3 text-[11px] font-medium text-slate-600 uppercase hover:border-red-400 hover:text-red-600 dark:border-white/15 dark:text-white/70 dark:hover:border-red-400/50 dark:hover:text-red-300"
                 >
                   Test Tampered Sig
                 </button>

@@ -186,35 +186,37 @@ export default function LearnCoursePage({
   }
 
   return (
-    <div className="relative min-h-screen bg-[#05040A] text-white">
+    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxCanvas dimmed />
       <CyberLynxNav />
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-6 pt-28 pb-20 sm:px-10">
         {!data ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-white/70">
+          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600 dark:text-white/70">
             Loading CyberLynx Learning Studio...
           </div>
         ) : (
           <div className="space-y-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#F2B84B] uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                   SIGNED &amp; WATERMARKED STREAM · {data.course.instructorName}
                 </p>
-                <h1 className="mt-1 text-3xl font-light tracking-tight sm:text-4xl">
+                <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900 sm:text-4xl dark:text-white">
                   {data.course.title}
                 </h1>
               </div>
 
-              <div className="flex gap-2 rounded-full border border-white/10 bg-white/5 p-1 text-xs">
+              <div className="flex gap-2 rounded-full border border-slate-200 bg-white p-1 text-xs shadow-sm dark:border-white/10 dark:bg-white/5">
                 {(["lectures", "materials", "quiz"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
                     className={`rounded-full px-4 py-1.5 font-medium uppercase transition ${
-                      activeTab === tab ? "bg-[#7B5CFA] text-white" : "text-white/60"
+                      activeTab === tab
+                        ? "bg-[#6D4AFF] text-white"
+                        : "text-slate-600 dark:text-white/60"
                     }`}
                   >
                     {tab}
@@ -227,7 +229,7 @@ export default function LearnCoursePage({
               <div className="grid gap-6 lg:grid-cols-12">
                 {/* Video Player Viewport */}
                 <div className="clx-glass overflow-hidden rounded-2xl lg:col-span-8">
-                  <div className="relative flex aspect-video w-full flex-col justify-between bg-gradient-to-br from-[#0A0816] via-[#05040A] to-[#131026] p-6">
+                  <div className="relative flex aspect-video w-full flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#05040A] to-[#1E1B4B] p-6 text-white">
                     {currentVideo.locked ? (
                       <div className="m-auto max-w-sm space-y-3 text-center">
                         <Lock className="mx-auto h-10 w-10 text-[#F2B84B]" />
@@ -360,7 +362,7 @@ export default function LearnCoursePage({
                 {/* Chapters & Lessons Sidebar */}
                 <div className="clx-glass space-y-5 rounded-2xl p-5 lg:col-span-4">
                   <div>
-                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#F2B84B] uppercase">
+                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
                       Lectures
                     </h2>
                     <div className="mt-3 space-y-2">
@@ -375,15 +377,15 @@ export default function LearnCoursePage({
                           }}
                           className={`flex w-full items-center justify-between rounded-xl border p-3 text-left text-xs transition ${
                             i === activeVideoIdx
-                              ? "border-[#7B5CFA] bg-[#7B5CFA]/15"
-                              : "border-white/10 bg-white/[0.02]"
+                              ? "border-[#6D4AFF] bg-[#6D4AFF]/10 dark:border-[#7B5CFA] dark:bg-[#7B5CFA]/15"
+                              : "border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02]"
                           }`}
                         >
-                          <span className="font-medium text-white">{v.title}</span>
+                          <span className="font-medium text-slate-900 dark:text-white">{v.title}</span>
                           {v.locked ? (
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" />
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-white/40" />
                           ) : v.completed ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2EE6C5]" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0D9488] dark:text-[#2EE6C5]" />
                           ) : null}
                         </button>
                       ))}
@@ -391,7 +393,7 @@ export default function LearnCoursePage({
                   </div>
 
                   <div>
-                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#2EE6C5] uppercase">
+                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                       Jump to Chapter
                     </h2>
                     <div className="mt-3 space-y-1.5">
@@ -408,10 +410,10 @@ export default function LearnCoursePage({
                             }
                             setPlaying(true);
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-white/75 transition hover:bg-white/10 disabled:opacity-40"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:text-white/75 dark:hover:bg-white/10"
                         >
                           <span>{ch.label}</span>
-                          <span className="font-mono text-[11px] text-[#F2B84B]">
+                          <span className="font-mono text-[11px] text-[#D97706] dark:text-[#F2B84B]">
                             {formatTime(ch.timeSec)}
                           </span>
                         </button>
@@ -427,16 +429,16 @@ export default function LearnCoursePage({
                 {data.materials.map((m) => (
                   <div key={m.id} className="clx-glass flex items-center justify-between rounded-2xl p-5">
                     <div className="flex items-center gap-3">
-                      <FileText className="h-6 w-6 text-[#F2B84B]" />
+                      <FileText className="h-6 w-6 text-[#D97706] dark:text-[#F2B84B]" />
                       <div>
-                        <p className="text-[10px] font-semibold tracking-wider text-[#2EE6C5] uppercase">
+                        <p className="text-[10px] font-semibold tracking-wider text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                           {m.kind} · {m.fileSizeKb} KB
                         </p>
-                        <p className="text-sm font-medium text-white">{m.title}</p>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">{m.title}</p>
                       </div>
                     </div>
                     {m.locked || !m.signedUrl ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-white/45">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] text-slate-500 dark:border-white/15 dark:bg-transparent dark:text-white/45">
                         <Lock className="h-3 w-3" /> Enrolled Only
                       </span>
                     ) : (
@@ -459,23 +461,23 @@ export default function LearnCoursePage({
               <div className="clx-glass rounded-2xl p-6 sm:p-8">
                 {!data.quiz ? (
                   <div className="text-center">
-                    <Lock className="mx-auto mb-3 h-8 w-8 text-[#F2B84B]" />
-                    <p className="text-sm text-white/70">
+                    <Lock className="mx-auto mb-3 h-8 w-8 text-[#D97706] dark:text-[#F2B84B]" />
+                    <p className="text-sm text-slate-600 dark:text-white/70">
                       Enrol in this track to take the auto-graded assessment and earn a QR-verified PDF Certificate.
                     </p>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitQuiz} className="space-y-6">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-2xl font-light">{data.quiz.title}</h2>
-                      <span className="text-xs text-[#F2B84B]">
+                      <h2 className="text-2xl font-light text-slate-900 dark:text-white">{data.quiz.title}</h2>
+                      <span className="text-xs font-semibold text-[#D97706] dark:text-[#F2B84B]">
                         Pass: {data.quiz.passingScore}%
                       </span>
                     </div>
 
                     {data.quiz.questions.map((q, qIdx) => (
-                      <div key={q.id} className="space-y-2.5 rounded-xl border border-white/10 bg-black/40 p-4">
-                        <p className="text-sm font-medium text-white">
+                      <div key={q.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-black/40">
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">
                           {qIdx + 1}. {q.prompt}
                         </p>
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -484,8 +486,8 @@ export default function LearnCoursePage({
                               key={opt}
                               className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                                 answers[qIdx] === optIdx
-                                  ? "border-[#7B5CFA] bg-[#7B5CFA]/20 text-white"
-                                  : "border-white/10 text-white/70 hover:bg-white/5"
+                                  ? "border-[#6D4AFF] bg-[#6D4AFF]/15 text-slate-900 dark:border-[#7B5CFA] dark:bg-[#7B5CFA]/20 dark:text-white"
+                                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-transparent dark:text-white/70 dark:hover:bg-white/5"
                               }`}
                             >
                               <input
@@ -493,7 +495,7 @@ export default function LearnCoursePage({
                                 name={`q-${qIdx}`}
                                 checked={answers[qIdx] === optIdx}
                                 onChange={() => setAnswers((p) => ({ ...p, [qIdx]: optIdx }))}
-                                className="accent-[#7B5CFA]"
+                                className="accent-[#6D4AFF]"
                               />
                               <span>{opt}</span>
                             </label>
@@ -507,16 +509,16 @@ export default function LearnCoursePage({
                     </button>
 
                     {quizResult && (
-                      <div className="rounded-xl border border-[#2EE6C5]/40 bg-[#2EE6C5]/10 p-5">
-                        <p className="text-lg font-medium text-white">
+                      <div className="rounded-xl border border-teal-200 bg-teal-50 p-5 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10">
+                        <p className="text-lg font-medium text-slate-900 dark:text-white">
                           Score: {quizResult.score}% —{" "}
-                          <span className={quizResult.passed ? "text-[#2EE6C5]" : "text-red-300"}>
+                          <span className={quizResult.passed ? "text-[#0D9488] dark:text-[#2EE6C5]" : "text-red-600 dark:text-red-300"}>
                             {quizResult.passed ? "PASSED!" : "Try again"}
                           </span>
                         </p>
                         {quizResult.certificate && (
                           <div className="mt-3 flex flex-wrap items-center gap-3">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#F2B84B]">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#D97706] dark:text-[#F2B84B]">
                               <Award className="h-4 w-4" />
                               Certificate Issued: {quizResult.certificate.code}
                             </span>
@@ -528,7 +530,7 @@ export default function LearnCoursePage({
                             </a>
                             <Link
                               href={`/verify/${quizResult.certificate.code}`}
-                              className="text-xs text-[#2EE6C5] underline"
+                              className="text-xs font-medium text-[#6D4AFF] underline dark:text-[#2EE6C5]"
                             >
                               Public Verification Link →
                             </Link>
