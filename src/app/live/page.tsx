@@ -131,9 +131,9 @@ export default function LiveClassesPage() {
           )}
         </div>
 
-        {/* Main Showcase: Banner Image + Registration Link + Clean Scanner (₹29) */}
-        <div className="mb-12 grid gap-8 lg:grid-cols-12">
-          <div className="clx-glass flex flex-col justify-between overflow-hidden rounded-2xl p-6 lg:col-span-6">
+        {/* Main Showcase: White-Theme Banner + Registration Link */}
+        <div className="mb-12">
+          <div className="clx-glass mx-auto flex max-w-[720px] flex-col justify-between overflow-hidden rounded-2xl p-6">
             <div className="relative flex min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-6 py-10 text-center">
               {/* Subtle light-slate circuit pattern */}
               <svg
@@ -204,33 +204,9 @@ export default function LiveClassesPage() {
                 className="clx-pill-btn inline-flex items-center gap-2 px-6 py-2.5"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                Register Now
+                Register Now · ₹29
               </button>
             </div>
-          </div>
-
-          <div className="clx-glass flex flex-col items-center justify-center space-y-4 rounded-2xl p-6 text-center lg:col-span-6">
-            {/* Clean QR Scanner ONLY (No details or extra UI below scanner) */}
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-slate-900 uppercase">
-              <span>Live Class Fee:</span>
-              <span className="font-mono text-base font-bold text-[#0D9488]">
-                ₹29
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setCheckoutOpen(true)}
-              aria-label="Open QR payment modal"
-              className="mx-auto inline-block cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-[#6D4AFF]/50 hover:shadow-md"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/upi-qr.png"
-                alt="QR Scanner"
-                className="h-auto w-[220px] object-contain sm:w-[245px]"
-              />
-            </button>
           </div>
         </div>
 
