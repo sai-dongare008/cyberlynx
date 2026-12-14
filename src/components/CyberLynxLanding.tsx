@@ -7,10 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import {
   FileText,
-  LayoutDashboard,
   Lock,
   Play,
-  ShieldCheck,
   User,
   Video,
 } from "lucide-react";
@@ -63,7 +61,6 @@ export default function CyberLynxLanding() {
       }> = [
         { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
         { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
-        { trigger: "#dashboard-portal", morphIndex: 2, dispersion: 0, offsetX: 1.85, offsetY: 0.0, scale: 1.06, spinSpeed: 0.18 },
         { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
       ];
 
@@ -150,10 +147,10 @@ export default function CyberLynxLanding() {
                 OPEN LIVE CLASS
               </Link>
               <Link
-                href="/dashboard"
-                className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF] dark:border-white/15 dark:bg-transparent dark:text-white/80 dark:hover:border-[#2EE6C5]/60 dark:hover:text-[#2EE6C5]"
+                href="/material"
+                className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
               >
-                DASHBOARD
+                MATERIAL
               </Link>
             </div>
           </div>
@@ -202,56 +199,13 @@ export default function CyberLynxLanding() {
           </div>
         </section>
 
-        {/* 3. PROFESSIONAL DASHBOARD SECTION — 3D KEY */}
-        <section
-          id="dashboard-portal"
-          className="mx-auto flex min-h-[92vh] max-w-[1320px] items-center px-6 py-24 sm:px-10"
-        >
-          <div className="clx-reveal max-w-[560px] space-y-5">
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-              EXECUTIVE PORTAL · PROGRESS · CERTIFICATES
-            </p>
-            <h2
-              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
-              className="text-4xl leading-[1.08] font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl"
-            >
-              Professional
-              <br />
-              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
-                student dashboard
-              </span>
-            </h2>
-            <p className="text-[15px] leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
-              Monitor lab completion percentages, launch unlocked live Zoom &amp;
-              Google Meet classrooms, download QR-verified PDF certificates,
-              and manage GST invoices from one white-theme command workspace.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/dashboard"
-                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
-              >
-                <LayoutDashboard className="h-4 w-4" />
-                OPEN DASHBOARD
-              </Link>
-              <Link
-                href="/verify/CLX-2026-ETH-8841"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/90 px-5 py-3 text-[11px] font-semibold tracking-[0.14em] text-slate-700 uppercase shadow-sm hover:border-[#0D9488] dark:border-white/15 dark:bg-transparent dark:text-white/80"
-              >
-                <ShieldCheck className="h-4 w-4 text-[#0D9488] dark:text-[#2EE6C5]" />
-                VERIFY CERTIFICATE
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. LOGIN SECTION — Swirling 3D NEBULA */}
+        {/* 3. LOGIN SECTION — Swirling 3D NEBULA */}
         <section
           id="login-portal"
           className="mx-auto flex min-h-[82vh] max-w-[920px] flex-col items-center justify-center px-6 py-28 text-center"
         >
           <div className="clx-reveal space-y-6">
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
+            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase">
               MOBILE NUMBER · EMAIL · PASSWORD AUTHENTICATION
             </p>
             <h2
@@ -264,10 +218,10 @@ export default function CyberLynxLanding() {
                 CyberLynx Portal.
               </span>
             </h2>
-            <p className="mx-auto max-w-[500px] text-[15px] text-slate-600 dark:font-light dark:text-white/70">
+            <p className="mx-auto max-w-[500px] text-[15px] text-slate-600">
               Sign up with your mobile number, email, and password or verify your
-              stored database login details to unlock your live classes,
-              material, and dashboard.
+              stored database login details to unlock your live classes and
+              material.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Link
@@ -276,13 +230,6 @@ export default function CyberLynxLanding() {
               >
                 <User className="h-4 w-4" />
                 SIGN IN / REGISTER
-              </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/90 px-5 py-3 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm hover:border-[#6D4AFF] hover:text-[#6D4AFF] dark:border-white/15 dark:bg-transparent dark:text-white/80 dark:hover:border-[#2EE6C5]/60 dark:hover:text-[#2EE6C5]"
-              >
-                <ShieldCheck className="h-4 w-4 text-[#0D9488] dark:text-[#2EE6C5]" />
-                STUDENT DASHBOARD
               </Link>
             </div>
             <div className="pt-2">
@@ -303,13 +250,10 @@ export default function CyberLynxLanding() {
             <Link href="/live" className="hover:text-slate-900 dark:hover:text-white">
               Live Class
             </Link>
-            <Link href="/material" className="hover:text-slate-900 dark:hover:text-white">
+            <Link href="/material" className="hover:text-slate-900">
               Material
             </Link>
-            <Link href="/dashboard" className="hover:text-slate-900 dark:hover:text-white">
-              Dashboard
-            </Link>
-            <Link href="/login" className="hover:text-slate-900 dark:hover:text-white">
+            <Link href="/login" className="hover:text-slate-900">
               Login
             </Link>
           </div>

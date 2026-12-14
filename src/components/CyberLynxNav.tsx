@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X, ShieldCheck, LogOut, User, LayoutDashboard } from "lucide-react";
+import { Menu, X, ShieldCheck, LogOut, User } from "lucide-react";
 
 interface NavUser {
   id: string;
@@ -92,26 +92,19 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
           </Link>
           <Link
             href="/material"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950 dark:text-white/75 dark:hover:text-white"
+            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
           >
             MATERIAL
-          </Link>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950 dark:text-white/75 dark:hover:text-white"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5 text-[#6D4AFF] dark:text-[#2EE6C5]" />
-            DASHBOARD
           </Link>
 
           {user ? (
             <div className="flex items-center gap-2.5">
               <Link
-                href={user.role === "ADMIN" ? "/admin" : "/dashboard"}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#6D4AFF]/25 bg-[#6D4AFF]/10 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#6D4AFF] uppercase transition hover:bg-[#6D4AFF]/15 dark:border-[#2EE6C5]/30 dark:bg-white/5 dark:text-[#2EE6C5]"
+                href={user.role === "ADMIN" ? "/admin" : "/live"}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#6D4AFF]/25 bg-[#6D4AFF]/10 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#6D4AFF] uppercase transition hover:bg-[#6D4AFF]/15"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {user.role === "ADMIN" ? "ADMIN" : "PORTAL"}
+                {user.role === "ADMIN" ? "ADMIN" : "LIVE"}
               </Link>
               <button
                 type="button"
@@ -158,24 +151,17 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             <Link
               href="/material"
               onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase dark:text-white/80"
+              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
             >
               Material
             </Link>
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase dark:text-white/80"
-            >
-              Dashboard
-            </Link>
             {user ? (
               <Link
-                href={user.role === "ADMIN" ? "/admin" : "/dashboard"}
+                href={user.role === "ADMIN" ? "/admin" : "/live"}
                 onClick={() => setMobileOpen(false)}
                 className="clx-pill-btn py-2.5 text-center"
               >
-                Open {user.role === "ADMIN" ? "Admin Panel" : "Dashboard"}
+                Open {user.role === "ADMIN" ? "Admin Panel" : "Live Class"}
               </Link>
             ) : (
               <Link

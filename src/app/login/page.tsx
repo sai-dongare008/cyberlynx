@@ -73,7 +73,7 @@ export default function LoginPage() {
         return;
       }
       setMessage("Login details verified and approved. Redirecting...");
-      router.push(data.user?.role === "ADMIN" ? "/admin" : "/dashboard");
+      router.push(data.user?.role === "ADMIN" ? "/admin" : "/live");
     } catch {
       setError("Network error during login");
     } finally {
@@ -137,7 +137,7 @@ export default function LoginPage() {
         setError(data.error || "Invalid OTP code");
         return;
       }
-      router.push("/dashboard");
+      router.push("/live");
     } catch {
       setError("OTP verification failed");
     } finally {
