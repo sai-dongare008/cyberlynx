@@ -127,13 +127,59 @@ export default function LiveClassesPage() {
         {/* Main Showcase: Banner Image + Registration Link + Clean Scanner (₹29) */}
         <div className="mb-12 grid gap-8 lg:grid-cols-12">
           <div className="clx-glass flex flex-col justify-between overflow-hidden rounded-2xl p-6 lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#06142e] dark:border-white/10">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/live-banner.jpg"
-                alt="Cyber Security Online Live Training"
-                className="mx-auto h-auto max-h-[380px] w-full object-contain"
-              />
+            <div className="relative flex min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-6 py-10 text-center">
+              {/* Subtle light-slate circuit pattern */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 600 380"
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
+                fill="none"
+              >
+                <path d="M0 70H110L145 105H220" stroke="#CBD5E1" strokeWidth="1.5" />
+                <path d="M600 85H480L445 120H370" stroke="#CBD5E1" strokeWidth="1.5" />
+                <path d="M0 285H130L170 245H235" stroke="#CBD5E1" strokeWidth="1.5" />
+                <path d="M600 295H465L425 255H365" stroke="#CBD5E1" strokeWidth="1.5" />
+                <circle cx="220" cy="105" r="4" fill="#94A3B8" />
+                <circle cx="370" cy="120" r="4" fill="#94A3B8" />
+                <circle cx="235" cy="245" r="4" fill="#94A3B8" />
+                <circle cx="365" cy="255" r="4" fill="#94A3B8" />
+              </svg>
+
+              <div className="relative z-10 flex flex-col items-center">
+                {/* White-theme shield & padlock badge */}
+                <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#6D4AFF]/20 bg-[#6D4AFF]/[0.06] shadow-sm">
+                  <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <path
+                      d="M24 4L40 10.5V22.5C40 32.5 33.2 40.6 24 44C14.8 40.6 8 32.5 8 22.5V10.5L24 4Z"
+                      stroke="#6D4AFF"
+                      strokeWidth="2.8"
+                      strokeLinejoin="round"
+                      fill="rgba(109, 74, 255, 0.08)"
+                    />
+                    <rect x="17" y="22" width="14" height="11" rx="2.5" stroke="#0D9488" strokeWidth="2.5" />
+                    <path
+                      d="M19.5 22V18.5C19.5 16.015 21.515 14 24 14C26.485 14 28.5 16.015 28.5 18.5V22"
+                      stroke="#0D9488"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="24" cy="27.5" r="1.6" fill="#0D9488" />
+                  </svg>
+                </div>
+
+                <h2 className="text-3xl leading-tight font-bold tracking-tight text-slate-900 uppercase sm:text-4xl">
+                  CYBER
+                  <br />
+                  SECURITY
+                </h2>
+                <p className="mt-2 text-sm font-bold tracking-[0.22em] text-[#0D9488] uppercase sm:text-base">
+                  LIVE CLASS ONLINE
+                </p>
+                <div className="mt-4 space-y-0.5 text-xs font-semibold tracking-[0.18em] text-slate-600 uppercase">
+                  <p>LEARN. DEFEND.</p>
+                  <p>GET CERTIFIED.</p>
+                </div>
+              </div>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
