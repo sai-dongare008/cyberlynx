@@ -46,6 +46,10 @@ export default function LiveClassesPage() {
 
   useEffect(() => {
     loadSessions();
+    if (typeof window !== "undefined" && window.location.search.includes("register=1")) {
+      const t = setTimeout(() => setCheckoutOpen(true), 0);
+      return () => clearTimeout(t);
+    }
   }, []);
 
   useEffect(() => {
@@ -192,7 +196,7 @@ export default function LiveClassesPage() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
-                  REGISTRATION LINK
+                  REGISTRATION LINK · <span className="font-mono lowercase text-[#6D4AFF]">/r</span>
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   Scan the ₹29 QR and upload your payment screenshot to register.

@@ -49,6 +49,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      { source: "/l", destination: "/live", permanent: false },
+      { source: "/m", destination: "/material", permanent: false },
+      { source: "/p", destination: "/login", permanent: false },
+      { source: "/a", destination: "/admin", permanent: false },
+      { source: "/r", destination: "/live?register=1", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
