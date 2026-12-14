@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Award,
   CheckCircle2,
   Download,
   FileText,
@@ -11,6 +10,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Video,
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
@@ -60,7 +60,7 @@ interface LearnResponse {
 
 export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
   const [data, setData] = useState<LearnResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<"lectures" | "materials" | "quiz">(
+  const [activeTab, setActiveTab] = useState<"lectures" | "materials">(
     "lectures"
   );
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
@@ -68,13 +68,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [watermarkPos, setWatermarkPos] = useState({ x: 18, y: 22 });
-  const [answers, setAnswers] = useState<Record<number, number>>({});
   const [nowSec, setNowSec] = useState<number>(0);
-  const [quizResult, setQuizResult] = useState<{
-    score: number;
-    passed: boolean;
-    certificate?: { code: string } | null;
-  } | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const videoElRef = useRef<HTMLVideoElement | null>(null);
 
@@ -157,21 +151,6 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
     }
   }
 
-  async function handleSubmitQuiz(e: React.FormEvent) {
-    e.preventDefault();
-    if (!data?.quiz) return;
-    const ordered = data.quiz.questions.map((_, i) => answers[i] ?? -1);
-    const res = await fetch("/api/quizzes/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ courseSlug: slug, answers: ordered }),
-    });
-    const json = await res.json();
-    if (res.ok) {
-      setQuizResult(json);
-    }
-  }
-
   function formatTime(sec: number) {
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
@@ -201,7 +180,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
               </div>
 
               <div className="flex gap-2 rounded-full border border-slate-200 bg-white p-1 text-xs shadow-sm dark:border-white/10 dark:bg-white/5">
-                {(["lectures", "materials", "quiz"] as const).map((tab) => (
+                {(["lectures", "materials"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -217,6 +196,22 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
                 ))}
               </div>
             </div>
+
+            {activeTab === "lectures" && !currentVideo && (
+              <div className="clx-glass rounded-2xl p-10 text-center">
+                <Video className="mx-auto mb-3 h-9 w-9 text-[#6D4AFF] dark:text-[#2EE6C5]" />
+                <h2 className="text-xl font-light text-slate-900 dark:text-white">
+                  No recorded lectures uploaded yet
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-white/65">
+                  Recorded live sessions published from the Admin Console will appear here automatically. Join active sessions on the Live Class schedule.
+                </p>
+                <Link href="/live" className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5">
+                  <Video className="h-3.5 w-3.5" />
+                  Open Live Class
+                </Link>
+              </div>
+            )}
 
             {activeTab === "lectures" && currentVideo && (
               <div className="grid gap-6 lg:grid-cols-12">
@@ -414,122 +409,48 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
             )}
 
             {activeTab === "materials" && (
-              <div className="grid gap-4 md:grid-cols-2">
-                {data.materials.map((m) => (
-                  <div key={m.id} className="clx-glass flex items-center justify-between rounded-2xl p-5">
-                    <div className="flex items-center gap-3">
-                      <FileText className="h-6 w-6 text-[#D97706] dark:text-[#F2B84B]" />
-                      <div>
-                        <p className="text-[10px] font-semibold tracking-wider text-[#0D9488] uppercase dark:text-[#2EE6C5]">
-                          {m.kind} · {m.fileSizeKb} KB
-                        </p>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white">{m.title}</p>
-                      </div>
-                    </div>
-                    {m.locked || !m.signedUrl ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] text-slate-500 dark:border-white/15 dark:bg-transparent dark:text-white/45">
-                        <Lock className="h-3 w-3" /> Active Pass Only
-                      </span>
-                    ) : (
-                      <a
-                        href={m.signedUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="clx-pill-btn inline-flex items-center gap-1.5 px-4 py-2"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Open Signed PDF
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {activeTab === "quiz" && (
-              <div className="clx-glass rounded-2xl p-6 sm:p-8">
-                {!data.quiz ? (
-                  <div className="text-center">
-                    <Lock className="mx-auto mb-3 h-8 w-8 text-[#D97706] dark:text-[#F2B84B]" />
-                    <p className="text-sm text-slate-600 dark:text-white/70">
-                      Unlock a Live Class Pass to take the auto-graded assessment and earn a QR-verified PDF Certificate.
-                    </p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmitQuiz} className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-2xl font-light text-slate-900 dark:text-white">{data.quiz.title}</h2>
-                      <span className="text-xs font-semibold text-[#D97706] dark:text-[#F2B84B]">
-                        Pass: {data.quiz.passingScore}%
-                      </span>
-                    </div>
-
-                    {data.quiz.questions.map((q, qIdx) => (
-                      <div key={q.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-black/40">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white">
-                          {qIdx + 1}. {q.prompt}
-                        </p>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          {q.options.map((opt, optIdx) => (
-                            <label
-                              key={opt}
-                              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
-                                answers[qIdx] === optIdx
-                                  ? "border-[#6D4AFF] bg-[#6D4AFF]/15 text-slate-900 dark:border-[#7B5CFA] dark:bg-[#7B5CFA]/20 dark:text-white"
-                                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-transparent dark:text-white/70 dark:hover:bg-white/5"
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={`q-${qIdx}`}
-                                checked={answers[qIdx] === optIdx}
-                                onChange={() => setAnswers((p) => ({ ...p, [qIdx]: optIdx }))}
-                                className="accent-[#6D4AFF]"
-                              />
-                              <span>{opt}</span>
-                            </label>
-                          ))}
+              data.materials.length === 0 ? (
+                <div className="clx-glass rounded-2xl p-10 text-center">
+                  <FileText className="mx-auto mb-3 h-9 w-9 text-[#D97706] dark:text-[#F2B84B]" />
+                  <h2 className="text-xl font-light text-slate-900 dark:text-white">
+                    No study material uploaded yet
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-white/65">
+                    PDF playbooks, slides, and lab guides uploaded by instructors will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {data.materials.map((m) => (
+                    <div key={m.id} className="clx-glass flex items-center justify-between rounded-2xl p-5">
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-6 w-6 text-[#D97706] dark:text-[#F2B84B]" />
+                        <div>
+                          <p className="text-[10px] font-semibold tracking-wider text-[#0D9488] uppercase dark:text-[#2EE6C5]">
+                            {m.kind} · {m.fileSizeKb} KB
+                          </p>
+                          <p className="text-sm font-medium text-slate-900 dark:text-white">{m.title}</p>
                         </div>
                       </div>
-                    ))}
-
-                    <button type="submit" className="clx-pill-btn px-6 py-3">
-                      Submit &amp; Auto-Grade Quiz
-                    </button>
-
-                    {quizResult && (
-                      <div className="rounded-xl border border-teal-200 bg-teal-50 p-5 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10">
-                        <p className="text-lg font-medium text-slate-900 dark:text-white">
-                          Score: {quizResult.score}% —{" "}
-                          <span className={quizResult.passed ? "text-[#0D9488] dark:text-[#2EE6C5]" : "text-red-600 dark:text-red-300"}>
-                            {quizResult.passed ? "PASSED!" : "Try again"}
-                          </span>
-                        </p>
-                        {quizResult.certificate && (
-                          <div className="mt-3 flex flex-wrap items-center gap-3">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#D97706] dark:text-[#F2B84B]">
-                              <Award className="h-4 w-4" />
-                              Certificate Issued: {quizResult.certificate.code}
-                            </span>
-                            <a
-                              href={`/api/certificates/${quizResult.certificate.code}?format=pdf`}
-                              className="clx-pill-btn px-4 py-1.5"
-                            >
-                              Download QR PDF
-                            </a>
-                            <Link
-                              href={`/verify/${quizResult.certificate.code}`}
-                              className="text-xs font-medium text-[#6D4AFF] underline dark:text-[#2EE6C5]"
-                            >
-                              Public Verification Link →
-                            </Link>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </form>
-                )}
-              </div>
+                      {m.locked || !m.signedUrl ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] text-slate-500 dark:border-white/15 dark:bg-transparent dark:text-white/45">
+                          <Lock className="h-3 w-3" /> Active Pass Only
+                        </span>
+                      ) : (
+                        <a
+                          href={m.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="clx-pill-btn inline-flex items-center gap-1.5 px-4 py-2"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Open Signed PDF
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
             )}
           </div>
         )}

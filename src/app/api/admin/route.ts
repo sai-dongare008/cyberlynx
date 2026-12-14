@@ -238,7 +238,7 @@ export async function POST(req: Request) {
   }
 
   if (action === "create-material") {
-    const courseSlug = String(body?.courseSlug || "ethical-hacking");
+    const courseSlug = String(body?.courseSlug || "live-class");
     const title = sanitizePlainText(String(body?.title || ""), 120);
     const kind = (["PDF", "SLIDES", "CHEATSHEET", "LAB_GUIDE"].includes(String(body?.kind))
       ? String(body?.kind)

@@ -41,9 +41,14 @@ export async function POST(req: Request) {
     const file = formData.get("videoFile") as File | null;
 
     const store = await ensureStoreReady();
-    const course = store.courses.find((c) => c.slug === courseSlug);
+    const courseSlugNormalized = courseSlug || "live-class";
+    const course =
+      store.courses.find((c) => c.slug === courseSlugNormalized) ??
+      (courseSlugNormalized === "live-class"
+        ? { id: "course-live-class", slug: "live-class", title: "CyberLynx Live Class" }
+        : null);
     if (!course) {
-      return NextResponse.json({ error: "Select a valid course" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid lecture target" }, { status: 400 });
     }
     if (!title) {
       return NextResponse.json({ error: "Lecture title is required" }, { status: 400 });

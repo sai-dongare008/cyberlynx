@@ -136,28 +136,8 @@ export const COURSES_CATALOG: CourseItem[] = [
         topics: ["BloodHound attack paths", "ADCS ESC1-ESC8", "Golden & Silver Ticket defence"],
       },
     ],
-    videos: [
-      {
-        id: "vid-eh-1",
-        moduleIndex: 1,
-        lessonIndex: 1,
-        title: "Mapping Active Directory Attack Paths with BloodHound",
-        description: "Turn SharpHound telemetry into actionable privilege-escalation chains.",
-        durationSec: 2420,
-        storageKey: "courses/ethical-hacking/m1-bloodhound.mp4",
-        isFreePreview: true,
-        chapters: [
-          { timeSec: 0, label: "Safe Collection Tradecraft" },
-          { timeSec: 510, label: "ACL & GenericAll Abuse" },
-          { timeSec: 1320, label: "Kerberoasting Service Accounts" },
-          { timeSec: 1980, label: "Remediation & Hardening" },
-        ],
-      },
-    ],
-    materials: [
-      { id: "mat-eh-1", title: "Linux & Windows PrivEsc Playbook", kind: "PDF", fileSizeKb: 2450, storageKey: "materials/eh-privesc-playbook.pdf" },
-      { id: "mat-eh-2", title: "AD Attack & Mitigation Slides", kind: "SLIDES", fileSizeKb: 3120, storageKey: "materials/eh-ad-slides.pdf" },
-    ],
+    videos: [],
+    materials: [],
     quiz: {
       id: "quiz-eh-1",
       title: "Offensive Enumeration & AD Security Quiz",
@@ -209,26 +189,8 @@ export const COURSES_CATALOG: CourseItem[] = [
         topics: ["Blind SSRF to IMDSv2", "HTTP/2 single-packet race conditions", "SQLi & SSTI chains"],
       },
     ],
-    videos: [
-      {
-        id: "vid-web-1",
-        moduleIndex: 1,
-        lessonIndex: 1,
-        title: "Single-Packet Race Conditions in Payment & Coupon Endpoints",
-        description: "Why naive sequential checks fail and how atomic DB constraints stop TOCTOU bugs.",
-        durationSec: 1960,
-        storageKey: "courses/web-app-pentesting/m1-race-conditions.mp4",
-        isFreePreview: true,
-        chapters: [
-          { timeSec: 0, label: "TOCTOU Anatomy in Checkout Flows" },
-          { timeSec: 480, label: "HTTP/2 Last-Byte Sync Technique" },
-          { timeSec: 1200, label: "Fixing with Row Locks & Idempotency Keys" },
-        ],
-      },
-    ],
-    materials: [
-      { id: "mat-web-1", title: "Burp Suite Pro & JWT Pentest Cheatsheet", kind: "CHEATSHEET", fileSizeKb: 640, storageKey: "materials/web-jwt-cheatsheet.pdf" },
-    ],
+    videos: [],
+    materials: [],
     quiz: {
       id: "quiz-web-1",
       title: "Modern Web & API Exploitation Check",

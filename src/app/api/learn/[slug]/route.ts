@@ -102,8 +102,6 @@ export async function GET(
     ? store.certificates.find((c) => c.userId === user.id && c.courseSlug === slug) ?? null
     : null;
 
-  const fallbackQuiz = seedCourse?.quiz ?? COURSES_CATALOG[0]?.quiz ?? null;
-
   return NextResponse.json({
     course: isUnifiedMaterial
       ? {
@@ -128,19 +126,7 @@ export async function GET(
     watermarkEmail: user?.email || "preview@cyberlynx.com",
     videos,
     materials,
-    quiz:
-      unlocked && fallbackQuiz
-        ? {
-            id: fallbackQuiz.id,
-            title: fallbackQuiz.title,
-            passingScore: fallbackQuiz.passingScore,
-            questions: fallbackQuiz.questions.map((q) => ({
-              id: q.id,
-              prompt: q.prompt,
-              options: q.options,
-            })),
-          }
-        : null,
+    quiz: null,
     certificate: cert,
   });
 }
