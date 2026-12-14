@@ -5,15 +5,11 @@ import {
   X,
   ShieldCheck,
   Lock,
-  CreditCard,
   CheckCircle2,
-  AlertTriangle,
   Loader2,
-  QrCode,
   UploadCloud,
   Link2,
 } from "lucide-react";
-import { PRICING_TIERS } from "@/lib/cyberlynx-data";
 import { PlanType } from "@/lib/db";
 
 interface CheckoutModalProps {
@@ -33,54 +29,25 @@ interface QrChallenge {
   studentEmail: string;
 }
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
-
-function getDefaultQrOption(courseSlug: string, planType: PlanType): string {
-  void courseSlug;
+function getDefaultQrOption(planType: PlanType): string {
   if (planType === "MONTHLY") return "all-access-monthly";
   if (planType === "YEARLY") return "annual-pro-pass";
   return "live-24h";
 }
 
-function loadRazorpayScript(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
-
-function createClientPaymentRef(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
-}
-
 export function CheckoutModal(props: CheckoutModalProps) {
   if (!props.open) return null;
-  const resetKey = `${props.defaultCourseSlug ?? "live-class"}-${props.defaultPlanType ?? "LIVE_24H"}-${props.defaultCurrency ?? "INR"}`;
+  const resetKey = `${props.defaultCourseSlug ?? "live-class"}-${props.defaultPlanType ?? "LIVE_24H"}`;
   return <CheckoutModalInner key={resetKey} {...props} />;
 }
 
 function CheckoutModalInner({
   onClose,
-  defaultCourseSlug = "live-class",
   defaultPlanType = "LIVE_24H",
-  defaultCurrency = "INR",
 }: CheckoutModalProps) {
-  const [payMode, setPayMode] = useState<"QR" | "GATEWAY">("QR");
   const [csrfToken, setCsrfToken] = useState<string>("");
-
-  // QR + Screenshot state
   const [qrTarget, setQrTarget] = useState<string>(() =>
-    getDefaultQrOption(defaultCourseSlug, defaultPlanType)
+    getDefaultQrOption(defaultPlanType)
   );
   const [qrChallenge, setQrChallenge] = useState<QrChallenge | null>(null);
   const [qrAuthRequired, setQrAuthRequired] = useState(false);
@@ -89,38 +56,12 @@ function CheckoutModalInner({
   const [utrNumber, setUtrNumber] = useState("");
   const [screenshotLink, setScreenshotLink] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [qrSuccess, setQrSuccess] = useState<{
     proofId: string;
     qrReference?: string;
     message: string;
-  } | null>(null);
-
-  // Gateway checkout state
-  const [planType, setPlanType] = useState<PlanType>(
-    defaultPlanType === "MONTHLY" || defaultPlanType === "YEARLY" ? defaultPlanType : "LIVE_24H"
-  );
-  const [currency, setCurrency] = useState<"INR" | "USD">(defaultCurrency);
-  const [gateway, setGateway] = useState<"RAZORPAY" | "STRIPE">(
-    defaultCurrency === "USD" ? "STRIPE" : "RAZORPAY"
-  );
-  const [couponCode, setCouponCode] = useState("");
-  const [paymentMethodNote, setPaymentMethodNote] = useState<
-    "UPI" | "CARD" | "NETBANKING" | "WALLET" | "EMI"
-  >("CARD");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [orderInfo, setOrderInfo] = useState<{
-    orderId: string;
-    amountInr: number;
-    amountUsd: number;
-    gstAmountInr: number;
-    mode: "live" | "sandbox";
-    publicKey?: string;
-  } | null>(null);
-  const [successData, setSuccessData] = useState<{
-    invoiceNumber: string;
-    enrollmentId: string;
-    courseSlug: string;
   } | null>(null);
 
   const fetchCsrf = useCallback(async () => {
@@ -178,7 +119,6 @@ function CheckoutModalInner({
   }, []);
 
   useEffect(() => {
-    if (payMode !== "QR") return;
     let active = true;
     fetch(`/api/payments/upi-proof?intent=1&courseSlug=${encodeURIComponent(qrTarget)}`, {
       cache: "no-store",
@@ -203,7 +143,7 @@ function CheckoutModalInner({
     return () => {
       active = false;
     };
-  }, [payMode, qrTarget]);
+  }, [qrTarget]);
 
   const selectedQrOption =
     qrTarget === "all-access-monthly"
@@ -211,16 +151,6 @@ function CheckoutModalInner({
       : qrTarget === "annual-pro-pass"
       ? { title: "Live Class Annual Pro", priceInr: 9999 }
       : { title: "Live Class Pass (Resets after 24h)", priceInr: 29 };
-
-  const tierPriceInr =
-    planType === "MONTHLY"
-      ? PRICING_TIERS.find((t) => t.planType === "MONTHLY")?.priceInr ?? 2999
-      : planType === "YEARLY"
-      ? PRICING_TIERS.find((t) => t.planType === "YEARLY")?.priceInr ?? 9999
-      : 29;
-
-  const tierPriceUsd =
-    planType === "MONTHLY" ? 39 : planType === "YEARLY" ? 119 : 1;
 
   async function handleQrSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -287,619 +217,204 @@ function CheckoutModalInner({
     }
   }
 
-  async function submitServerVerification(payload: {
-    gatewayOrderId: string;
-    gatewayPaymentId: string;
-    gatewaySignature: string;
-    sandboxAutoSign?: boolean;
-  }) {
-    const token = csrfToken || (await fetchCsrf());
-    const res = await fetch("/api/payments/verify", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { "x-clx-csrf": token } : {}),
-      },
-      body: JSON.stringify({
-        gateway,
-        ...payload,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Payment verification failed");
-      return;
-    }
-    setSuccessData({
-      invoiceNumber: data.invoiceNumber,
-      enrollmentId: data.enrollmentId,
-      courseSlug: data.courseSlug,
-    });
-  }
-
-  async function handleCreateOrder(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const token = csrfToken || (await fetchCsrf());
-      const idempotencyKey = `clx_${Date.now()}_${Math.random()
-        .toString(36)
-        .slice(2, 9)}`;
-
-      const res = await fetch("/api/payments/create-order", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "x-clx-csrf": token } : {}),
-        },
-        body: JSON.stringify({
-          courseSlug: "live-class",
-          planType,
-          currency,
-          gateway,
-          couponCode: couponCode.trim() || undefined,
-          idempotencyKey,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 401) {
-          setError("Please sign in first to enrol and generate a verified GST invoice.");
-        } else {
-          setError(data.error || "Could not create server order");
-        }
-        return;
-      }
-
-      setOrderInfo({
-        orderId: data.orderId,
-        amountInr: data.amountInr,
-        amountUsd: data.amountUsd,
-        gstAmountInr: data.gstAmountInr,
-        mode: data.mode,
-        publicKey: data.publicKey,
-      });
-    } catch {
-      setError("Network error creating payment order");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleCompleteVerification(simulateFail = false) {
-    if (!orderInfo) return;
-    setError(null);
-    setLoading(true);
-    try {
-      if (simulateFail) {
-        await submitServerVerification({
-          gatewayOrderId: orderInfo.orderId,
-          gatewayPaymentId: createClientPaymentRef("pay_fail"),
-          gatewaySignature: "invalid_tampered_signature_0000",
-        });
-        return;
-      }
-
-      if (orderInfo.mode === "live" && gateway === "RAZORPAY" && orderInfo.publicKey) {
-        const loaded = await loadRazorpayScript();
-        if (!loaded || !window.Razorpay) {
-          setError("Unable to load Razorpay Checkout SDK. Check network or blockers.");
-          return;
-        }
-        const rzp = new window.Razorpay({
-          key: orderInfo.publicKey,
-          amount: orderInfo.amountInr,
-          currency: "INR",
-          name: "CyberLynx Academy",
-          description:
-            planType === "MONTHLY"
-              ? "Live Class Monthly Pass"
-              : planType === "YEARLY"
-              ? "Live Class Annual Pro"
-              : "Live Class 24h Pass",
-          order_id: orderInfo.orderId,
-          handler: async (resp: {
-            razorpay_order_id: string;
-            razorpay_payment_id: string;
-            razorpay_signature: string;
-          }) => {
-            setLoading(true);
-            try {
-              await submitServerVerification({
-                gatewayOrderId: resp.razorpay_order_id,
-                gatewayPaymentId: resp.razorpay_payment_id,
-                gatewaySignature: resp.razorpay_signature,
-              });
-            } finally {
-              setLoading(false);
-            }
-          },
-          theme: { color: "#7B5CFA" },
-        });
-        rzp.open();
-        setLoading(false);
-        return;
-      }
-
-      if (orderInfo.mode === "live" && gateway === "STRIPE") {
-        await submitServerVerification({
-          gatewayOrderId: orderInfo.orderId,
-          gatewayPaymentId: orderInfo.orderId,
-          gatewaySignature: "stripe_server_intent_check",
-        });
-        return;
-      }
-
-      await submitServerVerification({
-        gatewayOrderId: orderInfo.orderId,
-        gatewayPaymentId: createClientPaymentRef("pay_clx"),
-        gatewaySignature: "dev_sandbox_sig",
-        sandboxAutoSign: orderInfo.mode === "sandbox",
-      });
-    } catch {
-      setError("Verification request failed");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="CyberLynx Secure Checkout"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md dark:bg-black/85"
+      aria-label="CyberLynx Payment Proof Upload"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md"
     >
-      <div className="clx-glass relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 text-slate-900 sm:p-8 dark:border-white/15 dark:text-white">
+      <div className="clx-glass relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 text-slate-900 sm:p-8">
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close checkout"
-          className="absolute top-4 right-4 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
+          aria-label="Close payment modal"
+          className="absolute top-4 right-4 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
         >
           <X className="h-5 w-5" />
         </button>
 
-        <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
+        <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase">
           <Lock className="h-3.5 w-3.5" />
-          CYBERLYNX SECURE PAYMENT · VERIFIED ENROLLMENT
+          CYBERLYNX LIVE CLASS PAYMENT
         </div>
 
-        {/* Switch between QR + Screenshot Upload and Online Gateway */}
-        {!successData && !orderInfo && (
-          <div className="mb-5 flex gap-2 rounded-full border border-slate-200 bg-slate-100 p-1 text-xs dark:border-white/10 dark:bg-black/40">
-            <button
-              type="button"
-              onClick={() => {
-                setPayMode("QR");
-                setError(null);
-              }}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 font-medium transition ${
-                payMode === "QR" ? "bg-[#6D4AFF] text-white" : "text-slate-600 dark:text-white/60"
-              }`}
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              QR &amp; Screenshot Upload
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPayMode("GATEWAY");
-                setError(null);
-              }}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 font-medium transition ${
-                payMode === "GATEWAY" ? "bg-[#6D4AFF] text-white" : "text-slate-600 dark:text-white/60"
-              }`}
-            >
-              <CreditCard className="h-3.5 w-3.5" />
-              Card / Online Checkout
-            </button>
-          </div>
-        )}
-
-        {payMode === "QR" ? (
-          <div className="space-y-5">
-            {/* Clean QR Scanner Only — No name, amount, app name, or logo */}
-            <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center dark:border-white/10">
-              <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/40 bg-white p-3 shadow-md dark:border-[#7B5CFA]/60">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/upi-qr.png"
-                  alt="QR Scanner"
-                  className="h-auto w-[210px] object-contain sm:w-[235px]"
-                />
-              </div>
+        <div className="space-y-5">
+          {/* Clean QR Scanner Only — No name, amount, app name, or logo */}
+          <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center">
+            <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/40 bg-white p-3 shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/upi-qr.png"
+                alt="QR Scanner"
+                className="h-auto w-[210px] object-contain sm:w-[235px]"
+              />
             </div>
+          </div>
 
-            {qrAuthRequired && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-[#F2B84B]/40 dark:bg-[#F2B84B]/10 dark:text-white/90">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#F2B84B]" />
-                <div>
-                  <p className="font-semibold">Sign in required for verified payment protection</p>
-                  <p className="mt-0.5 text-amber-900/80 dark:text-white/70">
-                    QR payment receipts, UTR IDs, and SHA-256 screenshot hashes are bound to your authenticated CyberLynx account to prevent spoofing.
-                  </p>
-                  <a
-                    href="/login"
-                    className="mt-2 inline-block font-semibold text-[#0D9488] underline dark:text-[#2EE6C5]"
-                  >
-                    Sign in or Register →
-                  </a>
-                </div>
-              </div>
-            )}
-
-            {/* Screenshot Upload & Link Form */}
-            <form onSubmit={handleQrSubmit} className="space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold tracking-wider text-slate-900 uppercase dark:text-white">
-                  Upload Payment Screenshot
-                </h3>
-                <span className="font-mono text-xs font-semibold text-[#D97706] dark:text-[#F2B84B]">
-                  ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                    Live Class Pass
-                  </label>
-                  <select
-                    value={qrTarget}
-                    onChange={(e) => setQrTarget(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
-                  >
-                    <option value="live-24h">Live Class Pass — ₹29 (resets in 24h)</option>
-                    <option value="all-access-monthly">Live Class Monthly Pass — ₹2,999/mo</option>
-                    <option value="annual-pro-pass">Live Class Annual Pro — ₹9,999/yr</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                    Transaction Reference / UTR *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={10}
-                    maxLength={24}
-                    value={utrNumber}
-                    onChange={(e) => setUtrNumber(e.target.value)}
-                    placeholder="10–24 char UTR (e.g. 432910884712)"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="Your full name"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                    Verified Account Email
-                  </label>
-                  <input
-                    type="email"
-                    readOnly
-                    value={studentEmail}
-                    placeholder="Sign in to bind account email"
-                    className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-600 placeholder:text-slate-400 dark:border-white/10 dark:bg-black/60 dark:text-white/75 dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-
+          {qrAuthRequired && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
               <div>
-                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Payment Screenshot Upload (PNG / JPG / WebP · 2 KB–5 MB)
-                </label>
-                <label
-                  htmlFor="modal-upi-screenshot-input"
-                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#6D4AFF]/50 bg-[#6D4AFF]/[0.04] px-4 py-3.5 text-center transition hover:border-[#0D9488] hover:bg-[#0D9488]/[0.05] dark:border-[#7B5CFA]/60 dark:bg-[#7B5CFA]/[0.07] dark:hover:border-[#2EE6C5] dark:hover:bg-[#2EE6C5]/[0.06]"
+                <p className="font-semibold">Sign in required for verified payment protection</p>
+                <p className="mt-0.5 text-amber-900/80">
+                  Payment screenshots and transaction IDs are bound to your CyberLynx account.
+                </p>
+                <a
+                  href="/login"
+                  className="mt-2 inline-block font-semibold text-[#0D9488] underline"
                 >
-                  <UploadCloud className="h-5 w-5 text-[#0D9488] dark:text-[#2EE6C5]" />
-                  <span className="text-xs font-medium text-slate-900 dark:text-white">
-                    {file
-                      ? `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`
-                      : "Click to upload payment screenshot"}
-                  </span>
-                  <span className="text-[11px] text-slate-500 dark:text-white/50">
-                    SHA-256 deduplicated &amp; magic-byte verified receipt
-                  </span>
-                  <input
-                    id="modal-upi-screenshot-input"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                    className="sr-only"
-                  />
-                </label>
+                  Register / Sign In →
+                </a>
               </div>
-
-              <div>
-                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Or Paste HTTPS Screenshot Link (Optional)
-                </label>
-                <div className="relative">
-                  <Link2 className="absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="url"
-                    value={screenshotLink}
-                    onChange={(e) => setScreenshotLink(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-8 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-
-              {error && (
-                <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
-                  {error}
-                </div>
-              )}
-
-              {qrSuccess && (
-                <div className="flex items-start gap-2 rounded-lg border border-teal-300 bg-teal-50 p-3 text-xs text-teal-900 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <div>
-                    <p>{qrSuccess.message}</p>
-                    <p className="mt-1 font-mono text-[10px] font-semibold text-[#D97706] dark:text-[#F2B84B]">
-                      Reference ID: {qrSuccess.qrReference || qrSuccess.proofId}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading || qrAuthRequired}
-                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-50"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <UploadCloud className="h-4 w-4" />
-                )}
-                Submit Verified Payment Proof
-              </button>
-            </form>
-          </div>
-        ) : successData ? (
-          <div className="space-y-4 py-4 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-[#0D9488] dark:text-[#2EE6C5]" />
-            <h3 className="text-2xl font-light text-slate-900 dark:text-white">Enrollment Activated</h3>
-            <p className="text-sm text-slate-600 dark:text-white/70">
-              Your payment passed server-side cryptographic signature verification.
-              Invoice <span className="font-mono font-semibold text-[#D97706] dark:text-[#F2B84B]">{successData.invoiceNumber}</span>{" "}
-              has been issued.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <a
-                href="/live"
-                className="clx-pill-btn px-6 py-2.5"
-              >
-                Join Live Class Now
-              </a>
-              <a
-                href="/dashboard"
-                className="rounded-full border border-slate-300 bg-white px-6 py-2.5 text-xs font-semibold tracking-wider text-slate-900 uppercase hover:bg-slate-100 dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
-              >
-                Go to Dashboard
-              </a>
             </div>
-          </div>
-        ) : !orderInfo ? (
-          <form onSubmit={handleCreateOrder} className="space-y-4">
-            <h3 className="text-2xl font-light tracking-tight text-slate-900 dark:text-white">
-              Unlock <span className="font-normal text-[#0D9488] dark:text-[#2EE6C5]">CyberLynx Live Class</span>
-            </h3>
+          )}
 
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                Live Class Pass
-              </label>
-              <select
-                value={planType}
-                onChange={(e) => setPlanType(e.target.value as PlanType)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
-              >
-                <option value="LIVE_24H">Live Class Pass (₹29 · resets in 24h)</option>
-                <option value="MONTHLY">Live Class Monthly Pass (₹2,999/mo)</option>
-                <option value="YEARLY">Live Class Annual Pro (₹9,999/yr)</option>
-              </select>
+          <form onSubmit={handleQrSubmit} className="space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-wider text-slate-900 uppercase">
+                Upload Payment Screenshot
+              </h3>
+              <span className="font-mono text-xs font-semibold text-[#D97706]">
+                ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
+              </span>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Currency
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Live Class Pass
                 </label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGateway("RAZORPAY");
-                      setCurrency("INR");
-                    }}
-                    className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                      currency === "INR"
-                        ? "border-[#6D4AFF] bg-[#6D4AFF]/10 text-[#6D4AFF] dark:border-[#7B5CFA] dark:bg-[#7B5CFA]/20 dark:text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
-                    }`}
-                  >
-                    INR (₹)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGateway("STRIPE");
-                      setCurrency("USD");
-                    }}
-                    className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                      currency === "USD"
-                        ? "border-[#0D9488] bg-[#0D9488]/10 text-[#0D9488] dark:border-[#2EE6C5] dark:bg-[#2EE6C5]/20 dark:text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
-                    }`}
-                  >
-                    USD ($)
-                  </button>
-                </div>
+                <select
+                  value={qrTarget}
+                  onChange={(e) => setQrTarget(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF]"
+                >
+                  <option value="live-24h">Live Class Pass — ₹29 (resets in 24h)</option>
+                  <option value="all-access-monthly">Live Class Monthly Pass — ₹2,999/mo</option>
+                  <option value="annual-pro-pass">Live Class Annual Pro — ₹9,999/yr</option>
+                </select>
               </div>
-
               <div>
-                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Coupon Code (e.g. CYBER20)
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Transaction Reference / UTR *
                 </label>
                 <input
                   type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="CYBER20"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white dark:placeholder:text-white/30"
+                  required
+                  minLength={10}
+                  maxLength={24}
+                  value={utrNumber}
+                  onChange={(e) => setUtrNumber(e.target.value)}
+                  placeholder="10–24 char UTR (e.g. 432910884712)"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF]"
                 />
               </div>
             </div>
 
-            {currency === "INR" && (
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Payment Method
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {(["CARD", "UPI", "NETBANKING", "WALLET", "EMI"] as const).map(
-                    (m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setPaymentMethodNote(m)}
-                        className={`rounded-md border px-2.5 py-1 text-[11px] font-medium ${
-                          paymentMethodNote === m
-                            ? "border-[#D97706] bg-amber-50 text-[#D97706] dark:border-[#F2B84B] dark:bg-[#F2B84B]/15 dark:text-[#F2B84B]"
-                            : "border-slate-200 text-slate-600 dark:border-white/10 dark:text-white/60"
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    )
-                  )}
-                </div>
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  placeholder="Your full name"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF]"
+                />
               </div>
-            )}
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Verified Account Email
+                </label>
+                <input
+                  type="email"
+                  readOnly
+                  value={studentEmail}
+                  placeholder="Sign in to bind account email"
+                  className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-600 placeholder:text-slate-400"
+                />
+              </div>
+            </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-white/10 dark:bg-black/40 dark:text-white/75">
-              <div className="flex justify-between">
-                <span>Estimated Base Total (18% GST incl.)</span>
-                <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                  {currency === "INR"
-                    ? `₹${tierPriceInr.toLocaleString("en-IN")}`
-                    : `$${tierPriceUsd}`}
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                Payment Screenshot Upload (PNG / JPG / WebP · 2 KB–5 MB)
+              </label>
+              <label
+                htmlFor="modal-upi-screenshot-input"
+                className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#6D4AFF]/50 bg-[#6D4AFF]/[0.04] px-4 py-3.5 text-center transition hover:border-[#0D9488] hover:bg-[#0D9488]/[0.05]"
+              >
+                <UploadCloud className="h-5 w-5 text-[#0D9488]" />
+                <span className="text-xs font-medium text-slate-900">
+                  {file
+                    ? `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`
+                    : "Click to upload payment screenshot"}
                 </span>
+                <span className="text-[11px] text-slate-500">
+                  SHA-256 deduplicated &amp; verified receipt
+                </span>
+                <input
+                  id="modal-upi-screenshot-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                Or Paste HTTPS Screenshot Link (Optional)
+              </label>
+              <div className="relative">
+                <Link2 className="absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="url"
+                  value={screenshotLink}
+                  onChange={(e) => setScreenshotLink(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-8 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6D4AFF]"
+                />
               </div>
-              <p className="mt-1 text-[11px] text-slate-500 dark:text-white/50">
-                Final amount &amp; coupon discount are calculated strictly on the CyberLynx server.
-              </p>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+              <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+
+            {qrSuccess && (
+              <div className="flex items-start gap-2 rounded-lg border border-teal-300 bg-teal-50 p-3 text-xs text-teal-900">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
-                  <p>{error}</p>
-                  {error.includes("sign in") && (
-                    <a
-                      href="/login"
-                      className="mt-1 inline-block font-semibold text-[#0D9488] underline dark:text-[#2EE6C5]"
-                    >
-                      Sign in or register →
-                    </a>
-                  )}
+                  <p>{qrSuccess.message}</p>
+                  <p className="mt-1 font-mono text-[10px] font-semibold text-[#D97706]">
+                    Reference ID: {qrSuccess.qrReference || qrSuccess.proofId}
+                  </p>
                 </div>
               </div>
             )}
 
             <button
               type="submit"
-              disabled={loading}
-              className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
+              disabled={loading || qrAuthRequired}
+              className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <CreditCard className="h-4 w-4" />
+                <UploadCloud className="h-4 w-4" />
               )}
-              Create Verified Server Order
+              Submit Verified Payment Proof
             </button>
           </form>
-        ) : (
-          <div className="space-y-4">
-            <h3 className="text-xl font-light text-slate-900 dark:text-white">
-              Order Ready: <span className="font-mono text-[#0D9488] dark:text-[#2EE6C5]">{orderInfo.orderId}</span>
-            </h3>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-white/10 dark:bg-black/50">
-              <div className="flex justify-between text-slate-700 dark:text-white/80">
-                <span>Payable Total</span>
-                <span className="font-mono font-semibold text-[#D97706] dark:text-[#F2B84B]">
-                  {currency === "INR"
-                    ? `₹${(orderInfo.amountInr / 100).toLocaleString("en-IN")}`
-                    : `$${(orderInfo.amountUsd / 100).toFixed(2)}`}
-                </span>
-              </div>
-              <div className="mt-1 flex justify-between text-xs text-slate-500 dark:text-white/50">
-                <span>Included IGST (18%)</span>
-                <span>₹{(orderInfo.gstAmountInr / 100).toFixed(2)}</span>
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#0D9488] dark:text-[#2EE6C5]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Zero card data stored · Server-side gateway + HMAC-SHA256 verification
-              </div>
-            </div>
-
-            {error && (
-              <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleCompleteVerification(false)}
-                className="clx-pill-btn flex-1 py-3"
-              >
-                {loading
-                  ? "Verifying..."
-                  : orderInfo.mode === "live"
-                  ? `Pay Securely (${paymentMethodNote})`
-                  : `Verify Sandbox (${paymentMethodNote})`}
-              </button>
-              {process.env.NODE_ENV !== "production" && (
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleCompleteVerification(true)}
-                  className="rounded-full border border-slate-300 px-4 py-3 text-[11px] font-medium text-slate-600 uppercase hover:border-red-400 hover:text-red-600 dark:border-white/15 dark:text-white/70 dark:hover:border-red-400/50 dark:hover:text-red-300"
-                >
-                  Test Tampered Sig
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
