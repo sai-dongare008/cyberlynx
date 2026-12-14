@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Syne } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -14,6 +14,13 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
   weight: ["400", "500", "600"],
+  display: "swap",
+});
+
+const syne = Syne({
+  subsets: ["latin"],
+  variable: "--font-syne",
+  weight: ["600", "700", "800"],
   display: "swap",
 });
 
@@ -71,7 +78,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="light"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${syne.variable}`}
     >
       <body className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased transition-colors duration-200 selection:bg-[#6D4AFF]/20 selection:text-slate-900 dark:bg-[#05040A] dark:text-white dark:selection:bg-[#7B5CFA]/40 dark:selection:text-white">
         <ThemeProvider>

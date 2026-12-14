@@ -106,8 +106,15 @@ export default function LiveClassesPage() {
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               CYBERLYNX LIVE CLASS · ZOOM &amp; GOOGLE MEET
             </p>
-            <h1 className="text-4xl font-light tracking-tight text-slate-900 sm:text-5xl dark:text-white">
-              Live Cybersecurity Training
+            <h1
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-4xl leading-[1.08] font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-[54px]"
+            >
+              Live{" "}
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                Cybersecurity
+              </span>{" "}
+              Training
             </h1>
           </div>
 
