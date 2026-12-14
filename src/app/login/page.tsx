@@ -31,16 +31,27 @@ export default function LoginPage() {
   const [needs2FA, setNeeds2FA] = useState(false);
   const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
   const [devHint, setDevHint] = useState<string | null>(null);
+  const [nextUrl, setNextUrl] = useState("/live");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const errParam = new URLSearchParams(window.location.search).get("error");
-    if (!errParam) return;
+    const params = new URLSearchParams(window.location.search);
+    const errParam = params.get("error");
+    const nextParam = params.get("next");
+    const modeParam = params.get("mode");
+    const safeNext =
+      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        ? nextParam
+        : "/live";
+
     let active = true;
     Promise.resolve().then(() => {
-      if (active) setError(errParam);
+      if (!active) return;
+      if (errParam) setError(errParam);
+      setNextUrl(safeNext);
+      if (modeParam === "register") setMode("register");
     });
     return () => {
       active = false;
@@ -73,7 +84,7 @@ export default function LoginPage() {
         return;
       }
       setMessage("Login details verified and approved. Redirecting...");
-      router.push(data.user?.role === "ADMIN" ? "/admin" : "/live");
+      router.push(data.user?.role === "ADMIN" ? "/admin" : nextUrl);
     } catch {
       setError("Network error during login");
     } finally {
@@ -137,7 +148,7 @@ export default function LoginPage() {
         setError(data.error || "Invalid OTP code");
         return;
       }
-      router.push("/live");
+      router.push(nextUrl);
     } catch {
       setError("OTP verification failed");
     } finally {

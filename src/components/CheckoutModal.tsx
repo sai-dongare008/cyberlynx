@@ -51,6 +51,7 @@ function CheckoutModalInner({
   );
   const [qrChallenge, setQrChallenge] = useState<QrChallenge | null>(null);
   const [qrAuthRequired, setQrAuthRequired] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [studentName, setStudentName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
   const [utrNumber, setUtrNumber] = useState("");
@@ -139,7 +140,10 @@ function CheckoutModalInner({
           setStudentEmail(data.studentEmail || "");
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
     return () => {
       active = false;
     };
@@ -239,38 +243,42 @@ function CheckoutModalInner({
           CYBERLYNX LIVE CLASS PAYMENT
         </div>
 
-        <div className="space-y-5">
-          {/* Clean QR Scanner Only — No name, amount, app name, or logo */}
-          <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center">
-            <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/40 bg-white p-3 shadow-md">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/upi-qr.png"
-                alt="QR Scanner"
-                className="h-auto w-[210px] object-contain sm:w-[235px]"
-              />
+        {checkingAuth ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-600">
+            <Loader2 className="h-4 w-4 animate-spin text-[#6D4AFF]" />
+            Checking registration status...
+          </div>
+        ) : qrAuthRequired ? (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
+            <div>
+              <p className="text-sm font-semibold">Sign in required for verified payment protection</p>
+              <p className="mt-1 text-amber-900/80">
+                Payment screenshots and transaction IDs are bound to your CyberLynx account.
+              </p>
+              <a
+                href="/login?next=/r&mode=register"
+                className="mt-3 inline-block font-semibold text-[#0D9488] underline"
+              >
+                Register / Sign In →
+              </a>
             </div>
           </div>
-
-          {qrAuthRequired && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
-              <div>
-                <p className="font-semibold">Sign in required for verified payment protection</p>
-                <p className="mt-0.5 text-amber-900/80">
-                  Payment screenshots and transaction IDs are bound to your CyberLynx account.
-                </p>
-                <a
-                  href="/login"
-                  className="mt-2 inline-block font-semibold text-[#0D9488] underline"
-                >
-                  Register / Sign In →
-                </a>
+        ) : (
+          <div className="space-y-5">
+            {/* Clean QR Scanner Only — No name, amount, app name, or logo */}
+            <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center">
+              <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/40 bg-white p-3 shadow-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/upi-qr.png"
+                  alt="QR Scanner"
+                  className="h-auto w-[210px] object-contain sm:w-[235px]"
+                />
               </div>
             </div>
-          )}
 
-          <form onSubmit={handleQrSubmit} className="space-y-3.5">
+            <form onSubmit={handleQrSubmit} className="space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold tracking-wider text-slate-900 uppercase">
                 Upload Payment Screenshot
@@ -413,8 +421,9 @@ function CheckoutModalInner({
               )}
               Submit Verified Payment Proof
             </button>
-          </form>
-        </div>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );
