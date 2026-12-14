@@ -36,14 +36,19 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.user) setUser(data.user);
-      })
-      .catch(() => {});
+    const syncMe = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active) setUser(data?.user ?? null);
+        })
+        .catch(() => {});
+    };
+    syncMe();
+    window.addEventListener("clx-auth-changed", syncMe);
     return () => {
       active = false;
+      window.removeEventListener("clx-auth-changed", syncMe);
     };
   }, []);
 
@@ -143,13 +148,25 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
               </>
             )}
             {user ? (
-              <Link
-                href={user.role === "ADMIN" ? "/admin" : "/live"}
-                onClick={() => setMobileOpen(false)}
-                className="clx-pill-btn py-2.5 text-center"
-              >
-                Open {user.role === "ADMIN" ? "Admin Panel" : "Live Class"}
-              </Link>
+              <>
+                <Link
+                  href={user.role === "ADMIN" ? "/admin" : "/live"}
+                  onClick={() => setMobileOpen(false)}
+                  className="clx-pill-btn py-2.5 text-center"
+                >
+                  Open {user.role === "ADMIN" ? "Admin Panel" : "Live Class"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    handleLogout();
+                  }}
+                  className="rounded-full border border-slate-300 py-2 text-xs font-semibold tracking-wider text-slate-700 uppercase hover:bg-slate-100"
+                >
+                  Sign Out
+                </button>
+              </>
             ) : (
               <Link
                 href="/login"

@@ -1,7 +1,12 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ensureStoreReady, flushStoreToSupabase, persistLocalStore, recordAuditLog, Role } from "@/lib/db";
+import {
+  flushStoreToSupabase,
+  recordAuditLog,
+  refreshUsersFromStore,
+  Role,
+} from "@/lib/db";
 import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
 import { isSupabaseAdminConfigured } from "@/lib/supabase";
 
@@ -11,7 +16,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Admin role required" }, { status: 403 });
   }
 
-  const store = await ensureStoreReady();
+  const store = await refreshUsersFromStore();
   const capturedPayments = store.payments.filter((p) => p.status === "CAPTURED");
   const totalRevenueInr = capturedPayments.reduce((acc, p) => acc + p.amountInr, 0) / 100;
 
@@ -63,7 +68,7 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const action = String(body?.action || "");
-  const store = await ensureStoreReady();
+  const store = await refreshUsersFromStore();
   const ip = getClientIp(req.headers);
 
   if (action === "create-coupon") {
@@ -81,7 +86,7 @@ export async function POST(req: Request) {
       active: true,
     };
     store.coupons.unshift(coupon);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
 
     await recordAuditLog({
       actorId: user.id,
@@ -99,7 +104,7 @@ export async function POST(req: Request) {
     const coupon = store.coupons.find((c) => c.id === String(body?.couponId || ""));
     if (!coupon) return NextResponse.json({ error: "Coupon not found" }, { status: 404 });
     coupon.active = !coupon.active;
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     return NextResponse.json({ coupon });
   }
 
@@ -122,7 +127,7 @@ export async function POST(req: Request) {
       const enr = store.enrollments.find((e) => e.paymentId === refund.paymentId);
       if (enr) enr.status = "REFUNDED";
     }
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
 
     await recordAuditLog({
       actorId: user.id,
@@ -200,7 +205,7 @@ export async function POST(req: Request) {
   if (action === "delete-live-session") {
     const id = String(body?.sessionId || "");
     store.liveSessions = store.liveSessions.filter((s) => s.id !== id);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
@@ -216,7 +221,7 @@ export async function POST(req: Request) {
   if (action === "delete-video") {
     const videoId = String(body?.videoId || "");
     store.videos = store.videos.filter((v) => v.id !== videoId);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
@@ -233,7 +238,7 @@ export async function POST(req: Request) {
     const video = store.videos.find((v) => v.id === String(body?.videoId || ""));
     if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
     video.isFreePreview = !video.isFreePreview;
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     return NextResponse.json({ video });
   }
 
@@ -268,14 +273,14 @@ export async function POST(req: Request) {
       externalUrl,
     };
     store.materials.unshift(mat);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     return NextResponse.json({ material: mat });
   }
 
   if (action === "delete-material") {
     const materialId = String(body?.materialId || "");
     store.materials = store.materials.filter((m) => m.id !== materialId);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     return NextResponse.json({ ok: true });
   }
 
@@ -292,7 +297,7 @@ export async function POST(req: Request) {
     if (body?.seatsLeft !== undefined) course.seatsLeft = Math.max(0, Number(body.seatsLeft));
     if (body?.published !== undefined) course.published = Boolean(body.published);
 
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
@@ -381,7 +386,7 @@ export async function POST(req: Request) {
       expiresAt,
     };
     store.enrollments.unshift(enrollment);
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
 
     await recordAuditLog({
       actorId: user.id,
@@ -399,7 +404,7 @@ export async function POST(req: Request) {
     const enr = store.enrollments.find((e) => e.id === String(body?.enrollmentId || ""));
     if (!enr) return NextResponse.json({ error: "Enrollment not found" }, { status: 404 });
     enr.status = "REVOKED";
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
       actorEmail: user.email,
@@ -453,7 +458,7 @@ export async function POST(req: Request) {
       const now = new Date();
       const nowIso = now.toISOString();
       const planType =
-        proof.courseSlug === "live-24h"
+        proof.courseSlug === "live-24h" || proof.courseSlug === "live-class"
           ? ("LIVE_24H" as const)
           : proof.courseSlug === "all-access-monthly"
           ? ("MONTHLY" as const)

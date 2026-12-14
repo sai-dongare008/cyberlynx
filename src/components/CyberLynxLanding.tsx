@@ -21,6 +21,7 @@ import { CyberLynxNav } from "@/components/CyberLynxNav";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function CyberLynxLanding() {
+  const [authChecked, setAuthChecked] = useState(false);
   const [signedInUser, setSignedInUser] = useState<{
     id: string;
     name: string;
@@ -41,9 +42,13 @@ export default function CyberLynxLanding() {
       fetch("/api/auth/me", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (active) setSignedInUser(data?.user ?? null);
+          if (!active) return;
+          setSignedInUser(data?.user ?? null);
+          setAuthChecked(true);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active) setAuthChecked(true);
+        });
     };
     syncAuth();
     window.addEventListener("clx-auth-changed", syncAuth);
@@ -54,6 +59,7 @@ export default function CyberLynxLanding() {
   }, []);
 
   useEffect(() => {
+    if (!authChecked) return;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
@@ -120,12 +126,14 @@ export default function CyberLynxLanding() {
       });
     });
 
+    ScrollTrigger.refresh();
+
     return () => {
       ctx.revert();
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, [signedInUser]);
+  }, [authChecked, signedInUser]);
 
   return (
     <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -134,6 +142,14 @@ export default function CyberLynxLanding() {
       <CyberLynxNav />
 
       <main id="main-content" className="relative z-10">
+        {!authChecked ? (
+          <div className="mx-auto flex min-h-screen max-w-[920px] items-center justify-center px-6">
+            <div className="clx-glass rounded-full px-6 py-2.5 text-xs font-medium text-slate-600">
+              Loading CyberLynx...
+            </div>
+          </div>
+        ) : (
+          <>
         {signedInUser && (
           <>
             {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
@@ -289,6 +305,8 @@ export default function CyberLynxLanding() {
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
 
       {/* Clean White Footer */}

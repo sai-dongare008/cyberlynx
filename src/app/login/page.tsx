@@ -84,6 +84,7 @@ export default function LoginPage() {
         return;
       }
       setMessage("Login details verified and approved. Redirecting...");
+      window.dispatchEvent(new Event("clx-auth-changed"));
       router.push(data.user?.role === "ADMIN" ? "/admin" : nextUrl);
     } catch {
       setError("Network error during login");
@@ -148,6 +149,7 @@ export default function LoginPage() {
         setError(data.error || "Invalid OTP code");
         return;
       }
+      window.dispatchEvent(new Event("clx-auth-changed"));
       router.push(nextUrl);
     } catch {
       setError("OTP verification failed");

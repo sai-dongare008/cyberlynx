@@ -1,11 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  createOtp,
-  issueSessionTokens,
-  setAuthCookies,
-} from "@/lib/auth";
+import { createOtp } from "@/lib/auth";
 import {
   doesMobileMatch,
   flushStoreToSupabase,
@@ -118,12 +114,6 @@ export async function POST(req: Request) {
         devOtpHint = otp;
       }
     }
-
-    const { accessToken, refreshToken } = await issueSessionTokens(user, {
-      ipAddress: ip,
-      userAgent: req.headers.get("user-agent"),
-    });
-    await setAuthCookies(accessToken, refreshToken);
 
     await recordAuditLog({
       actorId: user.id,

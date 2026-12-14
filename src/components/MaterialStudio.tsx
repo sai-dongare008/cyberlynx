@@ -86,29 +86,36 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((me) => {
-        if (!active) return;
-        const ok = Boolean(me?.user);
-        setIsAuthenticated(ok);
-        setAuthChecked(true);
-        if (ok) {
-          fetch(`/api/learn/${slug}`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d: LearnResponse | null) => {
-              if (!active) return;
-              setData(d);
-              if (d?.videos?.[0]) setCurrentTime(d.videos[0].positionSec || 0);
-            })
-            .catch(() => {});
-        }
-      })
-      .catch(() => {
-        if (active) setAuthChecked(true);
-      });
+    const syncAuth = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((me) => {
+          if (!active) return;
+          const ok = Boolean(me?.user);
+          setIsAuthenticated(ok);
+          setAuthChecked(true);
+          if (ok) {
+            fetch(`/api/learn/${slug}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d: LearnResponse | null) => {
+                if (!active) return;
+                setData(d);
+                if (d?.videos?.[0]) setCurrentTime(d.videos[0].positionSec || 0);
+              })
+              .catch(() => {});
+          } else {
+            setData(null);
+          }
+        })
+        .catch(() => {
+          if (active) setAuthChecked(true);
+        });
+    };
+    syncAuth();
+    window.addEventListener("clx-auth-changed", syncAuth);
     return () => {
       active = false;
+      window.removeEventListener("clx-auth-changed", syncAuth);
     };
   }, [slug]);
 

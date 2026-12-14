@@ -23,6 +23,7 @@ interface LiveSessionView {
 export default function LiveClassesPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [registerIntent, setRegisterIntent] = useState(false);
   const [sessions, setSessions] = useState<LiveSessionView[]>([]);
   const [livePassExpiresAt, setLivePassExpiresAt] = useState<string | null>(null);
   const [remainingText, setRemainingText] = useState<string>("");
@@ -48,25 +49,39 @@ export default function LiveClassesPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((me) => {
-        if (!active) return;
-        const ok = Boolean(me?.user);
-        setIsAuthenticated(ok);
-        setAuthChecked(true);
-        if (ok) {
-          loadSessions();
-          if (typeof window !== "undefined" && window.location.search.includes("register=1")) {
-            setTimeout(() => setCheckoutOpen(true), 0);
+    const wantReg =
+      typeof window !== "undefined" &&
+      window.location.search.includes("register=1");
+
+    const syncAuth = () => {
+      if (active) setRegisterIntent(wantReg);
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((me) => {
+          if (!active) return;
+          const ok = Boolean(me?.user);
+          setIsAuthenticated(ok);
+          setAuthChecked(true);
+          if (ok) {
+            loadSessions();
+            if (wantReg) {
+              setTimeout(() => setCheckoutOpen(true), 0);
+            }
+          } else {
+            setSessions([]);
+            setLivePassExpiresAt(null);
+            setCheckoutOpen(false);
           }
-        }
-      })
-      .catch(() => {
-        if (active) setAuthChecked(true);
-      });
+        })
+        .catch(() => {
+          if (active) setAuthChecked(true);
+        });
+    };
+    syncAuth();
+    window.addEventListener("clx-auth-changed", syncAuth);
     return () => {
       active = false;
+      window.removeEventListener("clx-auth-changed", syncAuth);
     };
   }, []);
 
@@ -137,7 +152,7 @@ export default function LiveClassesPage() {
               Sign in or register your CyberLynx account to view live class registration, QR checkout, and live sessions.
             </p>
             <Link
-              href="/login?next=/live"
+              href={registerIntent ? "/login?next=/r&mode=register" : "/login?next=/live"}
               className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5"
             >
               Sign In / Register
