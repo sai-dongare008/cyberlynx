@@ -15,36 +15,14 @@ interface NavUser {
 export function CyberLynxLogo() {
   return (
     <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
-      <svg
-        width="26"
-        height="26"
-        viewBox="0 0 28 28"
-        fill="none"
-        aria-hidden="true"
-        className="transition-transform duration-300 group-hover:scale-105"
-      >
-        <defs>
-          <linearGradient id="clxLogoGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#D97706" />
-            <stop offset="50%" stopColor="#6D4AFF" />
-            <stop offset="100%" stopColor="#0D9488" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M14 2.5L24.5 6.8V13.8C24.5 19.6 20 24.4 14 26C8 24.4 3.5 19.6 3.5 13.8V6.8L14 2.5Z"
-          stroke="url(#clxLogoGrad)"
-          strokeWidth="1.9"
-          fill="rgba(109, 74, 255, 0.14)"
-        />
-        <path
-          d="M14 7.5L19.5 17.5H8.5L14 7.5Z"
-          className="stroke-slate-900 dark:stroke-white"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-        Cyber<span className="text-[#6D4AFF] dark:text-[#2EE6C5]">Lynx</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/cyberlynx-logo.jpg"
+        alt="CyberLynx Logo"
+        className="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200 shadow-sm transition-transform duration-300 group-hover:scale-105"
+      />
+      <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
+        Cyber<span className="text-[#6D4AFF]">Lynx</span>
       </span>
     </Link>
   );
