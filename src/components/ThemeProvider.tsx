@@ -1,8 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 
-export type CyberLynxTheme = "light" | "dark";
+export type CyberLynxTheme = "light";
 
 interface ThemeContextValue {
   theme: CyberLynxTheme;
@@ -19,37 +19,27 @@ const ThemeContext = createContext<ThemeContextValue>({
 const STORAGE_KEY = "clx-theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<CyberLynxTheme>("light");
-
   useEffect(() => {
-    let active = true;
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    const resolved: CyberLynxTheme = saved === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = resolved;
-    Promise.resolve().then(() => {
-      if (active) setThemeState(resolved);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const setTheme = (next: CyberLynxTheme) => {
-    setThemeState(next);
-    document.documentElement.dataset.theme = next;
+    document.documentElement.dataset.theme = "light";
     try {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore storage failure
     }
-  };
-
-  const toggleTheme = () => {
-    setTheme(theme === "light" ? "dark" : "light");
-  };
+  }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme: "light",
+        setTheme: () => {
+          document.documentElement.dataset.theme = "light";
+        },
+        toggleTheme: () => {
+          document.documentElement.dataset.theme = "light";
+        },
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

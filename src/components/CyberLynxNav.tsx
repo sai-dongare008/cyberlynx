@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X, ShieldCheck, LogOut, User, Sun, Moon, LayoutDashboard } from "lucide-react";
-import { useTheme } from "@/components/ThemeProvider";
+import { Menu, X, ShieldCheck, LogOut, User, LayoutDashboard } from "lucide-react";
 
 interface NavUser {
   id: string;
@@ -54,7 +53,6 @@ export function CyberLynxLogo() {
 export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
   void props.onEnrolClick;
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
   const [user, setUser] = useState<NavUser | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -106,16 +104,6 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             DASHBOARD
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to white theme"}
-            title={theme === "light" ? "Dark Mode" : "White Theme"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-white/15 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10"
-          >
-            {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5 text-[#F2B84B]" />}
-          </button>
-
           {user ? (
             <div className="flex items-center gap-2.5">
               <Link
@@ -148,14 +136,6 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
         <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 dark:border-white/15 dark:bg-transparent dark:text-white"
-          >
-            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[#F2B84B]" />}
-          </button>
-          <button
-            type="button"
             aria-label="Toggle Menu"
             onClick={() => setMobileOpen((v) => !v)}
             className="rounded-lg border border-slate-200 bg-white p-2 text-slate-800 dark:border-white/15 dark:bg-transparent dark:text-white"
@@ -176,7 +156,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
               Live Class
             </Link>
             <Link
-              href="/learn/ethical-hacking"
+              href="/material"
               onClick={() => setMobileOpen(false)}
               className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase dark:text-white/80"
             >
