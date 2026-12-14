@@ -36,8 +36,9 @@ const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const QR_PLAN_MAP: Record<string, { title: string; priceInr: number }> = {
   "live-24h": { title: "Live Class 24h Pass", priceInr: 10 },
-  "all-access-monthly": { title: "All-Access Monthly", priceInr: 2999 },
-  "annual-pro-pass": { title: "Annual Pro Pass", priceInr: 9999 },
+  "live-class": { title: "Live Class 24h Pass", priceInr: 10 },
+  "all-access-monthly": { title: "Live Class Monthly Pass", priceInr: 2999 },
+  "annual-pro-pass": { title: "Live Class Annual Pro", priceInr: 9999 },
 };
 
 function resolveQrTarget(courseSlug: string) {
@@ -350,7 +351,7 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   if (searchParams.get("intent") === "1") {
-    const courseSlug = searchParams.get("courseSlug") || "ethical-hacking";
+    const courseSlug = searchParams.get("courseSlug") || "live-24h";
     const resolvedTarget = resolveQrTarget(courseSlug);
     if (!resolvedTarget) {
       return NextResponse.json({ error: "Invalid course or plan" }, { status: 400 });

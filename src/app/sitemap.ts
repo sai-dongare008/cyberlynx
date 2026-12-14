@@ -1,15 +1,7 @@
 import type { MetadataRoute } from "next";
-import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cyberlynx.com";
-
-  const courses = COURSES_CATALOG.map((c) => ({
-    url: `${siteUrl}/courses/${c.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: 0.85,
-  }));
 
   return [
     {
@@ -24,6 +16,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    ...courses,
+    {
+      url: `${siteUrl}/material`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${siteUrl}/dashboard`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
   ];
 }

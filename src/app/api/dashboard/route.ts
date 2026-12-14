@@ -17,12 +17,20 @@ export async function GET(req: Request) {
       const course =
         store.courses.find((c) => c.slug === e.courseSlug) ??
         COURSES_CATALOG.find((c) => c.slug === e.courseSlug);
+      const passTitle =
+        e.planType === "LIVE_24H"
+          ? "Live Class 24h Pass"
+          : e.planType === "MONTHLY"
+          ? "Live Class Monthly Pass"
+          : e.planType === "YEARLY"
+          ? "Live Class Annual Pro"
+          : "CyberLynx Live Class & Material";
       return {
         ...e,
-        courseTitle: course?.title || e.courseSlug,
-        courseLevel: course?.level || "Intermediate",
+        courseTitle: passTitle,
+        courseLevel: course?.level || "Live Batch",
         instructorName: course?.instructorName || "CyberLynx Faculty",
-        scheduleText: course?.scheduleText || "Live + Recorded",
+        scheduleText: course?.scheduleText || "Live Zoom & Google Meet + Material",
       };
     });
 
@@ -46,6 +54,7 @@ export async function GET(req: Request) {
 
   const upcomingSessions = store.liveSessions.map((s) => ({
     ...s,
+    courseTitle: "CyberLynx Live Class",
     unlocked:
       user.role === "ADMIN" ||
       user.role === "INSTRUCTOR" ||

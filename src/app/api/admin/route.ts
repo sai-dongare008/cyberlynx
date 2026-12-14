@@ -137,8 +137,7 @@ export async function POST(req: Request) {
   }
 
   if (action === "create-live-session") {
-    const courseSlug = String(body?.courseSlug || "ethical-hacking");
-    const course = store.courses.find((c) => c.slug === courseSlug);
+    const courseSlug = String(body?.courseSlug || "live-class");
     const platform = (body?.platform === "GOOGLE_MEET" ? "GOOGLE_MEET" : "ZOOM") as
       | "ZOOM"
       | "GOOGLE_MEET";
@@ -158,7 +157,7 @@ export async function POST(req: Request) {
     const session = {
       id: `live-${crypto.randomUUID().slice(0, 8)}`,
       courseSlug,
-      courseTitle: course?.title || "Ethical Hacking",
+      courseTitle: "CyberLynx Live Class",
       title: sanitizePlainText(String(body?.title || "Live Cyber Defense Lab"), 120),
       description: sanitizePlainText(
         String(body?.description || "Instructor-led live attack and defense session"),
@@ -347,10 +346,10 @@ export async function POST(req: Request) {
 
   if (action === "grant-enrollment") {
     const email = String(body?.email || "").trim().toLowerCase();
-    const courseSlug = String(body?.courseSlug || "ethical-hacking");
+    const courseSlug = String(body?.courseSlug || "live-class");
     const planType = (["ONE_TIME", "MONTHLY", "YEARLY", "LIVE_24H"].includes(String(body?.planType))
       ? String(body?.planType)
-      : "ONE_TIME") as "ONE_TIME" | "MONTHLY" | "YEARLY" | "LIVE_24H";
+      : "LIVE_24H") as "ONE_TIME" | "MONTHLY" | "YEARLY" | "LIVE_24H";
 
     const target = store.users.find((u) => u.email.toLowerCase() === email);
     if (!target) {

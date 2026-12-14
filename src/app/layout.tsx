@@ -22,18 +22,17 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cyberlynx.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "CyberLynx | Live & Recorded Cybersecurity Training Platform",
+    default: "CyberLynx | Live Cybersecurity Training Platform",
     template: "%s | CyberLynx",
   },
   description:
-    "Stop reading about hacks. Start stopping them. Live instructor-led Zoom & Google Meet attack labs, recorded training tracks, and QR-verified cybersecurity certifications.",
+    "Stop reading about hacks. Start stopping them. Live instructor-led Zoom & Google Meet attack labs, study material, and dashboard.",
   keywords: [
     "CyberLynx",
-    "Cybersecurity Training",
-    "Ethical Hacking Course",
-    "Web App Pentesting",
-    "OSCP Prep",
-    "Bug Bounty",
+    "Live Cybersecurity Classes",
+    "Live Attack Labs",
+    "Zoom Security Training",
+    "Cybersecurity Material",
   ],
   openGraph: {
     type: "website",

@@ -283,10 +283,10 @@ export default function DashboardPage() {
                     <Video className="h-3.5 w-3.5 text-[#6D4AFF] dark:text-[#2EE6C5]" />
                   </Link>
                   <Link
-                    href="/learn/ethical-hacking"
+                    href="/material"
                     className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10"
                   >
-                    <span>Study Studio</span>
+                    <span>Study Material</span>
                     <Play className="h-3.5 w-3.5 text-[#0D9488] dark:text-[#2EE6C5]" />
                   </Link>
                   {data.user.role === "ADMIN" && (
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                     Join Live Class
                   </Link>
                   <Link
-                    href="/learn/ethical-hacking"
+                    href="/material"
                     className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-[11px] font-semibold tracking-wider text-slate-700 uppercase transition hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white/85 dark:hover:bg-white/10"
                   >
                     Study Material
@@ -346,14 +346,14 @@ export default function DashboardPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="clx-glass rounded-2xl p-5">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-white/55">
-                    <span>Active Tracks</span>
+                    <span>Live Passes</span>
                     <BookOpen className="h-4 w-4 text-[#6D4AFF]" />
                   </div>
                   <p className="mt-2 font-mono text-3xl font-semibold text-slate-900 dark:text-white">
                     {activeCount}
                   </p>
                   <p className="mt-1 text-[11px] text-emerald-600 dark:text-[#2EE6C5]">
-                    {data.enrollments.length} total enrollments
+                    {data.enrollments.length} active or past passes
                   </p>
                 </div>
 
@@ -400,23 +400,23 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Enrolled Courses & Progress */}
+              {/* Active Live Class Passes & Progress */}
               {(section === "overview" || section === "courses") && (
                 <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase dark:text-white/75">
                       <Activity className="h-4 w-4 text-[#6D4AFF]" />
-                      Enrolled Courses &amp; Lab Progress
+                      Live Class Access &amp; Study Progress
                     </div>
                   </div>
                   {data.enrollments.length === 0 ? (
                     <div className="clx-glass rounded-2xl p-6 text-sm text-slate-600 dark:text-white/65">
-                      No active enrollments yet. Visit{" "}
+                      No active live class passes yet. Visit{" "}
                       <Link href="/live" className="font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
                         Live Classes →
                       </Link>{" "}
                       or{" "}
-                      <Link href="/learn/ethical-hacking" className="font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
+                      <Link href="/material" className="font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
                         Preview Material →
                       </Link>
                     </div>
@@ -426,7 +426,7 @@ export default function DashboardPage() {
                         <div key={enr.id} className="clx-glass rounded-2xl p-6">
                           <div className="flex items-center justify-between text-[11px] uppercase">
                             <span className="font-semibold text-[#D97706] dark:text-[#F2B84B]">
-                              {enr.batchName}
+                              LIVE CLASS ACCESS
                             </span>
                             <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-[#2EE6C5]/15 dark:text-[#2EE6C5]">
                               {enr.status}
@@ -440,7 +440,7 @@ export default function DashboardPage() {
                           </p>
                           <div className="mt-4">
                             <div className="mb-1.5 flex justify-between text-xs text-slate-600 dark:text-white/65">
-                              <span>Course Progress</span>
+                              <span>Session Progress</span>
                               <span className="font-mono font-semibold">{enr.progressPct}%</span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
@@ -452,11 +452,17 @@ export default function DashboardPage() {
                           </div>
                           <div className="mt-5 flex gap-3">
                             <Link
-                              href={`/learn/${enr.courseSlug}`}
+                              href="/material"
                               className="clx-pill-btn inline-flex items-center gap-1.5 px-4 py-2"
                             >
                               <Play className="h-3.5 w-3.5" />
-                              Resume Lectures &amp; Labs
+                              Open Study Material
+                            </Link>
+                            <Link
+                              href="/live"
+                              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-[11px] font-semibold text-slate-700 uppercase hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-white"
+                            >
+                              Join Live
                             </Link>
                           </div>
                         </div>
@@ -517,7 +523,7 @@ export default function DashboardPage() {
                       <div className="space-y-3">
                         {data.certificates.length === 0 ? (
                           <div className="clx-glass rounded-xl p-5 text-xs text-slate-600 dark:text-white/60">
-                            Complete a course quiz (70%+) to unlock your signed PDF certificate.
+                            Complete a live class assessment (70%+) to unlock your signed PDF certificate.
                           </div>
                         ) : (
                           data.certificates.map((cert) => (

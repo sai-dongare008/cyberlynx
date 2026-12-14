@@ -19,11 +19,12 @@ export async function GET(
 ) {
   const { slug } = await context.params;
   const store = await ensureStoreReady();
+  const isUnifiedMaterial = slug === "live-class" || slug === "material";
   const dbCourse = store.courses.find((c) => c.slug === slug);
   const seedCourse = COURSES_CATALOG.find((c) => c.slug === slug);
 
-  if (!dbCourse && !seedCourse) {
-    return NextResponse.json({ error: "Course not found" }, { status: 404 });
+  if (!isUnifiedMaterial && !dbCourse && !seedCourse) {
+    return NextResponse.json({ error: "Material library not found" }, { status: 404 });
   }
 
   const user = await getAuthenticatedUser(req);
@@ -31,7 +32,9 @@ export async function GET(
     ? await hasVerifiedActiveEnrollment(user.id, slug, user.role)
     : false;
 
-  const courseVideos = store.videos.filter((v) => v.courseSlug === slug);
+  const courseVideos = isUnifiedMaterial
+    ? store.videos
+    : store.videos.filter((v) => v.courseSlug === slug);
   const videos = await Promise.all(
     courseVideos.map(async (v) => {
       const canWatch = unlocked || Boolean(v.isFreePreview);
@@ -76,7 +79,9 @@ export async function GET(
     })
   );
 
-  const courseMaterials = store.materials.filter((m) => m.courseSlug === slug);
+  const courseMaterials = isUnifiedMaterial
+    ? store.materials
+    : store.materials.filter((m) => m.courseSlug === slug);
   const materials = courseMaterials.map((m) => {
     const signed =
       unlocked && user
@@ -97,27 +102,39 @@ export async function GET(
     ? store.certificates.find((c) => c.userId === user.id && c.courseSlug === slug) ?? null
     : null;
 
+  const fallbackQuiz = seedCourse?.quiz ?? COURSES_CATALOG[0]?.quiz ?? null;
+
   return NextResponse.json({
-    course: {
-      id: dbCourse?.id || seedCourse!.id,
-      slug,
-      title: dbCourse?.title || seedCourse!.title,
-      subtitle: dbCourse?.subtitle || seedCourse!.subtitle,
-      instructorName: dbCourse?.instructorName || seedCourse!.instructorName,
-      instructorCerts: dbCourse?.instructorCerts || seedCourse!.instructorCerts,
-      syllabus: seedCourse?.syllabus || [],
-    },
+    course: isUnifiedMaterial
+      ? {
+          id: "live-class-material",
+          slug: "live-class",
+          title: "Study Material & Recorded Lectures",
+          subtitle: "HD Live Class Replays, PDF Playbooks, Slides & Lab Guides",
+          instructorName: "CyberLynx Faculty",
+          instructorCerts: ["OSCP", "OSEP", "CEH"],
+          syllabus: [],
+        }
+      : {
+          id: dbCourse?.id || seedCourse!.id,
+          slug,
+          title: dbCourse?.title || seedCourse!.title,
+          subtitle: dbCourse?.subtitle || seedCourse!.subtitle,
+          instructorName: dbCourse?.instructorName || seedCourse!.instructorName,
+          instructorCerts: dbCourse?.instructorCerts || seedCourse!.instructorCerts,
+          syllabus: seedCourse?.syllabus || [],
+        },
     unlocked,
     watermarkEmail: user?.email || "preview@cyberlynx.com",
     videos,
     materials,
     quiz:
-      unlocked && seedCourse
+      unlocked && fallbackQuiz
         ? {
-            id: seedCourse.quiz.id,
-            title: seedCourse.quiz.title,
-            passingScore: seedCourse.quiz.passingScore,
-            questions: seedCourse.quiz.questions.map((q) => ({
+            id: fallbackQuiz.id,
+            title: fallbackQuiz.title,
+            passingScore: fallbackQuiz.passingScore,
+            questions: fallbackQuiz.questions.map((q) => ({
               id: q.id,
               prompt: q.prompt,
               options: q.options,

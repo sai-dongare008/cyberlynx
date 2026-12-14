@@ -25,7 +25,7 @@ export default function LiveClassesPage() {
   const [livePassExpiresAt, setLivePassExpiresAt] = useState<string | null>(null);
   const [remainingText, setRemainingText] = useState<string>("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutCourse, setCheckoutCourse] = useState("ethical-hacking");
+  const [checkoutCourse, setCheckoutCourse] = useState("live-class");
   const [joinResult, setJoinResult] = useState<{
     sessionId: string;
     platform: string;
@@ -128,10 +128,10 @@ export default function LiveClassesPage() {
               </p>
             </div>
           ) : (
-            <button
+              <button
               type="button"
               onClick={() => {
-                setCheckoutCourse("ethical-hacking");
+                setCheckoutCourse("live-class");
                 setCheckoutOpen(true);
               }}
               className="clx-pill-btn shrink-0 px-5 py-3"
@@ -186,7 +186,9 @@ export default function LiveClassesPage() {
                     {new Date(s.startsAt).toLocaleDateString()} · {s.durationMin}m
                   </span>
                 </div>
-                <p className="text-xs font-medium text-[#D97706] dark:text-[#F2B84B]">{s.courseTitle}</p>
+                <p className="text-[11px] font-semibold tracking-wider text-[#D97706] uppercase dark:text-[#F2B84B]">
+                  CyberLynx Live Class
+                </p>
                 <h2 className="mt-1 text-xl font-medium text-slate-900 dark:text-white">{s.title}</h2>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-white/65">{s.description}</p>
                 <p className="mt-3 text-xs text-slate-500 dark:text-white/50">Host: {s.hostName}</p>

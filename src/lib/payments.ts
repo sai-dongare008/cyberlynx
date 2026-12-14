@@ -27,12 +27,31 @@ export async function computeOrderPricing(params: {
   couponCode?: string | null;
 }) {
   const store = await ensureStoreReady();
+  const virtualLiveCourse =
+    params.courseSlug === "live-class" ||
+    params.courseSlug === "live-24h" ||
+    params.courseSlug === "all-access-monthly" ||
+    params.courseSlug === "annual-pro-pass" ||
+    params.planType === "LIVE_24H" ||
+    params.planType === "MONTHLY" ||
+    params.planType === "YEARLY"
+      ? {
+          id: "course-live-class",
+          slug: params.courseSlug || "live-class",
+          title: "CyberLynx Live Class",
+          priceInr: 10,
+          priceUsd: 1,
+          batchName: "Live Batch",
+        }
+      : null;
+
   const course =
     store.courses.find((c) => c.slug === params.courseSlug) ??
-    COURSES_CATALOG.find((c) => c.slug === params.courseSlug);
+    COURSES_CATALOG.find((c) => c.slug === params.courseSlug) ??
+    virtualLiveCourse;
 
   if (!course) {
-    throw new Error("Course not found");
+    throw new Error("Live pass or track not found");
   }
 
   let baseInr = course.priceInr; // rupees

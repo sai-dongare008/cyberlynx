@@ -175,18 +175,18 @@ export default function CyberLynxLanding() {
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
-                href="/learn/ethical-hacking"
-                className="clx-pill-btn inline-flex items-center gap-2 px-5 py-2.5"
+                href="/material"
+                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
               >
                 <Play className="h-3.5 w-3.5" />
-                Open Ethical Hacking Material
+                OPEN STUDY MATERIAL
               </Link>
               <Link
-                href="/learn/web-app-pentesting"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/90 px-4 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-slate-700 uppercase shadow-sm hover:border-[#6D4AFF] dark:border-white/15 dark:bg-transparent dark:text-white/80 dark:hover:border-white/40"
+                href="/live"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/90 px-5 py-3 text-[11px] font-semibold tracking-[0.14em] text-slate-700 uppercase shadow-sm hover:border-[#6D4AFF] dark:border-white/15 dark:bg-transparent dark:text-white/80 dark:hover:border-white/40"
               >
                 <FileText className="h-3.5 w-3.5 text-[#D97706] dark:text-[#F2B84B]" />
-                Web App Pentesting
+                LIVE CLASS PASS
               </Link>
             </div>
           </div>
@@ -283,7 +283,7 @@ export default function CyberLynxLanding() {
             <Link href="/live" className="hover:text-slate-900 dark:hover:text-white">
               Live Class
             </Link>
-            <Link href="/learn/ethical-hacking" className="hover:text-slate-900 dark:hover:text-white">
+            <Link href="/material" className="hover:text-slate-900 dark:hover:text-white">
               Material
             </Link>
             <Link href="/dashboard" className="hover:text-slate-900 dark:hover:text-white">

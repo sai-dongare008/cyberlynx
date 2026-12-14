@@ -461,7 +461,11 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
               }))
             );
           }
-          const allowedSlugs = new Set(COURSES_CATALOG.map((c) => c.slug));
+          const allowedSlugs = new Set([
+            ...COURSES_CATALOG.map((c) => c.slug),
+            "live-class",
+            "live-24h",
+          ]);
           for (const c of COURSES_CATALOG) {
             if (!globalForPrisma.__clxLocalStore.courses.some((ex) => ex.slug === c.slug)) {
               globalForPrisma.__clxLocalStore.courses.push({
@@ -725,6 +729,7 @@ export async function hasVerifiedActiveEnrollment(
     if (e.expiresAt && new Date(e.expiresAt).getTime() <= now) return false;
     if (e.planType === "MONTHLY" || e.planType === "YEARLY") return true;
     if (scope === "LIVE" && e.planType === "LIVE_24H") return true;
+    if (courseSlug === "live-class" && e.planType !== "LIVE_24H") return true;
     return e.courseSlug === courseSlug && e.planType !== "LIVE_24H";
   });
   return Boolean(active);

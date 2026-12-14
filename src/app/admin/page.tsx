@@ -144,7 +144,7 @@ export default function AdminPanelPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Recorded lecture upload form
-  const [vidCourse, setVidCourse] = useState("ethical-hacking");
+  const [vidCourse] = useState("live-class");
   const [vidTitle, setVidTitle] = useState("");
   const [vidDesc, setVidDesc] = useState("");
   const [vidDuration, setVidDuration] = useState(25);
@@ -154,7 +154,7 @@ export default function AdminPanelPage() {
   const [uploadingVid, setUploadingVid] = useState(false);
 
   // Live session form (Zoom & Google Meet link share)
-  const [liveCourse, setLiveCourse] = useState("ethical-hacking");
+  const [liveCourse] = useState("live-class");
   const [liveTitle, setLiveTitle] = useState("");
   const [liveDesc, setLiveDesc] = useState("");
   const [livePlatform, setLivePlatform] = useState<"ZOOM" | "GOOGLE_MEET">("ZOOM");
@@ -163,16 +163,16 @@ export default function AdminPanelPage() {
   const [liveDate, setLiveDate] = useState("");
 
   // Study material form
-  const [matCourse, setMatCourse] = useState("ethical-hacking");
+  const [matCourse] = useState("live-class");
   const [matTitle, setMatTitle] = useState("");
   const [matKind, setMatKind] = useState<"PDF" | "SLIDES" | "CHEATSHEET" | "LAB_GUIDE">("PDF");
   const [matUrl, setMatUrl] = useState("");
 
   // Grant enrollment form
   const [grantEmail, setGrantEmail] = useState("");
-  const [grantCourse, setGrantCourse] = useState("ethical-hacking");
+  const [grantCourse] = useState("live-class");
   const [grantPlan, setGrantPlan] = useState<"ONE_TIME" | "LIVE_24H" | "MONTHLY" | "YEARLY">(
-    "ONE_TIME"
+    "LIVE_24H"
   );
 
   // Coupon & 2FA state
@@ -348,7 +348,7 @@ export default function AdminPanelPage() {
                   ["overview", "Overview"],
                   ["lectures", "Upload Recorded Lectures"],
                   ["live", "Zoom & Google Meet Links"],
-                  ["courses", "Courses & Material"],
+                  ["courses", "Study Material"],
                   ["users", "Users & Access"],
                   ["payments", "Payments, Proofs & Audit"],
                 ] as const
@@ -445,7 +445,7 @@ export default function AdminPanelPage() {
                       Upload Recorded Lecture
                     </p>
                     <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
-                      Publish MP4/WebM videos or stream links directly to courses.
+                      Publish MP4/WebM recorded live class replays to Study Material.
                     </p>
                   </button>
                   <button
@@ -488,23 +488,6 @@ export default function AdminPanelPage() {
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     <UploadCloud className="h-4 w-4" />
                     Upload Recorded Lecture
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                      Target Course
-                    </label>
-                    <select
-                      value={vidCourse}
-                      onChange={(e) => setVidCourse(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    >
-                      {data.courses.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
                   </div>
 
                   <div>
@@ -678,38 +661,20 @@ export default function AdminPanelPage() {
                     Add &amp; Share Zoom / Google Meet Link
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                        Course
-                      </label>
-                      <select
-                        value={liveCourse}
-                        onChange={(e) => setLiveCourse(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
-                      >
-                        {data.courses.map((c) => (
-                          <option key={c.slug} value={c.slug}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                        Platform
-                      </label>
-                      <select
-                        value={livePlatform}
-                        onChange={(e) =>
-                          setLivePlatform(e.target.value as "ZOOM" | "GOOGLE_MEET")
-                        }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
-                      >
-                        <option value="ZOOM">Zoom Meeting</option>
-                        <option value="GOOGLE_MEET">Google Meet</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                      Platform
+                    </label>
+                    <select
+                      value={livePlatform}
+                      onChange={(e) =>
+                        setLivePlatform(e.target.value as "ZOOM" | "GOOGLE_MEET")
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    >
+                      <option value="ZOOM">Zoom Meeting</option>
+                      <option value="GOOGLE_MEET">Google Meet</option>
+                    </select>
                   </div>
 
                   <div>
@@ -847,116 +812,49 @@ export default function AdminPanelPage() {
               </div>
             )}
 
-            {/* TAB 4: COURSES & STUDY MATERIAL */}
+            {/* TAB 4: STUDY MATERIAL */}
             {tab === "courses" && (
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div className="clx-glass space-y-4 rounded-2xl p-6">
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="clx-glass space-y-4 rounded-2xl p-6 lg:col-span-5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
                     <BookOpen className="h-4 w-4" />
-                    Manage Courses &amp; Pricing
+                    Live Class &amp; Material Studio
                   </div>
-                  {data.courses.map((c) => (
-                    <div
-                      key={c.slug}
-                      className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-white/65">
+                    All uploaded recorded lectures, PDF playbooks, slides, and lab guides publish directly into the unified Material Studio and unlock for active Live Class pass holders.
+                  </p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <Link href="/live" className="clx-pill-btn px-4 py-2">
+                      Open Live Classes
+                    </Link>
+                    <Link
+                      href="/material"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-white"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-900 dark:text-white">{c.title}</span>
-                        <span className="font-mono font-semibold text-[#0D9488] dark:text-[#2EE6C5]">
-                          ₹{c.priceInr}
-                        </span>
-                      </div>
-                      <p className="text-slate-600 dark:text-white/60">
-                        {c.batchName} · {c.scheduleText}
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextPrice = window.prompt(
-                              `New INR price for ${c.title}:`,
-                              String(c.priceInr)
-                            );
-                            if (nextPrice) {
-                              runAction(
-                                {
-                                  action: "update-course",
-                                  courseSlug: c.slug,
-                                  priceInr: Number(nextPrice),
-                                },
-                                `Updated ${c.title} price to ₹${nextPrice}`
-                              );
-                            }
-                          }}
-                          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
-                        >
-                          Edit Price
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextBatch = window.prompt(
-                              `New batch name for ${c.title}:`,
-                              c.batchName
-                            );
-                            if (nextBatch) {
-                              runAction(
-                                {
-                                  action: "update-course",
-                                  courseSlug: c.slug,
-                                  batchName: nextBatch,
-                                },
-                                `Updated ${c.title} batch to ${nextBatch}`
-                              );
-                            }
-                          }}
-                          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
-                        >
-                          Edit Batch
-                        </button>
-                        <Link
-                          href={`/learn/${c.slug}`}
-                          className="inline-flex items-center gap-1 font-medium text-[#0D9488] underline dark:text-[#2EE6C5]"
-                        >
-                          Open Studio <ExternalLink className="h-3 w-3" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
+                      Open Material Studio <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
                 </div>
 
-                <div className="clx-glass space-y-4 rounded-2xl p-6">
+                <div className="clx-glass space-y-4 rounded-2xl p-6 lg:col-span-7">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#0D9488] uppercase dark:text-[#2EE6C5]">
                     <FileText className="h-4 w-4" />
                     Add Study Material (PDF / Slides / Lab Guides)
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <select
-                      value={matCourse}
-                      onChange={(e) => setMatCourse(e.target.value)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    >
-                      {data.courses.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={matKind}
-                      onChange={(e) =>
-                        setMatKind(
-                          e.target.value as "PDF" | "SLIDES" | "CHEATSHEET" | "LAB_GUIDE"
-                        )
-                      }
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    >
-                      <option value="PDF">PDF Playbook</option>
-                      <option value="SLIDES">Slides</option>
-                      <option value="CHEATSHEET">Cheat Sheet</option>
-                      <option value="LAB_GUIDE">Lab Guide</option>
-                    </select>
-                  </div>
+                  <select
+                    value={matKind}
+                    onChange={(e) =>
+                      setMatKind(
+                        e.target.value as "PDF" | "SLIDES" | "CHEATSHEET" | "LAB_GUIDE"
+                      )
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                  >
+                    <option value="PDF">PDF Playbook</option>
+                    <option value="SLIDES">Slides</option>
+                    <option value="CHEATSHEET">Cheat Sheet</option>
+                    <option value="LAB_GUIDE">Lab Guide</option>
+                  </select>
                   <input
                     type="text"
                     value={matTitle}
@@ -1027,9 +925,9 @@ export default function AdminPanelPage() {
               <div className="space-y-6">
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
                   <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase dark:text-[#2EE6C5]">
-                    Grant Course / 24h Live Pass Access Manually
+                    Grant Live Class Pass Manually
                   </h2>
-                  <div className="grid gap-3 sm:grid-cols-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
                     <input
                       type="email"
                       value={grantEmail}
@@ -1037,17 +935,6 @@ export default function AdminPanelPage() {
                       placeholder="student@cyberlynx.com"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
-                    <select
-                      value={grantCourse}
-                      onChange={(e) => setGrantCourse(e.target.value)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    >
-                      {data.courses.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
                     <select
                       value={grantPlan}
                       onChange={(e) =>
@@ -1057,10 +944,9 @@ export default function AdminPanelPage() {
                       }
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
-                      <option value="ONE_TIME">Course Seat (₹999)</option>
                       <option value="LIVE_24H">Live 24h Pass (₹10)</option>
-                      <option value="MONTHLY">Monthly (₹2,999)</option>
-                      <option value="YEARLY">Annual Pro (₹9,999)</option>
+                      <option value="MONTHLY">Monthly Live Pass (₹2,999)</option>
+                      <option value="YEARLY">Annual Live Pro (₹9,999)</option>
                     </select>
                     <button
                       type="button"

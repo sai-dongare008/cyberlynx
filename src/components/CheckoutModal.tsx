@@ -13,7 +13,7 @@ import {
   UploadCloud,
   Link2,
 } from "lucide-react";
-import { COURSES_CATALOG, PRICING_TIERS } from "@/lib/cyberlynx-data";
+import { PRICING_TIERS } from "@/lib/cyberlynx-data";
 import { PlanType } from "@/lib/db";
 
 interface CheckoutModalProps {
@@ -40,10 +40,10 @@ declare global {
 }
 
 function getDefaultQrOption(courseSlug: string, planType: PlanType): string {
-  if (planType === "LIVE_24H") return "live-24h";
+  void courseSlug;
   if (planType === "MONTHLY") return "all-access-monthly";
   if (planType === "YEARLY") return "annual-pro-pass";
-  return courseSlug || "ethical-hacking";
+  return "live-24h";
 }
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -65,14 +65,14 @@ function createClientPaymentRef(prefix: string): string {
 
 export function CheckoutModal(props: CheckoutModalProps) {
   if (!props.open) return null;
-  const resetKey = `${props.defaultCourseSlug ?? "ethical-hacking"}-${props.defaultPlanType ?? "ONE_TIME"}-${props.defaultCurrency ?? "INR"}`;
+  const resetKey = `${props.defaultCourseSlug ?? "live-class"}-${props.defaultPlanType ?? "LIVE_24H"}-${props.defaultCurrency ?? "INR"}`;
   return <CheckoutModalInner key={resetKey} {...props} />;
 }
 
 function CheckoutModalInner({
   onClose,
-  defaultCourseSlug = "ethical-hacking",
-  defaultPlanType = "ONE_TIME",
+  defaultCourseSlug = "live-class",
+  defaultPlanType = "LIVE_24H",
   defaultCurrency = "INR",
 }: CheckoutModalProps) {
   const [payMode, setPayMode] = useState<"QR" | "GATEWAY">("QR");
@@ -96,8 +96,9 @@ function CheckoutModalInner({
   } | null>(null);
 
   // Gateway checkout state
-  const [courseSlug, setCourseSlug] = useState(defaultCourseSlug);
-  const [planType, setPlanType] = useState<PlanType>(defaultPlanType);
+  const [planType, setPlanType] = useState<PlanType>(
+    defaultPlanType === "MONTHLY" || defaultPlanType === "YEARLY" ? defaultPlanType : "LIVE_24H"
+  );
   const [currency, setCurrency] = useState<"INR" | "USD">(defaultCurrency);
   const [gateway, setGateway] = useState<"RAZORPAY" | "STRIPE">(
     defaultCurrency === "USD" ? "STRIPE" : "RAZORPAY"
@@ -205,27 +206,21 @@ function CheckoutModalInner({
   }, [payMode, qrTarget]);
 
   const selectedQrOption =
-    qrTarget === "live-24h"
-      ? { title: "Live Class 24h Pass (Resets after 24h)", priceInr: 10 }
-      : qrTarget === "all-access-monthly"
-      ? { title: "All-Access Monthly", priceInr: 2999 }
+    qrTarget === "all-access-monthly"
+      ? { title: "Live Class Monthly Pass", priceInr: 2999 }
       : qrTarget === "annual-pro-pass"
-      ? { title: "Annual Pro Pass", priceInr: 9999 }
-      : COURSES_CATALOG.find((c) => c.slug === qrTarget) ?? COURSES_CATALOG[0];
-
-  const selectedCourse =
-    COURSES_CATALOG.find((c) => c.slug === courseSlug) ?? COURSES_CATALOG[0];
+      ? { title: "Live Class Annual Pro", priceInr: 9999 }
+      : { title: "Live Class 24h Pass (Resets after 24h)", priceInr: 10 };
 
   const tierPriceInr =
-    planType === "LIVE_24H"
-      ? 10
-      : planType === "MONTHLY"
+    planType === "MONTHLY"
       ? PRICING_TIERS.find((t) => t.planType === "MONTHLY")?.priceInr ?? 2999
       : planType === "YEARLY"
       ? PRICING_TIERS.find((t) => t.planType === "YEARLY")?.priceInr ?? 9999
-      : planType === "INSTALLMENT"
-      ? Math.ceil(selectedCourse.priceInr / 3)
-      : selectedCourse.priceInr;
+      : 10;
+
+  const tierPriceUsd =
+    planType === "MONTHLY" ? 39 : planType === "YEARLY" ? 119 : 1;
 
   async function handleQrSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -340,7 +335,7 @@ function CheckoutModalInner({
           ...(token ? { "x-clx-csrf": token } : {}),
         },
         body: JSON.stringify({
-          courseSlug,
+          courseSlug: "live-class",
           planType,
           currency,
           gateway,
@@ -399,7 +394,12 @@ function CheckoutModalInner({
           amount: orderInfo.amountInr,
           currency: "INR",
           name: "CyberLynx Academy",
-          description: selectedCourse.title,
+          description:
+            planType === "MONTHLY"
+              ? "Live Class Monthly Pass"
+              : planType === "YEARLY"
+              ? "Live Class Annual Pro"
+              : "Live Class 24h Pass",
           order_id: orderInfo.orderId,
           handler: async (resp: {
             razorpay_order_id: string;
@@ -568,7 +568,7 @@ function CheckoutModalInner({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                    Plan / Course Paid For
+                    Live Class Pass
                   </label>
                   <select
                     value={qrTarget}
@@ -576,13 +576,8 @@ function CheckoutModalInner({
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
                   >
                     <option value="live-24h">Live Class 24h Pass — ₹10 (resets in 24h)</option>
-                    <option value="all-access-monthly">All-Access Monthly — ₹2,999/mo</option>
-                    <option value="annual-pro-pass">Annual Pro Pass — ₹9,999/yr</option>
-                    {COURSES_CATALOG.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.title} — ₹{c.priceInr}
-                      </option>
-                    ))}
+                    <option value="all-access-monthly">Live Class Monthly Pass — ₹2,999/mo</option>
+                    <option value="annual-pro-pass">Live Class Annual Pro — ₹9,999/yr</option>
                   </select>
                 </div>
                 <div>
@@ -716,10 +711,10 @@ function CheckoutModalInner({
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <a
-                href={`/learn/${successData.courseSlug}`}
+                href="/live"
                 className="clx-pill-btn px-6 py-2.5"
               >
-                Start Learning Now
+                Join Live Class Now
               </a>
               <a
                 href="/dashboard"
@@ -732,42 +727,22 @@ function CheckoutModalInner({
         ) : !orderInfo ? (
           <form onSubmit={handleCreateOrder} className="space-y-4">
             <h3 className="text-2xl font-light tracking-tight text-slate-900 dark:text-white">
-              Enrol in <span className="font-normal text-[#0D9488] dark:text-[#2EE6C5]">{selectedCourse.title}</span>
+              Unlock <span className="font-normal text-[#0D9488] dark:text-[#2EE6C5]">CyberLynx Live Class</span>
             </h3>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Course Track
-                </label>
-                <select
-                  value={courseSlug}
-                  onChange={(e) => setCourseSlug(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
-                >
-                  {COURSES_CATALOG.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.title} (₹{c.priceInr.toLocaleString("en-IN")})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
-                  Billing Plan
-                </label>
-                <select
-                  value={planType}
-                  onChange={(e) => setPlanType(e.target.value as PlanType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
-                >
-                  <option value="ONE_TIME">One-Time Course Seat (₹999)</option>
-                  <option value="LIVE_24H">Live Class 24h Pass (₹10 · resets in 24h)</option>
-                  <option value="INSTALLMENT">3x No-Cost EMI Installment</option>
-                  <option value="MONTHLY">All-Access Monthly (₹2,999/mo)</option>
-                  <option value="YEARLY">Annual Pro Pass (₹9,999/yr)</option>
-                </select>
-              </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                Live Class Pass
+              </label>
+              <select
+                value={planType}
+                onChange={(e) => setPlanType(e.target.value as PlanType)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
+              >
+                <option value="LIVE_24H">Live Class 24h Pass (₹10 · resets in 24h)</option>
+                <option value="MONTHLY">Live Class Monthly Pass (₹2,999/mo)</option>
+                <option value="YEARLY">Live Class Annual Pro (₹9,999/yr)</option>
+              </select>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -853,7 +828,7 @@ function CheckoutModalInner({
                 <span className="font-mono font-semibold text-slate-900 dark:text-white">
                   {currency === "INR"
                     ? `₹${tierPriceInr.toLocaleString("en-IN")}`
-                    : `$${selectedCourse.priceUsd}`}
+                    : `$${tierPriceUsd}`}
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-white/50">

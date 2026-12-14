@@ -93,7 +93,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             LIVE CLASS
           </Link>
           <Link
-            href="/learn/ethical-hacking"
+            href="/material"
             className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950 dark:text-white/75 dark:hover:text-white"
           >
             MATERIAL
