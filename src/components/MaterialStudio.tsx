@@ -59,6 +59,8 @@ interface LearnResponse {
 }
 
 export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [data, setData] = useState<LearnResponse | null>(null);
   const [activeTab, setActiveTab] = useState<"lectures" | "materials">(
     "lectures"
@@ -83,13 +85,31 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
   }, []);
 
   useEffect(() => {
-    fetch(`/api/learn/${slug}`)
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: LearnResponse | null) => {
-        setData(d);
-        if (d?.videos?.[0]) setCurrentTime(d.videos[0].positionSec || 0);
+      .then((me) => {
+        if (!active) return;
+        const ok = Boolean(me?.user);
+        setIsAuthenticated(ok);
+        setAuthChecked(true);
+        if (ok) {
+          fetch(`/api/learn/${slug}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: LearnResponse | null) => {
+              if (!active) return;
+              setData(d);
+              if (d?.videos?.[0]) setCurrentTime(d.videos[0].positionSec || 0);
+            })
+            .catch(() => {});
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setAuthChecked(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -163,8 +183,28 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
       <CyberLynxNav />
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-6 pt-28 pb-20 sm:px-10">
-        {!data ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600 dark:text-white/70">
+        {!authChecked ? (
+          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600">
+            Checking session...
+          </div>
+        ) : !isAuthenticated ? (
+          <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
+            <Lock className="mx-auto mb-3 h-10 w-10 text-[#6D4AFF]" />
+            <h1 className="text-2xl font-light text-slate-900">
+              Sign in required for Material
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Sign in or register your CyberLynx account to access recorded lectures and study material.
+            </p>
+            <Link
+              href="/login?next=/material"
+              className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5"
+            >
+              Sign In / Register
+            </Link>
+          </div>
+        ) : !data ? (
+          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600">
             Loading CyberLynx Material Studio...
           </div>
         ) : (

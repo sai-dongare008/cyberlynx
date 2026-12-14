@@ -36,7 +36,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.user) setUser(data.user);
@@ -50,6 +50,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    window.dispatchEvent(new Event("clx-auth-changed"));
     router.push("/");
   }
 
@@ -62,18 +63,22 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
           aria-label="Primary Navigation"
           className="hidden items-center gap-6 md:flex"
         >
-          <Link
-            href="/live"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950 dark:text-white/75 dark:hover:text-white"
-          >
-            LIVE CLASS
-          </Link>
-          <Link
-            href="/material"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
-          >
-            MATERIAL
-          </Link>
+          {user && (
+            <>
+              <Link
+                href="/live"
+                className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+              >
+                LIVE CLASS
+              </Link>
+              <Link
+                href="/material"
+                className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+              >
+                MATERIAL
+              </Link>
+            </>
+          )}
 
           {user ? (
             <div className="flex items-center gap-2.5">
@@ -117,22 +122,26 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white/95 px-6 py-5 backdrop-blur-xl dark:border-white/10 dark:bg-[#05040A]/95 md:hidden">
+        <div className="border-t border-slate-200 bg-white/95 px-6 py-5 backdrop-blur-xl md:hidden">
           <div className="flex flex-col gap-4">
-            <Link
-              href="/live"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase dark:text-white/80"
-            >
-              Live Class
-            </Link>
-            <Link
-              href="/material"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
-            >
-              Material
-            </Link>
+            {user && (
+              <>
+                <Link
+                  href="/live"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+                >
+                  Live Class
+                </Link>
+                <Link
+                  href="/material"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+                >
+                  Material
+                </Link>
+              </>
+            )}
             {user ? (
               <Link
                 href={user.role === "ADMIN" ? "/admin" : "/live"}

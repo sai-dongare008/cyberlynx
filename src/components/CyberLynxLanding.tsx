@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -21,6 +21,11 @@ import { CyberLynxNav } from "@/components/CyberLynxNav";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function CyberLynxLanding() {
+  const [signedInUser, setSignedInUser] = useState<{
+    id: string;
+    name: string;
+    role: string;
+  } | null>(null);
   const sceneStateRef = useRef<MorphSceneState>({
     morphIndex: 0,
     dispersion: 0,
@@ -29,6 +34,24 @@ export default function CyberLynxLanding() {
     scale: 1.05,
     spinSpeed: 0.16,
   });
+
+  useEffect(() => {
+    let active = true;
+    const syncAuth = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active) setSignedInUser(data?.user ?? null);
+        })
+        .catch(() => {});
+    };
+    syncAuth();
+    window.addEventListener("clx-auth-changed", syncAuth);
+    return () => {
+      active = false;
+      window.removeEventListener("clx-auth-changed", syncAuth);
+    };
+  }, []);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,11 +81,15 @@ export default function CyberLynxLanding() {
         offsetY: number;
         scale: number;
         spinSpeed: number;
-      }> = [
-        { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
-        { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
-        { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
-      ];
+      }> = signedInUser
+        ? [
+            { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
+            { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
+            { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
+          ]
+        : [
+            { trigger: "#login-portal", morphIndex: 0, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.08, spinSpeed: 0.18 },
+          ];
 
       transitions.forEach((step) => {
         ScrollTrigger.create({
@@ -98,20 +125,20 @@ export default function CyberLynxLanding() {
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, []);
+  }, [signedInUser]);
 
   return (
-    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
-      {/* Adaptive White/Dark WebGL Particle Canvas */}
+    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900">
       <CyberLynxCanvas sceneStateRef={sceneStateRef} />
 
-      {/* Top Navbar — Live Class, Material, Dashboard, Login */}
       <CyberLynxNav />
 
       <main id="main-content" className="relative z-10">
-        {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
-        <section
-          id="live-class"
+        {signedInUser && (
+          <>
+            {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
+            <section
+              id="live-class"
           className="mx-auto flex min-h-screen max-w-[1320px] items-center px-6 pt-24 pb-16 sm:px-10"
         >
           <div className="max-w-[560px] space-y-6">
@@ -196,13 +223,17 @@ export default function CyberLynxLanding() {
                 LIVE CLASS PASS
               </Link>
             </div>
-          </div>
-        </section>
+              </div>
+            </section>
+          </>
+        )}
 
-        {/* 3. LOGIN SECTION — Swirling 3D NEBULA */}
+        {/* LOGIN SECTION — Always accessible; unlocks Live Class & Material when signed in */}
         <section
           id="login-portal"
-          className="mx-auto flex min-h-[82vh] max-w-[920px] flex-col items-center justify-center px-6 py-28 text-center"
+          className={`mx-auto flex ${
+            signedInUser ? "min-h-[72vh] py-20" : "min-h-screen pt-20 pb-16"
+          } max-w-[920px] flex-col items-center justify-center px-6 text-center`}
         >
           <div className="clx-reveal space-y-6">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase">
@@ -219,22 +250,40 @@ export default function CyberLynxLanding() {
               </span>
             </h2>
             <p className="mx-auto max-w-[500px] text-[15px] text-slate-600">
-              Sign up with your mobile number, email, and password or verify your
-              stored database login details to unlock your live classes and
-              material.
+              {signedInUser
+                ? `Signed in as ${signedInUser.name}. Your Live Class and Material sections are unlocked above.`
+                : "Sign up with your mobile number, email, and password or verify your stored database login details to unlock Live Class and Material."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-              <Link
-                href="/login"
-                className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
-              >
-                <User className="h-4 w-4" />
-                SIGN IN / REGISTER
-              </Link>
+              {signedInUser ? (
+                <>
+                  <Link
+                    href="/live"
+                    className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
+                  >
+                    <Video className="h-4 w-4" />
+                    OPEN LIVE CLASS
+                  </Link>
+                  <Link
+                    href="/material"
+                    className="rounded-full border border-slate-300 bg-white/90 px-6 py-3 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+                  >
+                    OPEN MATERIAL
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href="/login?next=/"
+                  className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
+                >
+                  <User className="h-4 w-4" />
+                  SIGN IN / REGISTER
+                </Link>
+              )}
             </div>
             <div className="pt-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-white/45">
-                <Lock className="h-3.5 w-3.5 text-[#D97706] dark:text-[#F2B84B]" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Lock className="h-3.5 w-3.5 text-[#D97706]" />
                 Database-verified sessions · Argon2id + HttpOnly JWT
               </span>
             </div>
@@ -242,17 +291,21 @@ export default function CyberLynxLanding() {
         </section>
       </main>
 
-      {/* Clean White/Dark Footer */}
-      <footer className="relative z-10 border-t border-slate-200 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#05040A]/80">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-6 py-6 text-[11px] text-slate-500 sm:flex-row sm:px-10 dark:text-white/50">
+      {/* Clean White Footer */}
+      <footer className="relative z-10 border-t border-slate-200 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-6 py-6 text-[11px] text-slate-500 sm:flex-row sm:px-10">
           <p>© {new Date().getFullYear()} CyberLynx Security Labs Pvt. Ltd.</p>
           <div className="flex flex-wrap items-center justify-center gap-6 tracking-[0.16em] uppercase">
-            <Link href="/live" className="hover:text-slate-900 dark:hover:text-white">
-              Live Class
-            </Link>
-            <Link href="/material" className="hover:text-slate-900">
-              Material
-            </Link>
+            {signedInUser && (
+              <>
+                <Link href="/live" className="hover:text-slate-900">
+                  Live Class
+                </Link>
+                <Link href="/material" className="hover:text-slate-900">
+                  Material
+                </Link>
+              </>
+            )}
             <Link href="/login" className="hover:text-slate-900">
               Login
             </Link>
