@@ -333,23 +333,9 @@ export default function LoginPage() {
                 Verify Details &amp; Sign In
               </button>
 
-              <p className="text-center text-[11px] text-slate-500 dark:text-white/50">
+              <p className="text-center text-[11px] text-slate-500">
                 Credentials are verified against the CyberLynx database before login approval.
               </p>
-
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-white/10 dark:bg-black/40 dark:text-white/60">
-                <p className="mb-1 font-semibold text-slate-800 dark:text-white/80">Student Demo Account:</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIdentifier("student@cyberlynx.com");
-                    setPassword("CyberLynx@2026!");
-                  }}
-                  className="font-medium text-[#6D4AFF] underline dark:text-[#2EE6C5]"
-                >
-                  Fill Demo Student
-                </button>
-              </div>
             </form>
           )}
 
