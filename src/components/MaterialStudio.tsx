@@ -169,23 +169,14 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
           </div>
         ) : (
           <div className="space-y-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                  SIGNED &amp; WATERMARKED STREAM · {data.course.instructorName}
-                </p>
-                <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-                  {data.course.title}
-                </h1>
-              </div>
-
-              <div className="flex gap-2 rounded-full border border-slate-200 bg-white p-1 text-xs shadow-sm dark:border-white/10 dark:bg-white/5">
+            <div className="flex justify-center">
+              <div className="inline-flex gap-2 rounded-full border border-slate-200 bg-white p-1 text-xs shadow-sm dark:border-white/10 dark:bg-white/5">
                 {(["lectures", "materials"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
-                    className={`rounded-full px-4 py-1.5 font-medium uppercase transition ${
+                    className={`rounded-full px-5 py-2 font-medium uppercase transition ${
                       activeTab === tab
                         ? "bg-[#6D4AFF] text-white"
                         : "text-slate-600 dark:text-white/60"
