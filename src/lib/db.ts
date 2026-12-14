@@ -514,8 +514,10 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
     "mat-eh-2",
     "mat-web-1",
   ]);
+  const LEGACY_SEED_LIVE_IDS = new Set(["live-1", "live-2"]);
   store.videos = store.videos.filter((v) => !LEGACY_SEED_MATERIAL_IDS.has(v.id));
   store.materials = store.materials.filter((m) => !LEGACY_SEED_MATERIAL_IDS.has(m.id));
+  store.liveSessions = store.liveSessions.filter((s) => !LEGACY_SEED_LIVE_IDS.has(s.id));
 
   if (!globalForPrisma.__clxSeedPromise) {
     globalForPrisma.__clxSeedPromise = (async () => {

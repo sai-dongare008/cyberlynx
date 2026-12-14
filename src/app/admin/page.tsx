@@ -944,7 +944,7 @@ export default function AdminPanelPage() {
                       }
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     >
-                      <option value="LIVE_24H">Live 24h Pass (₹10)</option>
+                      <option value="LIVE_24H">Live Class Pass (₹29)</option>
                       <option value="MONTHLY">Monthly Live Pass (₹2,999)</option>
                       <option value="YEARLY">Annual Live Pro (₹9,999)</option>
                     </select>

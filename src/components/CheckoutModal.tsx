@@ -210,14 +210,14 @@ function CheckoutModalInner({
       ? { title: "Live Class Monthly Pass", priceInr: 2999 }
       : qrTarget === "annual-pro-pass"
       ? { title: "Live Class Annual Pro", priceInr: 9999 }
-      : { title: "Live Class 24h Pass (Resets after 24h)", priceInr: 10 };
+      : { title: "Live Class Pass (Resets after 24h)", priceInr: 29 };
 
   const tierPriceInr =
     planType === "MONTHLY"
       ? PRICING_TIERS.find((t) => t.planType === "MONTHLY")?.priceInr ?? 2999
       : planType === "YEARLY"
       ? PRICING_TIERS.find((t) => t.planType === "YEARLY")?.priceInr ?? 9999
-      : 10;
+      : 29;
 
   const tierPriceUsd =
     planType === "MONTHLY" ? 39 : planType === "YEARLY" ? 119 : 1;
@@ -502,37 +502,15 @@ function CheckoutModalInner({
 
         {payMode === "QR" ? (
           <div className="space-y-5">
-            {/* Clean CyberLynx QR Code & Summary */}
+            {/* Clean QR Scanner Only — No name, amount, app name, or logo */}
             <div className="flex flex-col items-center border-b border-slate-200 pb-5 text-center dark:border-white/10">
-              <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                <QrCode className="h-4 w-4" />
-                SCAN QR TO PAY ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
-              </div>
-
-              <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/50 bg-white p-3 shadow-lg shadow-[#6D4AFF]/15 dark:border-[#7B5CFA]/60 dark:shadow-[0_0_40px_rgba(123,92,250,0.28)]">
+              <div className="overflow-hidden rounded-2xl border-2 border-[#6D4AFF]/40 bg-white p-3 shadow-md dark:border-[#7B5CFA]/60">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/upi-qr.png"
-                  alt="CyberLynx Payment QR Code"
+                  alt="QR Scanner"
                   className="h-auto w-[210px] object-contain sm:w-[235px]"
                 />
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-600 dark:text-white/75">
-                <span>
-                  Payee: <strong className="text-slate-900 dark:text-white">CyberLynx Academy</strong>
-                </span>
-                <span>
-                  Amount:{" "}
-                  <strong className="font-mono text-[#0D9488] dark:text-[#2EE6C5]">
-                    ₹{selectedQrOption.priceInr.toLocaleString("en-IN")}
-                  </strong>
-                </span>
-                {qrChallenge && (
-                  <span className="rounded-full border border-[#6D4AFF]/30 bg-[#6D4AFF]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#6D4AFF] dark:border-[#7B5CFA]/40 dark:bg-[#7B5CFA]/15 dark:text-[#2EE6C5]">
-                    Ref: {qrChallenge.qrReference}
-                  </span>
-                )}
               </div>
             </div>
 
@@ -575,7 +553,7 @@ function CheckoutModalInner({
                     onChange={(e) => setQrTarget(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
                   >
-                    <option value="live-24h">Live Class 24h Pass — ₹10 (resets in 24h)</option>
+                    <option value="live-24h">Live Class Pass — ₹29 (resets in 24h)</option>
                     <option value="all-access-monthly">Live Class Monthly Pass — ₹2,999/mo</option>
                     <option value="annual-pro-pass">Live Class Annual Pro — ₹9,999/yr</option>
                   </select>
@@ -739,7 +717,7 @@ function CheckoutModalInner({
                 onChange={(e) => setPlanType(e.target.value as PlanType)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-[#0C0A17] dark:text-white"
               >
-                <option value="LIVE_24H">Live Class 24h Pass (₹10 · resets in 24h)</option>
+                <option value="LIVE_24H">Live Class Pass (₹29 · resets in 24h)</option>
                 <option value="MONTHLY">Live Class Monthly Pass (₹2,999/mo)</option>
                 <option value="YEARLY">Live Class Annual Pro (₹9,999/yr)</option>
               </select>

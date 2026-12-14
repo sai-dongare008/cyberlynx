@@ -35,8 +35,8 @@ const MIN_IMAGE_BYTES = 2048; // Reject tiny dummy/1px payloads
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const QR_PLAN_MAP: Record<string, { title: string; priceInr: number }> = {
-  "live-24h": { title: "Live Class 24h Pass", priceInr: 10 },
-  "live-class": { title: "Live Class 24h Pass", priceInr: 10 },
+  "live-24h": { title: "Live Class Pass", priceInr: 29 },
+  "live-class": { title: "Live Class Pass", priceInr: 29 },
   "all-access-monthly": { title: "Live Class Monthly Pass", priceInr: 2999 },
   "annual-pro-pass": { title: "Live Class Annual Pro", priceInr: 9999 },
 };

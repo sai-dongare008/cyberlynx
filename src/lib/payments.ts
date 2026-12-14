@@ -39,7 +39,7 @@ export async function computeOrderPricing(params: {
           id: "course-live-class",
           slug: params.courseSlug || "live-class",
           title: "CyberLynx Live Class",
-          priceInr: 10,
+          priceInr: 29,
           priceUsd: 1,
           batchName: "Live Batch",
         }
@@ -106,7 +106,7 @@ export async function computeOrderPricing(params: {
     appliedCoupon = coupon.code;
   }
 
-  const minInr = params.planType === "LIVE_24H" ? 10 : 100;
+  const minInr = params.planType === "LIVE_24H" ? 29 : 100;
   const minUsd = params.planType === "LIVE_24H" ? 1 : 5;
   const finalInrMajor = Math.max(minInr, baseInr - discountInr);
   const finalUsdMajor = Math.max(minUsd, baseUsd - discountUsd);

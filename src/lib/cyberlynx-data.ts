@@ -240,32 +240,7 @@ export const TRUSTED_COMPANIES: TrustedCompany[] = [
   { name: "HackTheBox Pro Labs", color: "violet", x: 64, y: 18, size: "md" },
 ];
 
-export const LIVE_SESSIONS_SEED: LiveSessionSeed[] = [
-  {
-    id: "live-1",
-    courseSlug: "live-class",
-    courseTitle: "CyberLynx Live Class",
-    title: "Live Attack Lab: Kerberoasting & ADCS ESC1 Exploitation",
-    description: "Real-time purple-team lab. Watch the attack from Kali, then inspect the exact Windows Event Logs & Sigma alert.",
-    startsAt: new Date(Date.now() + 1000 * 60 * 60 * 5).toISOString(),
-    durationMin: 90,
-    platform: "ZOOM",
-    hostName: "CyberLynx Red Team Faculty (OSCP, OSEP)",
-    zoomMeetingId: "84291047712",
-  },
-  {
-    id: "live-2",
-    courseSlug: "live-class",
-    courseTitle: "CyberLynx Live Class",
-    title: "Live Clinic: Breaking JWT Kid Headers & OAuth2 State Checks",
-    description: "Interactive Google Meet teardown of vulnerable fintech APIs with Burp Suite Intruder.",
-    startsAt: new Date(Date.now() + 1000 * 60 * 60 * 26).toISOString(),
-    durationMin: 75,
-    platform: "GOOGLE_MEET",
-    hostName: "CyberLynx AppSec Faculty (OSWE, CEH)",
-    meetCode: "clx-oauth-lab",
-  },
-];
+export const LIVE_SESSIONS_SEED: LiveSessionSeed[] = [];
 
 export interface PricingTier {
   id: string;
@@ -283,18 +258,18 @@ export interface PricingTier {
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: "tier-live-24h",
-    name: "Live Class 24h Pass",
+    name: "Live Class Pass",
     badge: "RESETS AFTER 24 HRS",
     planType: "LIVE_24H",
-    priceInr: 10,
+    priceInr: 29,
     priceUsd: 1,
     cadence: "/ 24 hours",
-    description: "Join live instructor-led Zoom & Google Meet attack labs for 24 hours. Automatically resets after 24h.",
+    description: "Join live instructor-led Zoom & Google Meet cyber security classes for 24 hours.",
     features: [
-      "Access to today's live Zoom & Meet attack labs",
+      "Access to today's live Zoom & Meet classes",
       "Server-signed Zoom SDK & Google Meet join",
       "Active 24-hour session countdown timer",
-      "Auto-resets after 24 hours — renew anytime for ₹10",
+      "Auto-resets after 24 hours — renew anytime for ₹29",
     ],
     highlighted: true,
   },
