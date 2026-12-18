@@ -84,7 +84,7 @@ export default function LoginPage() {
       }
       setMessage("Signed in. Redirecting...");
       window.dispatchEvent(new Event("clx-auth-changed"));
-      router.push(data.user?.role === "ADMIN" ? "/admin" : nextUrl);
+      router.push(data.user?.role === "ADMIN" ? "/hacker-admin221" : nextUrl);
     } catch {
       setError("Network error during login");
     } finally {

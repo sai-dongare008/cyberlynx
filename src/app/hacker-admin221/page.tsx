@@ -19,9 +19,11 @@ import {
   FileText,
   ExternalLink,
   Loader2,
+  Lock,
+  LogOut,
+  User,
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
-import { CyberLynxNav } from "@/components/CyberLynxNav";
 
 type AdminTab = "overview" | "lectures" | "live" | "courses" | "users" | "payments";
 
@@ -181,14 +183,70 @@ export default function AdminPanelPage() {
   const [totpSetup, setTotpSetup] = useState<{ secret: string; otpAuthUrl: string } | null>(null);
   const [totpVerifyCode, setTotpVerifyCode] = useState("");
 
+  // Standalone admin sign-in state
+  const [adminIdentifier, setAdminIdentifier] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminTotp, setAdminTotp] = useState("");
+  const [needsAdmin2FA, setNeedsAdmin2FA] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
   const fetchAdminData = async () => {
     const res = await fetch("/api/admin");
     if (!res.ok) {
-      setError("Admin privileges required. Sign in with your Admin credentials.");
+      setError("Admin sign in required");
       return;
     }
+    setError(null);
     setData(await res.json());
   };
+
+  async function handleAdminLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: adminIdentifier.trim(),
+          password: adminPassword,
+          totpCode: adminTotp || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (json.requires2FA) {
+        setNeedsAdmin2FA(true);
+        setLoginError(json.message || "Enter 6-digit Admin TOTP code.");
+        return;
+      }
+      if (!res.ok || !json.approved) {
+        setLoginError(json.error || "Invalid admin credentials");
+        return;
+      }
+      if (json.user?.role !== "ADMIN") {
+        setLoginError("Admin access required");
+        return;
+      }
+      window.dispatchEvent(new Event("clx-auth-changed"));
+      await fetchAdminData();
+    } catch {
+      setLoginError("Network error during login");
+    } finally {
+      setLoginLoading(false);
+    }
+  }
+
+  async function handleAdminLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setData(null);
+    setAdminPassword("");
+    setAdminTotp("");
+    setNeedsAdmin2FA(false);
+    setError("Admin sign in required");
+    window.dispatchEvent(new Event("clx-auth-changed"));
+  }
 
   useEffect(() => {
     let active = true;
@@ -196,7 +254,7 @@ export default function AdminPanelPage() {
       .then(async (res) => {
         if (!active) return;
         if (!res.ok) {
-          setError("Admin privileges required. Sign in with your Admin credentials.");
+          setError("Admin sign in required");
           return;
         }
         setData(await res.json());
@@ -294,16 +352,119 @@ export default function AdminPanelPage() {
   return (
     <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#05040A] dark:text-white">
       <CyberLynxCanvas dimmed />
-      <CyberLynxNav />
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#05040A]/75">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-5 sm:px-8">
+          <div className="flex items-center gap-3">
+            <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
+              Cyber<span className="text-[#6D4AFF]">Lynx</span>
+            </span>
+            <span className="rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#D97706] uppercase dark:bg-amber-500/10 dark:text-[#F2B84B]">
+              Admin Panel
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="text-[11px] font-semibold tracking-[0.14em] text-slate-600 uppercase transition hover:text-slate-950 dark:text-white/70 dark:hover:text-white"
+            >
+              Portal
+            </Link>
+            {data && (
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                title="Sign out"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] text-slate-700 uppercase transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
 
       <main className="relative z-10 mx-auto max-w-[1320px] px-6 pt-28 pb-20 sm:px-10">
         {error ? (
-          <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
-            <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#D97706] dark:text-[#F2B84B]" />
-            <h1 className="text-2xl font-light text-slate-900 dark:text-white">{error}</h1>
-            <Link href="/login" className="clx-pill-btn mt-5 inline-block px-6 py-2.5">
-              Sign In as Admin
-            </Link>
+          <div className="clx-glass mx-auto max-w-md rounded-2xl p-8">
+            <div className="text-center">
+              <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#D97706] dark:text-[#F2B84B]" />
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-[#D97706] uppercase">
+                CYBERLYNX ADMIN
+              </p>
+              <h1 className="mt-1 text-2xl font-light text-slate-900 dark:text-white">{error}</h1>
+            </div>
+
+            <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+              {loginError && (
+                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+                  {loginError}
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold tracking-[0.14em] text-slate-600 uppercase">
+                  Admin Username or Email
+                </label>
+                <div className="relative">
+                  <User className="absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    value={adminIdentifier}
+                    onChange={(e) => setAdminIdentifier(e.target.value)}
+                    placeholder="Admin username or email"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 outline-none focus:border-[#6D4AFF]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold tracking-[0.14em] text-slate-600 uppercase">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 outline-none focus:border-[#6D4AFF]"
+                  />
+                </div>
+              </div>
+
+              {needsAdmin2FA && (
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-semibold tracking-[0.14em] text-[#D97706] uppercase">
+                    Admin 2FA Code
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="absolute top-3 left-3.5 h-4 w-4 text-amber-500" />
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      value={adminTotp}
+                      onChange={(e) => setAdminTotp(e.target.value)}
+                      placeholder="123456"
+                      className="w-full rounded-xl border border-amber-300 bg-amber-50 py-2.5 pr-4 pl-10 text-sm text-slate-900 outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginLoading}
+                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
+              >
+                {loginLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Open Admin Panel
+              </button>
+            </form>
           </div>
         ) : !data ? (
           <div className="clx-glass rounded-2xl p-10 text-center text-slate-600 dark:text-white/65">
