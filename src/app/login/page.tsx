@@ -27,8 +27,6 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
-  const [totpCode, setTotpCode] = useState("");
-  const [needs2FA, setNeeds2FA] = useState(false);
   const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
   const [nextUrl, setNextUrl] = useState("/live");
   const [message, setMessage] = useState<string | null>(null);
@@ -69,22 +67,16 @@ export default function LoginPage() {
         body: JSON.stringify({
           identifier: identifier.trim(),
           password,
-          totpCode: totpCode || undefined,
         }),
       });
       const data = await res.json();
-      if (data.requires2FA) {
-        setNeeds2FA(true);
-        setMessage(data.message || "Enter your 6-digit Admin TOTP code.");
-        return;
-      }
       if (!res.ok || !data.approved) {
         setError(data.error || "Sign in denied");
         return;
       }
       setMessage("Signed in. Redirecting...");
       window.dispatchEvent(new Event("clx-auth-changed"));
-      router.push(data.user?.role === "ADMIN" ? "/hacker-admin221" : nextUrl);
+      router.push(nextUrl);
     } catch {
       setError("Network error during login");
     } finally {
@@ -279,7 +271,7 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Mobile Number, Email or Username
+                  Mobile Number or Email
                 </label>
                 <div className="relative">
                   <Phone className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
@@ -288,7 +280,7 @@ export default function LoginPage() {
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="9876543210, you@domain.com, or username"
+                    placeholder="9876543210 or you@domain.com"
                     className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
                   />
                 </div>
@@ -309,22 +301,6 @@ export default function LoginPage() {
                   />
                 </div>
               </div>
-              {needs2FA && (
-                <div>
-                  <label className="mb-1 block text-[11px] font-medium tracking-wider text-[#D97706] uppercase dark:text-[#F2B84B]">
-                    Admin 2FA Code
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
-                    placeholder="6-digit TOTP"
-                    className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-[#F2B84B]/40 dark:bg-black/50 dark:text-white"
-                  />
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={loading}
@@ -411,7 +387,7 @@ export default function LoginPage() {
                 className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {loading ? "Saving to Database..." : "Sign Up & Save Login Details"}
+                {loading ? "Creating Account..." : "Create Account"}
               </button>
             </form>
           )}
@@ -434,7 +410,7 @@ export default function LoginPage() {
                 />
               </div>
               <button type="submit" disabled={loading} className="clx-pill-btn w-full py-3">
-                Verify Email &amp; Enter Dashboard
+                Verify Email &amp; Continue
               </button>
             </form>
           )}

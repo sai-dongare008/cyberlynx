@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   issueSessionTokens,
   setAuthCookies,
-  verifyTotpCode,
 } from "@/lib/auth";
 import {
   findUserByIdentifier,
@@ -22,7 +21,6 @@ const LoginSchema = z.object({
   email: z.string().trim().min(2).max(160).optional(),
   mobileNumber: z.string().trim().min(10).max(20).optional(),
   password: z.string().min(1),
-  totpCode: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -62,13 +60,13 @@ export async function POST(req: Request) {
     const store = await refreshUsersFromStore();
     const user = findUserByIdentifier(store.users, rawId);
 
-    if (!user || !user.passwordHash) {
+    if (!user || !user.passwordHash || user.role === "ADMIN") {
       await recordAuditLog({
         actorEmail: rawId.toLowerCase(),
         action: "LOGIN_FAILED_UNKNOWN_USER",
         resource: "Auth",
         ipAddress: ip,
-        details: "Login denied: account details not found in database",
+        details: "Login denied on portal endpoint",
       });
       return NextResponse.json(
         { error: "Invalid mobile number / email or password" },
@@ -105,22 +103,6 @@ export async function POST(req: Request) {
         { error: "Your account is awaiting admin approval or has been suspended." },
         { status: 403 }
       );
-    }
-
-    // Enforce Admin 2FA when enabled
-    if (user.role === "ADMIN" && user.totpEnabled && user.totpSecret) {
-      if (!parsed.data.totpCode) {
-        return NextResponse.json(
-          { requires2FA: true, message: "Enter 6-digit Admin TOTP authenticator code." },
-          { status: 403 }
-        );
-      }
-      if (!verifyTotpCode(user.totpSecret, parsed.data.totpCode)) {
-        return NextResponse.json(
-          { error: "Invalid 2FA authenticator code", requires2FA: true },
-          { status: 401 }
-        );
-      }
     }
 
     const { accessToken, refreshToken } = await issueSessionTokens(user, {
