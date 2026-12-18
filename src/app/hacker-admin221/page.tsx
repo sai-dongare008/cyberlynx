@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ShieldAlert,
   Users,
-  IndianRupee,
   Ticket,
   Video,
   RefreshCcw,
@@ -547,14 +546,7 @@ export default function AdminPanelPage() {
 
             {tab === "overview" && (
               <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="clx-glass rounded-2xl p-5">
-                    <IndianRupee className="h-5 w-5 text-[#D97706] dark:text-[#F2B84B]" />
-                    <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
-                      ₹{data.metrics.totalRevenueInr.toLocaleString("en-IN")}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-white/55">Captured Revenue</p>
-                  </div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="clx-glass rounded-2xl p-5">
                     <Users className="h-5 w-5 text-[#0D9488] dark:text-[#2EE6C5]" />
                     <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
