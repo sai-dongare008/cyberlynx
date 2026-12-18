@@ -252,9 +252,9 @@ function CheckoutModalInner({
           <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
             <div>
-              <p className="text-sm font-semibold">Sign in required for verified payment protection</p>
+              <p className="text-sm font-semibold">Sign in required</p>
               <p className="mt-1 text-amber-900/80">
-                Payment screenshots and transaction IDs are bound to your CyberLynx account.
+                Please register or sign in to continue.
               </p>
               <a
                 href="/login?next=/r&mode=register"
@@ -361,9 +361,6 @@ function CheckoutModalInner({
                   {file
                     ? `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`
                     : "Click to upload payment screenshot"}
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  SHA-256 deduplicated &amp; verified receipt
                 </span>
                 <input
                   id="modal-upi-screenshot-input"

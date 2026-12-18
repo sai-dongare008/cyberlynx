@@ -313,19 +313,8 @@ export default function AdminPanelPage() {
           <div className="space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                  CYBERLYNX MASTER ADMIN CONSOLE ·{" "}
-                  <span
-                    className={
-                      data.supabaseConnected
-                        ? "text-[#0D9488] dark:text-[#2EE6C5]"
-                        : "text-amber-700 dark:text-amber-300"
-                    }
-                  >
-                    {data.supabaseConnected
-                      ? "SUPABASE POSTGRES & STORAGE LIVE"
-                      : "SUPABASE SCHEMA READY (ADD SERVICE ROLE KEY TO .ENV)"}
-                  </span>
+                <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase">
+                  CYBERLYNX ADMIN
                 </p>
                 <h1 className="mt-1 text-4xl font-light text-slate-900 dark:text-white">
                   Full Website Control

@@ -139,17 +139,15 @@ export default function LiveClassesPage() {
 
       <main className="relative z-10 mx-auto max-w-[1160px] px-6 pt-28 pb-20 sm:px-10">
         {!authChecked ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-sm text-slate-600">
-            Checking session...
-          </div>
+          <div className="min-h-[40vh]" />
         ) : !isAuthenticated ? (
           <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
             <Lock className="mx-auto mb-3 h-10 w-10 text-[#6D4AFF]" />
             <h1 className="text-2xl font-light text-slate-900">
-              Sign in required for Live Class
+              Sign in required
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Sign in or register your CyberLynx account to view live class registration, QR checkout, and live sessions.
+              Sign in or register to view live classes.
             </p>
             <Link
               href={registerIntent ? "/login?next=/r&mode=register" : "/login?next=/live"}
@@ -249,14 +247,9 @@ export default function LiveClassesPage() {
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
-                  REGISTRATION LINK · <span className="font-mono lowercase text-[#6D4AFF]">/r</span>
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Scan the ₹29 QR and upload your payment screenshot to register.
-                </p>
-              </div>
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
+                REGISTRATION · <span className="font-mono lowercase text-[#6D4AFF]">/r</span>
+              </p>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(true)}

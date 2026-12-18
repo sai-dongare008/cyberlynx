@@ -30,7 +30,6 @@ export default function LoginPage() {
   const [totpCode, setTotpCode] = useState("");
   const [needs2FA, setNeeds2FA] = useState(false);
   const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
-  const [devHint, setDevHint] = useState<string | null>(null);
   const [nextUrl, setNextUrl] = useState("/live");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +82,7 @@ export default function LoginPage() {
         setError(data.error || "Sign in denied");
         return;
       }
-      setMessage("Login details verified and approved. Redirecting...");
+      setMessage("Signed in. Redirecting...");
       window.dispatchEvent(new Event("clx-auth-changed"));
       router.push(data.user?.role === "ADMIN" ? "/admin" : nextUrl);
     } catch {
@@ -114,17 +113,13 @@ export default function LoginPage() {
         setError(data.error || "Registration failed");
         return;
       }
-      if (data.devOtpHint) setDevHint(data.devOtpHint);
-
       if (data.requiresOtpVerification) {
-        setMessage("Account saved to database! Enter the verification OTP sent to your email.");
+        setMessage("Enter the verification OTP sent to your email.");
         setMode("otp");
       } else {
         setIdentifier(data.user?.mobileNumber || email);
         setPassword("");
-        setMessage(
-          "Account registered & stored in database! Enter your mobile number (or email) and password below to verify and sign in."
-        );
+        setMessage("Account created. Sign in below.");
         setMode("login");
       }
     } catch {
@@ -174,7 +169,6 @@ export default function LoginPage() {
           setError(data.error || "Reset failed");
           return;
         }
-        if (data.devOtpHint) setDevHint(data.devOtpHint);
         setMessage(data.message);
         setResetStep("confirm");
       } else {
@@ -269,15 +263,9 @@ export default function LoginPage() {
           </div>
 
           {message && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800 dark:border-[#2EE6C5]/40 dark:bg-[#2EE6C5]/10 dark:text-[#2EE6C5]">
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{message}</span>
-            </div>
-          )}
-
-          {devHint && (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-2.5 font-mono text-[11px] text-amber-800 dark:border-[#F2B84B]/40 dark:bg-[#F2B84B]/10 dark:text-[#F2B84B]">
-              Dev OTP Hint: <strong>{devHint}</strong>
             </div>
           )}
 
@@ -343,12 +331,8 @@ export default function LoginPage() {
                 className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Verify Details &amp; Sign In
+                Sign In
               </button>
-
-              <p className="text-center text-[11px] text-slate-500">
-                Credentials are verified against the CyberLynx database before login approval.
-              </p>
             </form>
           )}
 
@@ -505,9 +489,9 @@ export default function LoginPage() {
             </form>
           )}
 
-          <p className="mt-6 text-center text-[11px] text-slate-500 dark:text-white/45">
-            <Link href="/" className="hover:text-slate-900 dark:hover:text-white">
-              ← Return to cyberlynx.com
+          <p className="mt-6 text-center text-[11px] text-slate-500">
+            <Link href="/" className="hover:text-slate-900">
+              ← Back to Home
             </Link>
           </p>
         </div>

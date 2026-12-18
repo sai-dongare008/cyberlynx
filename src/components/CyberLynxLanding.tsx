@@ -7,7 +7,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import {
   FileText,
-  Lock,
   Play,
   User,
   Video,
@@ -143,11 +142,7 @@ export default function CyberLynxLanding() {
 
       <main id="main-content" className="relative z-10">
         {!authChecked ? (
-          <div className="mx-auto flex min-h-screen max-w-[920px] items-center justify-center px-6">
-            <div className="clx-glass rounded-full px-6 py-2.5 text-xs font-medium text-slate-600">
-              Loading CyberLynx...
-            </div>
-          </div>
+          <div className="min-h-screen" />
         ) : (
           <>
         {signedInUser && (
@@ -174,11 +169,11 @@ export default function CyberLynxLanding() {
               attacks.
             </h1>
 
-            <p className="max-w-[460px] text-[15px] leading-relaxed font-normal text-slate-600 sm:text-base dark:font-light dark:text-white/75">
-              Join instructor-led live classes via server-authenticated{" "}
-              <span className="font-medium text-[#0D9488] dark:text-[#2EE6C5]">Zoom</span> and{" "}
-              <span className="font-medium text-[#0D9488] dark:text-[#2EE6C5]">Google Meet</span> sessions.
-              Watch real-time attack labs unfold and build active defence skills.
+            <p className="max-w-[460px] text-[15px] leading-relaxed font-normal text-slate-600 sm:text-base">
+              Join live classes via{" "}
+              <span className="font-medium text-[#0D9488]">Zoom</span> and{" "}
+              <span className="font-medium text-[#0D9488]">Google Meet</span>{" "}
+              and build active cyber defence skills.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -218,10 +213,9 @@ export default function CyberLynxLanding() {
                 &amp; study material
               </span>
             </h2>
-            <p className="text-[15px] leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
-              Stream chapter-indexed HD recordings with speed controls, resume
-              tracking, and dynamic watermarks, plus unlock protected PDF cheat
-              sheets, slide decks, and lab guides anytime.
+            <p className="text-[15px] leading-relaxed text-slate-600">
+              Stream recorded lectures and unlock PDF cheat sheets, slide decks,
+              and lab guides anytime.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
@@ -252,9 +246,6 @@ export default function CyberLynxLanding() {
           } max-w-[920px] flex-col items-center justify-center px-6 text-center`}
         >
           <div className="clx-reveal space-y-6">
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase">
-              MOBILE NUMBER · EMAIL · PASSWORD AUTHENTICATION
-            </p>
             <h2
               style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
               className="text-4xl leading-[1.12] font-bold tracking-[-0.03em] text-slate-900 sm:text-6xl"
@@ -267,8 +258,8 @@ export default function CyberLynxLanding() {
             </h2>
             <p className="mx-auto max-w-[500px] text-[15px] text-slate-600">
               {signedInUser
-                ? `Signed in as ${signedInUser.name}. Your Live Class and Material sections are unlocked above.`
-                : "Sign up with your mobile number, email, and password or verify your stored database login details to unlock Live Class and Material."}
+                ? `Welcome back, ${signedInUser.name}.`
+                : "Sign in or register to unlock Live Class and Material."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               {signedInUser ? (
@@ -296,12 +287,6 @@ export default function CyberLynxLanding() {
                   SIGN IN / REGISTER
                 </Link>
               )}
-            </div>
-            <div className="pt-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-                <Lock className="h-3.5 w-3.5 text-[#D97706]" />
-                Database-verified sessions · Argon2id + HttpOnly JWT
-              </span>
             </div>
           </div>
         </section>

@@ -14,13 +14,7 @@ interface NavUser {
 
 export function CyberLynxLogo() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/cyberlynx-logo.jpg"
-        alt="CyberLynx Logo"
-        className="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200 shadow-sm transition-transform duration-300 group-hover:scale-105"
-      />
+    <Link href="/" className="group flex items-center focus:outline-none">
       <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
         Cyber<span className="text-[#6D4AFF]">Lynx</span>
       </span>

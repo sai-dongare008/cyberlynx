@@ -191,17 +191,15 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-6 pt-28 pb-20 sm:px-10">
         {!authChecked ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600">
-            Checking session...
-          </div>
+          <div className="min-h-[40vh]" />
         ) : !isAuthenticated ? (
           <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
             <Lock className="mx-auto mb-3 h-10 w-10 text-[#6D4AFF]" />
             <h1 className="text-2xl font-light text-slate-900">
-              Sign in required for Material
+              Sign in required
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Sign in or register your CyberLynx account to access recorded lectures and study material.
+              Sign in or register to view study material.
             </p>
             <Link
               href="/login?next=/material"
@@ -211,9 +209,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
             </Link>
           </div>
         ) : !data ? (
-          <div className="clx-glass rounded-2xl p-10 text-center text-slate-600">
-            Loading CyberLynx Material Studio...
-          </div>
+          <div className="min-h-[40vh]" />
         ) : (
           <div className="space-y-8">
             <div className="flex justify-center">
@@ -237,13 +233,10 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
 
             {activeTab === "lectures" && !currentVideo && (
               <div className="clx-glass rounded-2xl p-10 text-center">
-                <Video className="mx-auto mb-3 h-9 w-9 text-[#6D4AFF] dark:text-[#2EE6C5]" />
-                <h2 className="text-xl font-light text-slate-900 dark:text-white">
-                  No recorded lectures uploaded yet
+                <Video className="mx-auto mb-3 h-9 w-9 text-[#6D4AFF]" />
+                <h2 className="text-xl font-light text-slate-900">
+                  No lectures uploaded yet
                 </h2>
-                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-white/65">
-                  Recorded live sessions published from the Admin Console will appear here automatically. Join active sessions on the Live Class schedule.
-                </p>
                 <Link href="/live" className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5">
                   <Video className="h-3.5 w-3.5" />
                   Open Live Class
@@ -449,13 +442,10 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
             {activeTab === "materials" && (
               data.materials.length === 0 ? (
                 <div className="clx-glass rounded-2xl p-10 text-center">
-                  <FileText className="mx-auto mb-3 h-9 w-9 text-[#D97706] dark:text-[#F2B84B]" />
-                  <h2 className="text-xl font-light text-slate-900 dark:text-white">
-                    No study material uploaded yet
+                  <FileText className="mx-auto mb-3 h-9 w-9 text-[#D97706]" />
+                  <h2 className="text-xl font-light text-slate-900">
+                    No materials uploaded yet
                   </h2>
-                  <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-white/65">
-                    PDF playbooks, slides, and lab guides uploaded by instructors will appear here.
-                  </p>
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
