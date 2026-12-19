@@ -195,7 +195,7 @@ export default function LiveClassesPage() {
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
-                REGISTRATION · <span className="font-mono lowercase text-[#6D4AFF]">/r</span>
+                REGISTRATION
               </p>
               <button
                 type="button"
