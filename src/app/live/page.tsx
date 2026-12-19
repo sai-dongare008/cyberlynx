@@ -21,9 +21,6 @@ interface LiveSessionView {
 }
 
 export default function LiveClassesPage() {
-  const [authChecked, setAuthChecked] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [registerIntent, setRegisterIntent] = useState(false);
   const [sessions, setSessions] = useState<LiveSessionView[]>([]);
   const [livePassExpiresAt, setLivePassExpiresAt] = useState<string | null>(null);
   const [remainingText, setRemainingText] = useState<string>("");
@@ -48,41 +45,11 @@ export default function LiveClassesPage() {
   };
 
   useEffect(() => {
-    let active = true;
-    const wantReg =
-      typeof window !== "undefined" &&
-      window.location.search.includes("register=1");
-
-    const syncAuth = () => {
-      if (active) setRegisterIntent(wantReg);
-      fetch("/api/auth/me", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((me) => {
-          if (!active) return;
-          const ok = Boolean(me?.user);
-          setIsAuthenticated(ok);
-          setAuthChecked(true);
-          if (ok) {
-            loadSessions();
-            if (wantReg) {
-              setTimeout(() => setCheckoutOpen(true), 0);
-            }
-          } else {
-            setSessions([]);
-            setLivePassExpiresAt(null);
-            setCheckoutOpen(false);
-          }
-        })
-        .catch(() => {
-          if (active) setAuthChecked(true);
-        });
-    };
-    syncAuth();
-    window.addEventListener("clx-auth-changed", syncAuth);
-    return () => {
-      active = false;
-      window.removeEventListener("clx-auth-changed", syncAuth);
-    };
+    loadSessions();
+    if (typeof window !== "undefined" && window.location.search.includes("register=1")) {
+      const t = setTimeout(() => setCheckoutOpen(true), 0);
+      return () => clearTimeout(t);
+    }
   }, []);
 
   useEffect(() => {
@@ -138,27 +105,7 @@ export default function LiveClassesPage() {
       <CyberLynxNav onEnrolClick={() => setCheckoutOpen(true)} />
 
       <main className="relative z-10 mx-auto max-w-[1160px] px-6 pt-28 pb-20 sm:px-10">
-        {!authChecked ? (
-          <div className="min-h-[40vh]" />
-        ) : !isAuthenticated ? (
-          <div className="clx-glass mx-auto max-w-lg rounded-2xl p-8 text-center">
-            <Lock className="mx-auto mb-3 h-10 w-10 text-[#6D4AFF]" />
-            <h1 className="text-2xl font-light text-slate-900">
-              Sign in required
-            </h1>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Sign in or register to view live classes.
-            </p>
-            <Link
-              href={registerIntent ? "/login?next=/r&mode=register" : "/login?next=/live"}
-              className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5"
-            >
-              Sign In / Register
-            </Link>
-          </div>
-        ) : (
-          <>
-            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               CYBERLYNX LIVE CLASS · ZOOM &amp; GOOGLE MEET
@@ -352,8 +299,6 @@ export default function LiveClassesPage() {
               ))}
             </div>
           </div>
-        )}
-          </>
         )}
       </main>
 

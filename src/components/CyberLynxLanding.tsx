@@ -20,7 +20,6 @@ import { CyberLynxNav, CyberLynxLogoMark } from "@/components/CyberLynxNav";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function CyberLynxLanding() {
-  const [authChecked, setAuthChecked] = useState(false);
   const [signedInUser, setSignedInUser] = useState<{
     id: string;
     name: string;
@@ -43,11 +42,8 @@ export default function CyberLynxLanding() {
         .then((data) => {
           if (!active) return;
           setSignedInUser(data?.user ?? null);
-          setAuthChecked(true);
         })
-        .catch(() => {
-          if (active) setAuthChecked(true);
-        });
+        .catch(() => {});
     };
     syncAuth();
     window.addEventListener("clx-auth-changed", syncAuth);
@@ -58,7 +54,6 @@ export default function CyberLynxLanding() {
   }, []);
 
   useEffect(() => {
-    if (!authChecked) return;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
@@ -86,15 +81,11 @@ export default function CyberLynxLanding() {
         offsetY: number;
         scale: number;
         spinSpeed: number;
-      }> = signedInUser
-        ? [
-            { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
-            { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
-            { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
-          ]
-        : [
-            { trigger: "#login-portal", morphIndex: 0, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.08, spinSpeed: 0.18 },
-          ];
+      }> = [
+        { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
+        { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
+        { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
+      ];
 
       transitions.forEach((step) => {
         ScrollTrigger.create({
@@ -132,7 +123,7 @@ export default function CyberLynxLanding() {
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, [authChecked, signedInUser]);
+  }, []);
 
   return (
     <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -141,15 +132,9 @@ export default function CyberLynxLanding() {
       <CyberLynxNav />
 
       <main id="main-content" className="relative z-10">
-        {!authChecked ? (
-          <div className="min-h-screen" />
-        ) : (
-          <>
-        {signedInUser && (
-          <>
-            {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
-            <section
-              id="live-class"
+        {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
+        <section
+          id="live-class"
           className="mx-auto flex min-h-screen max-w-[1320px] items-center px-6 pt-24 pb-16 sm:px-10"
         >
           <div className="max-w-[560px] space-y-6">
@@ -233,17 +218,13 @@ export default function CyberLynxLanding() {
                 LIVE CLASS PASS
               </Link>
             </div>
-              </div>
-            </section>
-          </>
-        )}
+          </div>
+        </section>
 
-        {/* LOGIN SECTION — Always accessible; unlocks Live Class & Material when signed in */}
+        {/* 3. LOGIN SECTION — Swirling 3D NEBULA */}
         <section
           id="login-portal"
-          className={`mx-auto flex ${
-            signedInUser ? "min-h-[72vh] py-20" : "min-h-screen pt-20 pb-16"
-          } max-w-[920px] flex-col items-center justify-center px-6 text-center`}
+          className="mx-auto flex min-h-[72vh] max-w-[920px] flex-col items-center justify-center px-6 py-20 text-center"
         >
           <div className="clx-reveal space-y-6">
             <h2
@@ -290,8 +271,6 @@ export default function CyberLynxLanding() {
             </div>
           </div>
         </section>
-          </>
-        )}
       </main>
 
       {/* Clean White Footer */}
@@ -302,16 +281,12 @@ export default function CyberLynxLanding() {
             <p>© {new Date().getFullYear()} CyberLynx Security Labs Pvt. Ltd.</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-6 tracking-[0.16em] uppercase">
-            {signedInUser && (
-              <>
-                <Link href="/live" className="hover:text-slate-900">
-                  Live Class
-                </Link>
-                <Link href="/material" className="hover:text-slate-900">
-                  Material
-                </Link>
-              </>
-            )}
+            <Link href="/live" className="hover:text-slate-900">
+              Live Class
+            </Link>
+            <Link href="/material" className="hover:text-slate-900">
+              Material
+            </Link>
             <Link href="/login" className="hover:text-slate-900">
               Login
             </Link>
