@@ -11,10 +11,10 @@ export async function sendCyberLynxEmail(params: {
   attachment?: { filename: string; content: Uint8Array };
 }): Promise<{ delivered: boolean; mode: "resend" | "dev-log" }> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "CyberLynx Academy <noreply@cyberlynx.com>";
+  const from = process.env.EMAIL_FROM || "Learnkot Academy <noreply@learnkot.com>";
 
   if (!apiKey) {
-    console.info(`[CyberLynx Dev Email] To: ${params.to} | Subject: ${params.subject}`);
+    console.info(`[Learnkot Dev Email] To: ${params.to} | Subject: ${params.subject}`);
     return { delivered: true, mode: "dev-log" };
   }
 
@@ -36,7 +36,7 @@ export async function sendCyberLynxEmail(params: {
     });
     return { delivered: true, mode: "resend" };
   } catch (err) {
-    console.error("[CyberLynx Email Error]", err);
+    console.error("[Learnkot Email Error]", err);
     return { delivered: false, mode: "resend" };
   }
 }

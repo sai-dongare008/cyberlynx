@@ -108,8 +108,8 @@ export async function POST(req: Request) {
       const otp = await createOtp(email, "VERIFY_EMAIL", user.id);
       await sendCyberLynxEmail({
         to: email,
-        subject: "Verify your CyberLynx Academy account",
-        html: `<p>Welcome to CyberLynx, ${escapeHtml(user.name)}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
+        subject: "Verify your Learnkot Academy account",
+        html: `<p>Welcome to Learnkot, ${escapeHtml(user.name)}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
       });
       if (isDevNoResend) {
         devOtpHint = otp;

@@ -104,7 +104,7 @@ export async function GET(req: Request) {
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
     page.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: rgb(0.02, 0.016, 0.04) });
-    page.drawText("CYBERLYNX PROTECTED STUDY MATERIAL", {
+    page.drawText("LEARNKOT PROTECTED STUDY MATERIAL", {
       x: 48,
       y: 775,
       size: 16,

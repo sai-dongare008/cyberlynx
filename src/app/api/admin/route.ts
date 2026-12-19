@@ -171,7 +171,7 @@ export async function POST(req: Request) {
     const session = {
       id: `live-${crypto.randomUUID().slice(0, 8)}`,
       courseSlug,
-      courseTitle: "CyberLynx Live Class",
+      courseTitle: "Learnkot Live Class",
       title: sanitizePlainText(String(body?.title || "Live Cyber Defense Lab"), 120),
       description: sanitizePlainText(
         String(body?.description || "Instructor-led live attack and defense session"),
@@ -180,7 +180,7 @@ export async function POST(req: Request) {
       startsAt: String(body?.startsAt || new Date(Date.now() + 86400000).toISOString()),
       durationMin: Math.max(15, Number(body?.durationMin || 90)),
       platform,
-      hostName: sanitizePlainText(String(body?.hostName || "CyberLynx Faculty"), 80),
+      hostName: sanitizePlainText(String(body?.hostName || "Learnkot Faculty"), 80),
       zoomMeetingId:
         platform === "ZOOM"
           ? sanitizePlainText(String(body?.zoomMeetingId || ""), 20) ||

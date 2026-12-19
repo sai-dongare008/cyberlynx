@@ -196,7 +196,7 @@ export default function LoginPage() {
           <div className="mb-6 flex items-center justify-between">
             <div>
               <p className="text-[10px] font-semibold tracking-[0.2em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                CYBERLYNX ACCESS PORTAL
+                LEARNKOT ACCESS PORTAL
               </p>
               <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900 dark:text-white">
                 {mode === "login"

@@ -44,7 +44,7 @@ export default function VerifyCertificatePage({
             <div className="space-y-4">
               <CheckCircle2 className="mx-auto h-12 w-12 text-[#0D9488] dark:text-[#2EE6C5]" />
               <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                VERIFIED CYBERLYNX CREDENTIAL
+                VERIFIED LEARNKOT CREDENTIAL
               </p>
               <h1 className="text-3xl font-medium text-slate-900 dark:font-light dark:text-white">
                 {data.certificate.userName}
@@ -75,7 +75,7 @@ export default function VerifyCertificatePage({
               <ShieldAlert className="mx-auto h-12 w-12 text-red-500 dark:text-red-400" />
               <h1 className="text-2xl font-medium dark:font-light">Credential Not Found</h1>
               <p className="text-xs text-slate-500 dark:text-white/60">
-                No verified CyberLynx certificate matches ID <span className="font-mono">{code}</span>.
+                No verified Learnkot certificate matches ID <span className="font-mono">{code}</span>.
               </p>
               <Link href="/" className="clx-pill-btn inline-block px-5 py-2">
                 Return Home

@@ -22,7 +22,7 @@ export default function Icon() {
           fontFamily: "sans-serif",
         }}
       >
-        CL
+        LK
       </div>
     ),
     { ...size }

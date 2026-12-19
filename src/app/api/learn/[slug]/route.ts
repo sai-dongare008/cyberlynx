@@ -132,7 +132,7 @@ export async function GET(
           slug: "live-class",
           title: "Study Material & Recorded Lectures",
           subtitle: "HD Live Class Replays, PDF Playbooks, Slides & Lab Guides",
-          instructorName: "CyberLynx Faculty",
+          instructorName: "Learnkot Faculty",
           instructorCerts: ["OSCP", "OSEP", "CEH"],
           syllabus: [],
         }
@@ -146,7 +146,7 @@ export async function GET(
           syllabus: seedCourse?.syllabus || [],
         },
     unlocked,
-    watermarkEmail: user?.email || "preview@cyberlynx.com",
+    watermarkEmail: user?.email || "preview@learnkot.com",
     videos,
     materials,
     quiz: null,

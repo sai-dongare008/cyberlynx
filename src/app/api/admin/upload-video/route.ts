@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const course =
       store.courses.find((c) => c.slug === courseSlugNormalized) ??
       (courseSlugNormalized === "live-class"
-        ? { id: "course-live-class", slug: "live-class", title: "CyberLynx Live Class" }
+        ? { id: "course-live-class", slug: "live-class", title: "Learnkot Live Class" }
         : null);
     if (!course) {
       return NextResponse.json({ error: "Invalid lecture target" }, { status: 400 });
@@ -138,7 +138,7 @@ export async function POST(req: Request) {
       moduleIndex: 1,
       lessonIndex: existingCount + 1,
       title,
-      description: description || "Recorded CyberLynx instructor deep-dive.",
+      description: description || "Recorded Learnkot instructor deep-dive.",
       durationSec: Math.round(durationMin * 60),
       storageKey,
       uploadedFileName,

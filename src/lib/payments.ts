@@ -38,7 +38,7 @@ export async function computeOrderPricing(params: {
       ? {
           id: "course-live-class",
           slug: params.courseSlug || "live-class",
-          title: "CyberLynx Live Class",
+          title: "Learnkot Live Class",
           priceInr: 29,
           priceUsd: 1,
           batchName: "Live Batch",
@@ -523,7 +523,7 @@ export async function generateGstInvoicePdf(params: {
 
   page.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: bgDark });
 
-  page.drawText("CYBERLYNX SECURITY LABS PVT. LTD.", {
+  page.drawText("LEARNKOT ACADEMY PVT. LTD.", {
     x: 48,
     y: 780,
     size: 16,
@@ -625,7 +625,7 @@ export async function generateGstInvoicePdf(params: {
   );
 
   page.drawText(
-    "This is a digitally signed computer-generated GST invoice from cyberlynx.com.",
+    "This is a digitally signed computer-generated GST invoice from learnkot.com.",
     { x: 48, y: 90, size: 9, font, color: textMuted }
   );
 

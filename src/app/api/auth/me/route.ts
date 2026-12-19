@@ -52,9 +52,9 @@ export async function POST(req: Request) {
     dbUser.totpSecret = secret;
     await flushStoreToSupabase(store);
 
-    const otpAuthUrl = `otpauth://totp/CyberLynx:${encodeURIComponent(
+    const otpAuthUrl = `otpauth://totp/Learnkot:${encodeURIComponent(
       dbUser.email
-    )}?secret=${secret}&issuer=CyberLynx`;
+    )}?secret=${secret}&issuer=Learnkot`;
     return NextResponse.json({ secret, otpAuthUrl });
   }
 

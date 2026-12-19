@@ -24,12 +24,12 @@ export async function GET(req: Request) {
           ? "Live Class Monthly Pass"
           : e.planType === "YEARLY"
           ? "Live Class Annual Pro"
-          : "CyberLynx Live Class & Material";
+          : "Learnkot Live Class & Material";
       return {
         ...e,
         courseTitle: passTitle,
         courseLevel: course?.level || "Live Batch",
-        instructorName: course?.instructorName || "CyberLynx Faculty",
+        instructorName: course?.instructorName || "Learnkot Faculty",
         scheduleText: course?.scheduleText || "Live Zoom & Google Meet + Material",
       };
     });
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
 
   const upcomingSessions = store.liveSessions.map((s) => ({
     ...s,
-    courseTitle: "CyberLynx Live Class",
+    courseTitle: "Learnkot Live Class",
     unlocked:
       user.role === "ADMIN" ||
       user.role === "INSTRUCTOR" ||

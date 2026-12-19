@@ -51,7 +51,7 @@ export function CyberLynxLogo() {
     <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
       <CyberLynxLogoMark size={26} />
       <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
-        Cyber<span className="text-[#6D4AFF]">Lynx</span>
+        Learn<span className="text-[#6D4AFF]">kot</span>
       </span>
     </Link>
   );

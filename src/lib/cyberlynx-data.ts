@@ -120,7 +120,7 @@ export const COURSES_CATALOG: CourseItem[] = [
     priceUsd: 12,
     category: "Offensive Security",
     accent: "#7B5CFA",
-    instructorName: "CyberLynx Faculty",
+    instructorName: "Learnkot Faculty",
     instructorCerts: ["OSCP", "OSEP", "CRTO"],
     batchName: "Batch CLX-OFF-14",
     batchStart: "2027-01-18",
@@ -173,7 +173,7 @@ export const COURSES_CATALOG: CourseItem[] = [
     priceUsd: 12,
     category: "AppSec & Bug Bounty",
     accent: "#F2B84B",
-    instructorName: "CyberLynx Faculty",
+    instructorName: "Learnkot Faculty",
     instructorCerts: ["OSWE", "BSCP", "CEH"],
     batchName: "Batch CLX-WEB-11",
     batchStart: "2027-01-20",
@@ -218,7 +218,7 @@ export const COURSES_CATALOG: CourseItem[] = [
 export const INSTRUCTORS_CATALOG: InstructorItem[] = [
   {
     id: "inst-cyberlynx-red",
-    name: "CyberLynx Red Team",
+    name: "Learnkot Red Team",
     role: "OFFENSIVE SECURITY FACULTY",
     bio: "Practitioner-led red teamers and exploit researchers leading live attack labs.",
     certifications: ["OSCP", "OSEP", "CRTO"],

@@ -233,7 +233,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
                           }}
                           className="pointer-events-none absolute z-20 rounded bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-white/45 transition-all duration-1000 select-none"
                         >
-                          {data.watermarkEmail} · CyberLynx
+                          {data.watermarkEmail} · Learnkot
                         </div>
 
                         <div className="flex items-center justify-between text-[10px] font-mono text-[#2EE6C5]">

@@ -143,7 +143,7 @@ export async function generateCertificatePdf(params: {
   certificateCode: string;
   issuedAt: string;
 }): Promise<Uint8Array> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cyberlynx.com";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://learnkot.com";
   const verifyUrl = `${siteUrl}/verify/${encodeURIComponent(
     params.certificateCode
   )}`;
@@ -187,7 +187,7 @@ export async function generateCertificatePdf(params: {
     borderWidth: 0.75,
   });
 
-  page.drawText("CYBERLYNX ACADEMY", {
+  page.drawText("LEARNKOT ACADEMY", {
     x: 64,
     y: 505,
     size: 14,

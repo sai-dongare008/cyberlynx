@@ -6,15 +6,15 @@ const LEGAL_PAGES: Record<string, { title: string; body: string[] }> = {
   privacy: {
     title: "Privacy Policy",
     body: [
-      "CyberLynx Security Labs Pvt. Ltd. collects only the minimum account and telemetry data required to deliver live classes, watermarked recorded lectures, GST invoices, and verified certificates.",
-      "Passwords are hashed with memory-hard Argon2id. Payment card numbers are never processed or stored by CyberLynx servers; all card/UPI flows are handled directly by PCI-DSS Level 1 gateways (Razorpay & Stripe).",
+      "Learnkot collects only the minimum account and telemetry data required to deliver live classes, watermarked recorded lectures, GST invoices, and verified certificates.",
+      "Passwords are hashed with memory-hard Argon2id. Payment card numbers are never processed or stored by Learnkot servers; all card/UPI flows are handled directly by PCI-DSS Level 1 gateways (Razorpay & Stripe).",
       "Video streams and study material PDFs use short-lived cryptographic signed URLs tied to your verified enrollment record.",
     ],
   },
   terms: {
     title: "Terms of Training & Acceptable Use",
     body: [
-      "All offensive security techniques, payloads, and lab guides taught on CyberLynx are strictly for authorized penetration testing, defensive threat hunting, and educational lab environments.",
+      "All offensive security techniques, payloads, and lab guides taught on Learnkot are strictly for authorized penetration testing, defensive threat hunting, and educational lab environments.",
       "Account sharing, scraping, or redistribution of watermarked lectures or locked lab guides violates your student license and results in immediate enrollment revocation.",
     ],
   },
@@ -41,7 +41,7 @@ export default async function LegalPage({
       <CyberLynxNav />
       <main className="mx-auto max-w-3xl px-6 pt-28 pb-20">
         <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-          CYBERLYNX.COM · LEGAL
+          LEARNKOT.COM · LEGAL
         </p>
         <h1 className="mt-2 text-4xl font-light">{doc.title}</h1>
         <div className="mt-8 space-y-5 text-sm leading-relaxed text-slate-600 dark:font-light dark:text-white/75">
@@ -50,7 +50,7 @@ export default async function LegalPage({
           ))}
         </div>
         <Link href="/" className="mt-10 inline-block text-xs font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
-          ← Back to CyberLynx
+          ← Back to Learnkot
         </Link>
       </main>
     </div>

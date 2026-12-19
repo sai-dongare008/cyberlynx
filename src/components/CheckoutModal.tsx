@@ -225,7 +225,7 @@ function CheckoutModalInner({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="CyberLynx Payment Proof Upload"
+      aria-label="Learnkot Payment Proof Upload"
       className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md"
     >
       <div className="clx-glass relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 text-slate-900 sm:p-8">
@@ -240,7 +240,7 @@ function CheckoutModalInner({
 
         <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-[#D97706] uppercase">
           <Lock className="h-3.5 w-3.5" />
-          CYBERLYNX LIVE CLASS PAYMENT
+          LEARNKOT LIVE CLASS PAYMENT
         </div>
 
         {checkingAuth ? (

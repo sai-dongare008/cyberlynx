@@ -312,7 +312,7 @@ export default function AdminPanelPage() {
             <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
               <CyberLynxLogoMark size={24} />
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-                Cyber<span className="text-[#6D4AFF]">Lynx</span>
+                Learn<span className="text-[#6D4AFF]">kot</span>
               </span>
             </Link>
             <span className="rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#D97706] uppercase dark:bg-amber-500/10 dark:text-[#F2B84B]">
@@ -355,14 +355,14 @@ export default function AdminPanelPage() {
           </div>
         ) : !data ? (
           <div className="clx-glass rounded-2xl p-10 text-center text-slate-600 dark:text-white/65">
-            Loading CyberLynx Full-Site Admin Console...
+            Loading Learnkot Full-Site Admin Console...
           </div>
         ) : (
           <div className="space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase">
-                  CYBERLYNX ADMIN
+                  LEARNKOT ADMIN
                 </p>
                 <h1 className="mt-1 text-4xl font-light text-slate-900 dark:text-white">
                   Full Website Control
@@ -591,7 +591,7 @@ export default function AdminPanelPage() {
                       type="url"
                       value={vidUrl}
                       onChange={(e) => setVidUrl(e.target.value)}
-                      placeholder="https://cdn.cyberlynx.com/..."
+                      placeholder="https://cdn.learnkot.com/..."
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                   </div>
@@ -962,7 +962,7 @@ export default function AdminPanelPage() {
                       type="email"
                       value={grantEmail}
                       onChange={(e) => setGrantEmail(e.target.value)}
-                      placeholder="student@cyberlynx.com"
+                      placeholder="student@learnkot.com"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                     <select

@@ -108,7 +108,7 @@ export default function LiveClassesPage() {
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-              CYBERLYNX LIVE CLASS · ZOOM &amp; GOOGLE MEET
+              LEARNKOT LIVE CLASS · ZOOM &amp; GOOGLE MEET
             </p>
             <h1
               style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}

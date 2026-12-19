@@ -25,7 +25,7 @@ export async function GET(req: Request) {
       return {
         id: session.id,
         courseSlug: session.courseSlug,
-        courseTitle: "CyberLynx Live Class",
+        courseTitle: "Learnkot Live Class",
         title: session.title,
         description: session.description,
         startsAt: session.startsAt,

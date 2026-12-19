@@ -24,18 +24,18 @@ const syne = Syne({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cyberlynx.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://learnkot.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "CyberLynx | Live Cybersecurity Training Platform",
-    template: "%s | CyberLynx",
+    default: "Learnkot | Live Cybersecurity Training Platform",
+    template: "%s | Learnkot",
   },
   description:
-    "Stop reading about hacks. Start stopping them. Live instructor-led Zoom & Google Meet attack labs, study material, and dashboard.",
+    "Stop reading about hacks. Start stopping them. Live instructor-led Zoom & Google Meet attack labs, study material, and portal.",
   keywords: [
-    "CyberLynx",
+    "Learnkot",
     "Live Cybersecurity Classes",
     "Live Attack Labs",
     "Zoom Security Training",
@@ -45,14 +45,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "CyberLynx",
-    title: "CyberLynx — Unlock Your Cyber Defence",
+    siteName: "Learnkot",
+    title: "Learnkot — Unlock Your Cyber Defence",
     description:
       "Live & recorded cybersecurity training with real-time attack labs and verified certifications.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CyberLynx — Unlock Your Cyber Defence",
+    title: "Learnkot — Unlock Your Cyber Defence",
     description:
       "Stop reading about hacks. Start stopping them. Live cohorts & recorded cybersecurity labs.",
   },

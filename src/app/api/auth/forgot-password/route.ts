@@ -41,8 +41,8 @@ export async function POST(req: Request) {
       const otp = await createOtp(email, "RESET_PASSWORD", user.id);
       await sendCyberLynxEmail({
         to: email,
-        subject: "CyberLynx Password Reset Code",
-        html: `<p>Use OTP <strong>${otp}</strong> to reset your CyberLynx password. Valid for 10 minutes.</p>`,
+        subject: "Learnkot Password Reset Code",
+        html: `<p>Use OTP <strong>${otp}</strong> to reset your Learnkot password. Valid for 10 minutes.</p>`,
       });
       if (process.env.NODE_ENV !== "production" && !process.env.RESEND_API_KEY) {
         devOtpHint = otp;

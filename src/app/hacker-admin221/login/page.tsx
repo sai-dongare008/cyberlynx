@@ -74,7 +74,7 @@ export default function AdminLoginPage() {
             <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
               <CyberLynxLogoMark size={24} />
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
-                Cyber<span className="text-[#6D4AFF]">Lynx</span>
+                Learn<span className="text-[#6D4AFF]">kot</span>
               </span>
             </Link>
             <span className="rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#D97706] uppercase">
@@ -95,7 +95,7 @@ export default function AdminLoginPage() {
           <div className="mb-6 flex items-center justify-between">
             <div>
               <p className="text-[10px] font-semibold tracking-[0.2em] text-[#D97706] uppercase">
-                CYBERLYNX ADMIN ACCESS
+                LEARNKOT ADMIN ACCESS
               </p>
               <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900">
                 Admin Sign In

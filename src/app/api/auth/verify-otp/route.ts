@@ -101,8 +101,8 @@ export async function PUT(req: Request) {
     const otp = await createOtp(email, "VERIFY_EMAIL", user.id);
     await sendCyberLynxEmail({
       to: email,
-      subject: "CyberLynx OTP Verification Code",
-      html: `<p>Your new CyberLynx verification code is <strong>${otp}</strong>.</p>`,
+      subject: "Learnkot OTP Verification Code",
+      html: `<p>Your new Learnkot verification code is <strong>${otp}</strong>.</p>`,
     });
 
     const isDevNoResend =

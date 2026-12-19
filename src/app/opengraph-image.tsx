@@ -20,7 +20,7 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ fontSize: "24px", fontWeight: 600, color: "#2EE6C5" }}>
-          CyberLynx · cyberlynx.com
+          Learnkot · learnkot.com
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
           <div style={{ fontSize: "76px", fontWeight: 300, lineHeight: 1.05 }}>

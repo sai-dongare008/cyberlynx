@@ -197,6 +197,8 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
   const allowedHosts = new Set([
     "localhost:3000",
     "127.0.0.1:3000",
+    "learnkot.com",
+    "www.learnkot.com",
     "cyberlynx.com",
     "www.cyberlynx.com",
   ]);
