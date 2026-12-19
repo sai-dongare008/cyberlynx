@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
   flushStoreToSupabase,
+  LEGACY_SEED_COURSE_IDS,
   recordAuditLog,
   refreshUsersFromStore,
   Role,
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
       totalVideos: store.videos.length,
       totalLiveSessions: store.liveSessions.length,
     },
-    courses: store.courses,
+    courses: store.courses.filter((c) => !LEGACY_SEED_COURSE_IDS.has(c.id)),
     videos: store.videos,
     materials: store.materials,
     users: store.users.map((u) => ({
@@ -290,6 +291,89 @@ export async function POST(req: Request) {
     const materialId = String(body?.materialId || "");
     store.materials = store.materials.filter((m) => m.id !== materialId);
     await flushStoreToSupabase(store);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "create-course") {
+    const title = sanitizePlainText(String(body?.title || ""), 100);
+    const subtitle = sanitizePlainText(
+      String(body?.subtitle || "Instructor-led cybersecurity program"),
+      200
+    );
+    const description = sanitizePlainText(
+      String(body?.description || subtitle || "Hands-on cybersecurity training track."),
+      500
+    );
+    const rawLevel = String(body?.level || "Intermediate");
+    const level = (
+      ["Foundation", "Intermediate", "Advanced"].includes(rawLevel)
+        ? rawLevel
+        : "Intermediate"
+    ) as "Foundation" | "Intermediate" | "Advanced";
+    const rawPrice = Number(body?.priceInr ?? 999);
+    const rawDuration = Number(body?.durationWeeks ?? 8);
+    if (!Number.isFinite(rawPrice) || rawPrice < 10 || !Number.isFinite(rawDuration) || rawDuration < 1) {
+      return NextResponse.json({ error: "Enter a valid course price and duration" }, { status: 400 });
+    }
+    if (!title) {
+      return NextResponse.json({ error: "Course title is required" }, { status: 400 });
+    }
+    const priceInr = Math.round(rawPrice);
+    const durationWeeks = Math.min(104, Math.max(1, Math.round(rawDuration)));
+    const slugBase =
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 48) || "course";
+    const slug = `${slugBase}-${crypto.randomBytes(2).toString("hex")}`;
+    const course = {
+      id: `course-${crypto.randomUUID().slice(0, 8)}`,
+      slug,
+      title,
+      subtitle,
+      description,
+      level,
+      durationWeeks,
+      priceInr,
+      priceUsd: Math.max(1, Math.round(priceInr / 83)),
+      category: sanitizePlainText(String(body?.category || "Cybersecurity"), 60),
+      accent: "#6D4AFF",
+      instructorName: sanitizePlainText(String(body?.instructorName || "Learnkot Faculty"), 80),
+      instructorCerts: ["OSCP", "CEH"],
+      batchName: sanitizePlainText(String(body?.batchName || "Live Cohort"), 60),
+      batchStart: new Date().toISOString().slice(0, 10),
+      scheduleText: sanitizePlainText(String(body?.scheduleText || "Live & Recorded"), 100),
+      seatsLeft: 25,
+      published: true,
+    };
+    store.courses.unshift(course);
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_COURSE_CREATED",
+      resource: "Course",
+      resourceId: course.id,
+      ipAddress: ip,
+      details: `Published course "${course.title}" (₹${course.priceInr})`,
+    });
+    return NextResponse.json({ course }, { status: 201 });
+  }
+
+  if (action === "delete-course") {
+    const courseId = String(body?.courseId || "");
+    store.courses = store.courses.filter((c) => c.id !== courseId);
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_COURSE_DELETED",
+      resource: "Course",
+      resourceId: courseId,
+      ipAddress: ip,
+      details: `Deleted course ${courseId}`,
+    });
     return NextResponse.json({ ok: true });
   }
 

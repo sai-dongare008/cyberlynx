@@ -41,7 +41,12 @@ const QR_PLAN_MAP: Record<string, { title: string; priceInr: number }> = {
   "annual-pro-pass": { title: "Live Class Annual Pro", priceInr: 9999 },
 };
 
-function resolveQrTarget(courseSlug: string) {
+async function resolveQrTarget(courseSlug: string) {
+  const store = await ensureStoreReady();
+  const dbCourse = store.courses.find((c) => c.slug === courseSlug);
+  if (dbCourse) {
+    return { slug: dbCourse.slug, title: dbCourse.title, priceInr: dbCourse.priceInr };
+  }
   const course = COURSES_CATALOG.find((c) => c.slug === courseSlug);
   if (course) {
     return { slug: course.slug, title: course.title, priceInr: course.priceInr };
@@ -126,7 +131,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Valid student name is required." }, { status: 400 });
     }
 
-    const resolvedTarget = resolveQrTarget(courseSlug);
+    const resolvedTarget = await resolveQrTarget(courseSlug);
     if (!resolvedTarget) {
       return NextResponse.json({ error: "Select a valid CyberLynx course or plan." }, { status: 400 });
     }
@@ -352,7 +357,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   if (searchParams.get("intent") === "1") {
     const courseSlug = searchParams.get("courseSlug") || "live-24h";
-    const resolvedTarget = resolveQrTarget(courseSlug);
+    const resolvedTarget = await resolveQrTarget(courseSlug);
     if (!resolvedTarget) {
       return NextResponse.json({ error: "Invalid course or plan" }, { status: 400 });
     }

@@ -416,6 +416,12 @@ export async function syncStoreToSupabase(store: LocalStoreData): Promise<void> 
         { onConflict: "id" }
       );
     }
+    const courseIds = store.courses.map((c) => c.id);
+    if (courseIds.length) {
+      await sb.from("clx_courses").delete().not("id", "in", `(${courseIds.map((id) => `"${id}"`).join(",")})`);
+    } else {
+      await sb.from("clx_courses").delete().neq("id", "");
+    }
 
     if (store.videos.length) {
       await sb.from("clx_videos").upsert(

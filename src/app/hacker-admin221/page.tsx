@@ -24,7 +24,7 @@ import {
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
 
-type AdminTab = "overview" | "lectures" | "live" | "courses" | "users" | "payments";
+type AdminTab = "overview" | "courses" | "lectures" | "live" | "materials" | "users" | "payments";
 
 interface AdminPayload {
   supabaseConnected?: boolean;
@@ -144,6 +144,16 @@ export default function AdminPanelPage() {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Course upload form
+  const [courseTitle, setCourseTitle] = useState("");
+  const [courseSubtitle, setCourseSubtitle] = useState("");
+  const [courseDesc, setCourseDesc] = useState("");
+  const [courseLevel, setCourseLevel] = useState<"Foundation" | "Intermediate" | "Advanced">("Intermediate");
+  const [courseDuration, setCourseDuration] = useState(8);
+  const [coursePrice, setCoursePrice] = useState(999);
+  const [courseSchedule, setCourseSchedule] = useState("Live & Recorded");
+  const [uploadingCourse, setUploadingCourse] = useState(false);
 
   // Recorded lecture upload form
   const [vidCourse] = useState("live-class");
@@ -383,9 +393,10 @@ export default function AdminPanelPage() {
               {(
                 [
                   ["overview", "Overview"],
+                  ["courses", "Upload Courses"],
                   ["lectures", "Upload Recorded Lectures"],
                   ["live", "Zoom & Google Meet Links"],
-                  ["courses", "Study Material"],
+                  ["materials", "Study Material"],
                   ["users", "Users & Access"],
                   ["payments", "Payments, Proofs & Audit"],
                 ] as const
@@ -464,7 +475,20 @@ export default function AdminPanelPage() {
                   </div>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-4">
+                  <button
+                    type="button"
+                    onClick={() => setTab("courses")}
+                    className="clx-glass rounded-2xl p-5 text-left transition hover:border-[#6D4AFF]"
+                  >
+                    <BookOpen className="h-5 w-5 text-[#6D4AFF] dark:text-[#7B5CFA]" />
+                    <p className="mt-2 text-base font-medium text-slate-900 dark:text-white">
+                      Upload Course
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
+                      Publish a new course directly to the Courses page.
+                    </p>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setTab("lectures")}
@@ -508,7 +532,150 @@ export default function AdminPanelPage() {
               </div>
             )}
 
-            {/* TAB 2: UPLOAD RECORDED LECTURES */}
+            {/* TAB 2: UPLOAD COURSES (form only, no course list shown in admin) */}
+            {tab === "courses" && (
+              <div className="mx-auto max-w-xl">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setUploadingCourse(true);
+                    try {
+                      await runAction(
+                        {
+                          action: "create-course",
+                          title: courseTitle,
+                          subtitle: courseSubtitle,
+                          description: courseDesc,
+                          level: courseLevel,
+                          durationWeeks: courseDuration,
+                          priceInr: coursePrice,
+                          scheduleText: courseSchedule,
+                        },
+                        `Published course "${courseTitle}" to the Courses section!`
+                      );
+                      setCourseTitle("");
+                      setCourseSubtitle("");
+                      setCourseDesc("");
+                    } finally {
+                      setUploadingCourse(false);
+                    }
+                  }}
+                  className="clx-glass space-y-4 rounded-2xl p-6"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#6D4AFF] uppercase">
+                    <BookOpen className="h-4 w-4" />
+                    Upload Course
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                      Course Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={courseTitle}
+                      onChange={(e) => setCourseTitle(e.target.value)}
+                      placeholder="e.g. Network Defense & Packet Analysis"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                      Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      value={courseSubtitle}
+                      onChange={(e) => setCourseSubtitle(e.target.value)}
+                      placeholder="Short one-line summary for students"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={courseDesc}
+                      onChange={(e) => setCourseDesc(e.target.value)}
+                      placeholder="What students will learn in this course..."
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                        Level
+                      </label>
+                      <select
+                        value={courseLevel}
+                        onChange={(e) =>
+                          setCourseLevel(e.target.value as "Foundation" | "Intermediate" | "Advanced")
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                      >
+                        <option value="Foundation">Foundation</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                        Duration (weeks)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={courseDuration}
+                        onChange={(e) => setCourseDuration(Number(e.target.value))}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                        Price (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min={10}
+                        value={coursePrice}
+                        onChange={(e) => setCoursePrice(Number(e.target.value))}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-white/60">
+                      Schedule
+                    </label>
+                    <input
+                      type="text"
+                      value={courseSchedule}
+                      onChange={(e) => setCourseSchedule(e.target.value)}
+                      placeholder="e.g. Mon, Wed & Sat · 8:00 PM IST"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#6D4AFF] dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={uploadingCourse}
+                    className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
+                  >
+                    {uploadingCourse && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Publish Course
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* TAB 3: UPLOAD RECORDED LECTURES */}
             {tab === "lectures" && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <form
@@ -842,8 +1009,8 @@ export default function AdminPanelPage() {
               </div>
             )}
 
-            {/* TAB 4: STUDY MATERIAL */}
-            {tab === "courses" && (
+            {/* TAB 5: STUDY MATERIAL */}
+            {tab === "materials" && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <div className="clx-glass space-y-4 rounded-2xl p-6 lg:col-span-5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">

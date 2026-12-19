@@ -332,31 +332,17 @@ const LOCAL_DB_PATH = process.env.VERCEL
   ? "/tmp/.cyberlynx-local-db.json"
   : path.join(process.cwd(), ".cyberlynx-local-db.json");
 
+export const LEGACY_SEED_COURSE_IDS = new Set([
+  "course-ethical-hacking",
+  "course-web-app-pentesting",
+]);
+
 function createInitialStore(): LocalStoreData {
   return {
     users: [],
     refreshTokens: [],
     otpTokens: [],
-    courses: COURSES_CATALOG.map((c) => ({
-      id: c.id,
-      slug: c.slug,
-      title: c.title,
-      subtitle: c.subtitle,
-      description: c.description,
-      level: c.level,
-      durationWeeks: c.durationWeeks,
-      priceInr: c.priceInr,
-      priceUsd: c.priceUsd,
-      category: c.category,
-      accent: c.accent,
-      instructorName: c.instructorName,
-      instructorCerts: c.instructorCerts,
-      batchName: c.batchName,
-      batchStart: c.batchStart,
-      scheduleText: c.scheduleText,
-      seatsLeft: c.seatsLeft,
-      published: true,
-    })),
+    courses: [],
     enrollments: [],
     payments: [],
     webhookEvents: [],
@@ -461,42 +447,9 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
               }))
             );
           }
-          const allowedSlugs = new Set([
-            ...COURSES_CATALOG.map((c) => c.slug),
-            "live-class",
-            "live-24h",
-          ]);
-          for (const c of COURSES_CATALOG) {
-            if (!globalForPrisma.__clxLocalStore.courses.some((ex) => ex.slug === c.slug)) {
-              globalForPrisma.__clxLocalStore.courses.push({
-                id: c.id,
-                slug: c.slug,
-                title: c.title,
-                subtitle: c.subtitle,
-                description: c.description,
-                level: c.level,
-                durationWeeks: c.durationWeeks,
-                priceInr: c.priceInr,
-                priceUsd: c.priceUsd,
-                category: c.category,
-                accent: c.accent,
-                instructorName: c.instructorName,
-                instructorCerts: c.instructorCerts,
-                batchName: c.batchName,
-                batchStart: c.batchStart,
-                scheduleText: c.scheduleText,
-                seatsLeft: c.seatsLeft,
-                published: true,
-              });
-            }
-          }
-          globalForPrisma.__clxLocalStore.courses = globalForPrisma.__clxLocalStore.courses.filter((c) =>
-            allowedSlugs.has(c.slug)
-          );
-          globalForPrisma.__clxLocalStore.liveSessions =
-            globalForPrisma.__clxLocalStore.liveSessions.filter((s) =>
-              allowedSlugs.has(s.courseSlug)
-            );
+          globalForPrisma.__clxLocalStore.courses = (
+            globalForPrisma.__clxLocalStore.courses || []
+          ).filter((c) => !LEGACY_SEED_COURSE_IDS.has(c.id));
         } else {
           globalForPrisma.__clxLocalStore = createInitialStore();
         }
@@ -515,6 +468,7 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
     "mat-web-1",
   ]);
   const LEGACY_SEED_LIVE_IDS = new Set(["live-1", "live-2"]);
+  store.courses = store.courses.filter((c) => !LEGACY_SEED_COURSE_IDS.has(c.id));
   store.videos = store.videos.filter((v) => !LEGACY_SEED_MATERIAL_IDS.has(v.id));
   store.materials = store.materials.filter((m) => !LEGACY_SEED_MATERIAL_IDS.has(m.id));
   store.liveSessions = store.liveSessions.filter((s) => !LEGACY_SEED_LIVE_IDS.has(s.id));

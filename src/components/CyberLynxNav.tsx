@@ -104,6 +104,12 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             HOME
           </Link>
           <Link
+            href="/courses"
+            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+          >
+            COURSES
+          </Link>
+          <Link
             href="/live"
             className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
           >
@@ -166,6 +172,13 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
               className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
             >
               Home
+            </Link>
+            <Link
+              href="/courses"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+            >
+              Courses
             </Link>
             <Link
               href="/live"
