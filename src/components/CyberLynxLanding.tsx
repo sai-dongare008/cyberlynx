@@ -8,6 +8,7 @@ import Lenis from "lenis";
 import {
   FileText,
   Play,
+  ShieldCheck,
   User,
   Video,
 } from "lucide-react";
@@ -82,8 +83,9 @@ export default function CyberLynxLanding() {
         scale: number;
         spinSpeed: number;
       }> = [
-        { trigger: "#live-class", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
-        { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: -1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
+        { trigger: "#home", morphIndex: 0, dispersion: 0, offsetX: 1.95, offsetY: 0.05, scale: 1.05, spinSpeed: 0.16 },
+        { trigger: "#live-class", morphIndex: 3, dispersion: 0, offsetX: -1.95, offsetY: 0.02, scale: 1.04, spinSpeed: 0.15 },
+        { trigger: "#material", morphIndex: 1, dispersion: 0, offsetX: 1.95, offsetY: 0.0, scale: 1.04, spinSpeed: 0.15 },
         { trigger: "#login-portal", morphIndex: 5, dispersion: 0, offsetX: 0.0, offsetY: 0.0, scale: 1.1, spinSpeed: 0.2 },
       ];
 
@@ -132,18 +134,61 @@ export default function CyberLynxLanding() {
       <CyberLynxNav />
 
       <main id="main-content" className="relative z-10">
-        {/* 1. LIVE CLASS SECTION — 3D SHIELD */}
+        {/* 0. HOME SECTION — 3D SHIELD */}
         <section
-          id="live-class"
+          id="home"
           className="mx-auto flex min-h-screen max-w-[1320px] items-center px-6 pt-24 pb-16 sm:px-10"
         >
-          <div className="max-w-[560px] space-y-6">
+          <div className="max-w-[580px] space-y-6">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-              LIVE CLASSES · ZOOM &amp; GOOGLE MEET
+              CYBERLYNX · LIVE CYBERSECURITY TRAINING
             </p>
             <h1
               style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
               className="text-[46px] leading-[1.03] font-bold tracking-[-0.03em] text-slate-900 sm:text-[64px] lg:text-[72px]"
+            >
+              Unlock your
+              <br />
+              <span className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-transparent">
+                cyber defence.
+              </span>
+            </h1>
+
+            <p className="max-w-[480px] text-[15px] leading-relaxed font-normal text-slate-600 sm:text-base">
+              Hands-on live cybersecurity batches, recorded lecture replays, and
+              practical lab playbooks built for real-world defenders.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link
+                href="/live"
+                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                EXPLORE LIVE CLASS
+              </Link>
+              <Link
+                href="/material"
+                className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+              >
+                STUDY MATERIAL
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 1. LIVE CLASS SECTION */}
+        <section
+          id="live-class"
+          className="mx-auto flex min-h-[92vh] max-w-[1320px] items-center px-6 py-24 sm:px-10"
+        >
+          <div className="clx-reveal ml-auto max-w-[540px] space-y-6">
+            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
+              LIVE CLASSES · ZOOM &amp; GOOGLE MEET
+            </p>
+            <h2
+              style={{ fontFamily: "var(--font-syne), var(--font-inter), sans-serif" }}
+              className="text-4xl leading-[1.08] font-bold tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-6xl"
             >
               Learn from
               <br />
@@ -152,7 +197,7 @@ export default function CyberLynxLanding() {
               </span>
               <br />
               attacks.
-            </h1>
+            </h2>
 
             <p className="max-w-[460px] text-[15px] leading-relaxed font-normal text-slate-600 sm:text-base">
               Join live classes via{" "}
@@ -184,7 +229,7 @@ export default function CyberLynxLanding() {
           id="material"
           className="mx-auto flex min-h-[92vh] max-w-[1320px] items-center px-6 py-24 sm:px-10"
         >
-          <div className="clx-reveal ml-auto max-w-[540px] space-y-5">
+          <div className="clx-reveal max-w-[540px] space-y-5">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               STUDY MATERIAL · RECORDED LECTURES · LAB GUIDES
             </p>
@@ -281,6 +326,9 @@ export default function CyberLynxLanding() {
             <p>© {new Date().getFullYear()} CyberLynx Security Labs Pvt. Ltd.</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-6 tracking-[0.16em] uppercase">
+            <Link href="/" className="hover:text-slate-900">
+              Home
+            </Link>
             <Link href="/live" className="hover:text-slate-900">
               Live Class
             </Link>

@@ -98,6 +98,12 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
           className="hidden items-center gap-6 md:flex"
         >
           <Link
+            href="/"
+            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+          >
+            HOME
+          </Link>
+          <Link
             href="/live"
             className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
           >
@@ -154,6 +160,13 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white/95 px-6 py-5 backdrop-blur-xl md:hidden">
           <div className="flex flex-col gap-4">
+            <Link
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+            >
+              Home
+            </Link>
             <Link
               href="/live"
               onClick={() => setMobileOpen(false)}
