@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import {
   ensureStoreReady,
-  persistLocalStore,
+  flushStoreToSupabase,
   Role,
   DbUser,
 } from "@/lib/db";
@@ -12,18 +12,26 @@ import { sha256Hex } from "@/lib/security";
 export const ACCESS_COOKIE_NAME = "clx_access_token";
 export const REFRESH_COOKIE_NAME = "clx_refresh_token";
 
+function isProdEnv(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+}
+
 function getAccessSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_ACCESS_SECRET ||
-    "cyberlynx-dev-access-secret-change-in-production-32bytes";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (secret) return new TextEncoder().encode(secret);
+  if (isProdEnv()) {
+    throw new Error("JWT_ACCESS_SECRET environment variable must be set in production");
+  }
+  return new TextEncoder().encode("cyberlynx-dev-access-secret-change-in-production-32bytes");
 }
 
 function getRefreshSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_REFRESH_SECRET ||
-    "cyberlynx-dev-refresh-secret-change-in-production-32bytes";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (secret) return new TextEncoder().encode(secret);
+  if (isProdEnv()) {
+    throw new Error("JWT_REFRESH_SECRET environment variable must be set in production");
+  }
+  return new TextEncoder().encode("cyberlynx-dev-refresh-secret-change-in-production-32bytes");
 }
 
 export interface AccessTokenPayload {
@@ -64,7 +72,9 @@ export async function verifyAccessToken(
   token: string
 ): Promise<AccessTokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getAccessSecret());
+    const { payload } = await jwtVerify(token, getAccessSecret(), {
+      algorithms: ["HS256"],
+    });
     if (!payload.sub || typeof payload.email !== "string") return null;
     return {
       sub: payload.sub,
@@ -82,7 +92,9 @@ export async function verifyRefreshToken(
   token: string
 ): Promise<{ sub: string; jti: string } | null> {
   try {
-    const { payload } = await jwtVerify(token, getRefreshSecret());
+    const { payload } = await jwtVerify(token, getRefreshSecret(), {
+      algorithms: ["HS256"],
+    });
     if (!payload.sub || typeof payload.jti !== "string") return null;
     return { sub: payload.sub, jti: payload.jti };
   } catch {
@@ -108,7 +120,7 @@ export async function issueSessionTokens(
     ipAddress: meta.ipAddress ?? null,
     userAgent: meta.userAgent ?? null,
   });
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   return { accessToken, refreshToken };
 }
@@ -118,7 +130,7 @@ export async function setAuthCookies(
   refreshToken: string
 ): Promise<void> {
   const cookieStore = await cookies();
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = isProdEnv();
 
   cookieStore.set(ACCESS_COOKIE_NAME, accessToken, {
     httpOnly: true,
@@ -139,13 +151,26 @@ export async function setAuthCookies(
 
 export async function clearAuthCookies(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(ACCESS_COOKIE_NAME);
-  cookieStore.delete(REFRESH_COOKIE_NAME);
+  const isProd = isProdEnv();
+  cookieStore.set(ACCESS_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  cookieStore.set(REFRESH_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 /**
  * Reads the authenticated user from either the Authorization Bearer header
- * or the HttpOnly access cookie, transparently rotating via refresh token if expired.
+ * or the HttpOnly access cookie (never falling back to cookies if Authorization header is sent).
  */
 export async function getAuthenticatedUser(
   req?: Request
@@ -154,8 +179,9 @@ export async function getAuthenticatedUser(
 
   if (req) {
     const authHeader = req.headers.get("authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      token = authHeader.slice(7).trim();
+    if (authHeader !== null) {
+      if (!/^Bearer\s+\S+/.test(authHeader.trim())) return null;
+      token = authHeader.trim().slice(7).trim();
     }
   }
 
@@ -200,7 +226,7 @@ export async function createOtp(
     expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     usedAt: null,
   });
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
   return code;
 }
 
@@ -224,7 +250,7 @@ export async function verifyAndConsumeOtp(
 
   if (!match) return false;
   match.usedAt = new Date().toISOString();
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
   return true;
 }
 
@@ -260,7 +286,14 @@ export function verifyTotpCode(base32Secret: string, code: string): boolean {
       ((hmac[offset + 2] & 0xff) << 8) |
       (hmac[offset + 3] & 0xff);
     const otp = String(binCode % 1_000_000).padStart(6, "0");
-    if (otp === cleanCode) return true;
+    if (
+      crypto.timingSafeEqual(
+        Buffer.from(otp, "utf8"),
+        Buffer.from(cleanCode, "utf8")
+      )
+    ) {
+      return true;
+    }
   }
   return false;
 }

@@ -40,7 +40,11 @@ export async function GET(req: Request) {
 
   if (key.startsWith("videos/")) {
     const safeName = path.basename(key);
-    const fullPath = path.join(VIDEO_UPLOAD_DIR, safeName);
+    const resolvedBase = path.resolve(VIDEO_UPLOAD_DIR);
+    const fullPath = path.resolve(resolvedBase, safeName);
+    if (!fullPath.startsWith(resolvedBase + path.sep)) {
+      return NextResponse.json({ error: "Invalid resource path" }, { status: 400 });
+    }
     if (!fs.existsSync(fullPath)) {
       return NextResponse.json({ error: "Video file not found" }, { status: 404 });
     }
@@ -107,8 +111,10 @@ export async function GET(req: Request) {
       font: bold,
       color: rgb(0.18, 0.902, 0.773),
     });
-    page.drawText(`Resource: ${key}`, { x: 48, y: 742, size: 11, font, color: rgb(1, 1, 1) });
-    page.drawText(`Licensed Student ID: ${uid}`, {
+    const safePdfKey = key.replace(/[^\x20-\x7E]/g, "").slice(0, 120);
+    const safePdfUid = uid.replace(/[^\x20-\x7E]/g, "").slice(0, 80);
+    page.drawText(`Resource: ${safePdfKey}`, { x: 48, y: 742, size: 11, font, color: rgb(1, 1, 1) });
+    page.drawText(`Licensed Student ID: ${safePdfUid}`, {
       x: 48,
       y: 722,
       size: 10,

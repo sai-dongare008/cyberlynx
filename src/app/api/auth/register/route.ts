@@ -12,6 +12,7 @@ import {
 import { sendCyberLynxEmail } from "@/lib/email";
 import {
   checkRateLimit,
+  escapeHtml,
   getClientIp,
   hashPassword,
   sanitizePlainText,
@@ -108,7 +109,7 @@ export async function POST(req: Request) {
       await sendCyberLynxEmail({
         to: email,
         subject: "Verify your CyberLynx Academy account",
-        html: `<p>Welcome to CyberLynx, ${user.name}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
+        html: `<p>Welcome to CyberLynx, ${escapeHtml(user.name)}.</p><p>Your 6-digit verification code is: <strong>${otp}</strong> (expires in 10 minutes).</p>`,
       });
       if (isDevNoResend) {
         devOtpHint = otp;

@@ -82,8 +82,22 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      uploadedFileName = `lec_${Date.now()}_${crypto.randomBytes(5).toString("hex")}${ext}`;
       const buffer = Buffer.from(await file.arrayBuffer());
+      const isIsoBmff =
+        buffer.length >= 12 && buffer.slice(4, 8).toString("ascii") === "ftyp";
+      const isWebm =
+        buffer.length >= 4 &&
+        buffer[0] === 0x1a &&
+        buffer[1] === 0x45 &&
+        buffer[2] === 0xdf &&
+        buffer[3] === 0xa3;
+      if ((ext === ".webm" && !isWebm) || (ext !== ".webm" && !isIsoBmff)) {
+        return NextResponse.json(
+          { error: "Uploaded file contents do not match a valid video container" },
+          { status: 400 }
+        );
+      }
+      uploadedFileName = `lec_${Date.now()}_${crypto.randomBytes(5).toString("hex")}${ext}`;
       const mime =
         ext === ".webm" ? "video/webm" : ext === ".mov" ? "video/quicktime" : "video/mp4";
 

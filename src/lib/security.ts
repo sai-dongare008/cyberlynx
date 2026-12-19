@@ -12,6 +12,7 @@ import { hash, verify } from "@node-rs/argon2";
 
 export async function hashPassword(plainText: string): Promise<string> {
   return hash(plainText, {
+    algorithm: 2, // Argon2id
     memoryCost: 19456, // 19 MiB
     timeCost: 2,
     parallelism: 1,
@@ -55,6 +56,15 @@ export function sanitizePlainText(input: string, maxLen = 500): string {
     .slice(0, maxLen);
 }
 
+export function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Sliding window rate limiter
 interface RateEntry {
   timestamps: number[];
@@ -69,6 +79,8 @@ if (!(globalThis as unknown as { __clxRateMap?: Map<string, RateEntry> }).__clxR
     globalRateMap;
 }
 
+const MAX_RATE_KEYS = 5000;
+
 export function checkRateLimit(
   key: string,
   limit: number,
@@ -76,6 +88,18 @@ export function checkRateLimit(
 ): { allowed: boolean; remaining: number; retryAfterSec: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
+
+  if (globalRateMap.size >= MAX_RATE_KEYS && !globalRateMap.has(key)) {
+    for (const [k, v] of globalRateMap.entries()) {
+      v.timestamps = v.timestamps.filter((ts) => ts > cutoff);
+      if (v.timestamps.length === 0) globalRateMap.delete(k);
+    }
+    if (globalRateMap.size >= MAX_RATE_KEYS) {
+      const oldestKey = globalRateMap.keys().next().value;
+      if (oldestKey) globalRateMap.delete(oldestKey);
+    }
+  }
+
   const entry = globalRateMap.get(key) ?? { timestamps: [] };
   entry.timestamps = entry.timestamps.filter((ts) => ts > cutoff);
 
@@ -171,12 +195,17 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
   const host = headers.get("host");
 
   const allowedHosts = new Set([
-    host,
     "localhost:3000",
     "127.0.0.1:3000",
     "cyberlynx.com",
     "www.cyberlynx.com",
   ]);
+  if ((process.env.VERCEL || process.env.NODE_ENV !== "production") && host) {
+    allowedHosts.add(host);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowedHosts.add(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  }
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     try {
       allowedHosts.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).host);
@@ -213,7 +242,8 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
  */
 export function verifyPaymentCsrf(req: Request, cookieNonce: string | undefined): boolean {
   if (!verifyCsrfOrigin(req.headers)) return false;
-  if (req.headers.get("authorization")?.startsWith("Bearer ")) return true;
+  const authHeader = req.headers.get("authorization");
+  if (authHeader && /^Bearer\s+\S+/.test(authHeader.trim())) return true;
   const headerToken = req.headers.get("x-clx-csrf");
   return verifySignedCsrfPair(cookieNonce, headerToken);
 }

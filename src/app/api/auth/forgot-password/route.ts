@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createOtp, verifyAndConsumeOtp } from "@/lib/auth";
-import { ensureStoreReady, persistLocalStore, recordAuditLog } from "@/lib/db";
+import { ensureStoreReady, flushStoreToSupabase, recordAuditLog } from "@/lib/db";
 import { sendCyberLynxEmail } from "@/lib/email";
 import { checkRateLimit, getClientIp, hashPassword, verifyCsrfOrigin } from "@/lib/security";
 
@@ -80,6 +80,14 @@ export async function PUT(req: Request) {
     }
 
     const email = parsed.data.email.toLowerCase();
+    const emailRl = checkRateLimit(`forgot-confirm:email:${email}`, 5, 15 * 60 * 1000);
+    if (!emailRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many failed attempts for this email. Request a new code later." },
+        { status: 429, headers: { "Retry-After": String(emailRl.retryAfterSec) } }
+      );
+    }
+
     const valid = await verifyAndConsumeOtp(email, "RESET_PASSWORD", parsed.data.code);
     if (!valid) {
       return NextResponse.json({ error: "Invalid or expired reset code" }, { status: 400 });
@@ -88,7 +96,7 @@ export async function PUT(req: Request) {
     const store = await ensureStoreReady();
     const user = store.users.find((u) => u.email === email);
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({ error: "Invalid or expired reset code" }, { status: 400 });
     }
 
     user.passwordHash = await hashPassword(parsed.data.newPassword);
@@ -97,7 +105,7 @@ export async function PUT(req: Request) {
     for (const rt of store.refreshTokens) {
       if (rt.userId === user.id && !rt.revokedAt) rt.revokedAt = nowIso;
     }
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
 
     await recordAuditLog({
       actorId: user.id,

@@ -1,14 +1,20 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 import {
   ensureStoreReady,
+  flushStoreToSupabase,
   hasVerifiedActiveEnrollment,
-  persistLocalStore,
   recordAuditLog,
 } from "@/lib/db";
-import { getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
+
+const QuizSubmitSchema = z.object({
+  courseSlug: z.string().trim().min(2).max(100),
+  answers: z.array(z.number().int().min(0).max(10)).max(50),
+});
 
 export async function POST(req: Request) {
   if (!verifyCsrfOrigin(req.headers)) {
@@ -19,9 +25,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await req.json();
-  const courseSlug = String(body?.courseSlug || "");
-  const answers = Array.isArray(body?.answers) ? (body.answers as number[]) : [];
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`quiz:${user.id}:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many quiz submissions" }, { status: 429 });
+  }
+
+  const rawBody = await req.json().catch(() => null);
+  const parsed = QuizSubmitSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid quiz submission payload" }, { status: 400 });
+  }
+  const { courseSlug, answers } = parsed.data;
 
   const course = COURSES_CATALOG.find((c) => c.slug === courseSlug);
   if (!course) {
@@ -67,7 +82,7 @@ export async function POST(req: Request) {
   );
   if (passed && !certificate) {
     const shortTag = courseSlug.slice(0, 3).toUpperCase();
-    const randDigits = String(crypto.randomInt(1000, 9999));
+    const randHex = crypto.randomBytes(6).toString("hex").toUpperCase();
     certificate = {
       id: `cert-${crypto.randomUUID()}`,
       userId: user.id,
@@ -75,7 +90,7 @@ export async function POST(req: Request) {
       courseId: course.id,
       courseSlug,
       courseTitle: course.title,
-      code: `CLX-${new Date().getFullYear()}-${shortTag}-${randDigits}`,
+      code: `CLX-${new Date().getFullYear()}-${shortTag}-${randHex}`,
       issuedAt: new Date().toISOString(),
     };
     store.certificates.unshift(certificate);
@@ -86,7 +101,7 @@ export async function POST(req: Request) {
     if (enr) enr.progressPct = 100;
   }
 
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   await recordAuditLog({
     actorId: user.id,

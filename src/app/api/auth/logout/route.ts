@@ -1,10 +1,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { clearAuthCookies, REFRESH_COOKIE_NAME } from "@/lib/auth";
-import { ensureStoreReady, persistLocalStore } from "@/lib/db";
-import { sha256Hex } from "@/lib/security";
+import { ensureStoreReady, flushStoreToSupabase } from "@/lib/db";
+import { sha256Hex, verifyCsrfOrigin } from "@/lib/security";
 
-export async function POST() {
+export async function POST(req: Request) {
+  if (!verifyCsrfOrigin(req.headers)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
   const cookieStore = await cookies();
   const raw = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
   if (raw) {
@@ -13,7 +16,7 @@ export async function POST() {
     const rec = store.refreshTokens.find((t) => t.tokenHash === h && !t.revokedAt);
     if (rec) {
       rec.revokedAt = new Date().toISOString();
-      persistLocalStore(store);
+      await flushStoreToSupabase(store);
     }
   }
   await clearAuthCookies();

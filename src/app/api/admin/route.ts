@@ -66,22 +66,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Admin role required" }, { status: 403 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
   const action = String(body?.action || "");
   const store = await refreshUsersFromStore();
   const ip = getClientIp(req.headers);
 
   if (action === "create-coupon") {
     const code = sanitizePlainText(String(body?.code || ""), 24).toUpperCase();
-    const discountPct = Math.min(90, Math.max(5, Number(body?.discountPct || 15)));
+    const rawPct = Number(body?.discountPct ?? 15);
+    const rawMax = Number(body?.maxDiscountInr ?? 5000);
+    const rawLimit = Number(body?.usageLimit ?? 200);
+    if (!Number.isFinite(rawPct) || !Number.isFinite(rawMax) || !Number.isFinite(rawLimit)) {
+      return NextResponse.json({ error: "Invalid numeric coupon fields" }, { status: 400 });
+    }
+    const discountPct = Math.min(90, Math.max(5, Math.round(rawPct)));
     if (!code) return NextResponse.json({ error: "Coupon code required" }, { status: 400 });
 
     const coupon = {
       id: `coupon-${crypto.randomUUID()}`,
       code,
       discountPct,
-      maxDiscountInr: Number(body?.maxDiscountInr || 5000),
-      usageLimit: Number(body?.usageLimit || 200),
+      maxDiscountInr: Math.max(0, Math.round(rawMax)),
+      usageLimit: Math.max(1, Math.round(rawLimit)),
       usedCount: 0,
       active: true,
     };
@@ -293,8 +302,20 @@ export async function POST(req: Request) {
     if (body?.subtitle) course.subtitle = sanitizePlainText(String(body.subtitle), 200);
     if (body?.batchName) course.batchName = sanitizePlainText(String(body.batchName), 60);
     if (body?.scheduleText) course.scheduleText = sanitizePlainText(String(body.scheduleText), 100);
-    if (body?.priceInr !== undefined) course.priceInr = Math.max(10, Number(body.priceInr));
-    if (body?.seatsLeft !== undefined) course.seatsLeft = Math.max(0, Number(body.seatsLeft));
+    if (body?.priceInr !== undefined) {
+      const p = Number(body.priceInr);
+      if (!Number.isFinite(p) || p < 10) {
+        return NextResponse.json({ error: "Invalid priceInr" }, { status: 400 });
+      }
+      course.priceInr = Math.round(p);
+    }
+    if (body?.seatsLeft !== undefined) {
+      const s = Number(body.seatsLeft);
+      if (!Number.isFinite(s) || s < 0) {
+        return NextResponse.json({ error: "Invalid seatsLeft" }, { status: 400 });
+      }
+      course.seatsLeft = Math.round(s);
+    }
     if (body?.published !== undefined) course.published = Boolean(body.published);
 
     await flushStoreToSupabase(store);
@@ -315,6 +336,9 @@ export async function POST(req: Request) {
     const newRole = String(body?.role || "STUDENT") as Role;
     if (!target || !["STUDENT", "INSTRUCTOR", "ADMIN"].includes(newRole)) {
       return NextResponse.json({ error: "Invalid user or role" }, { status: 400 });
+    }
+    if (target.id === user.id && newRole !== "ADMIN") {
+      return NextResponse.json({ error: "Cannot demote your own active admin account" }, { status: 400 });
     }
     target.role = newRole;
     await flushStoreToSupabase(store);

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 import {
   ensureStoreReady,
+  flushStoreToSupabase,
   hasVerifiedActiveEnrollment,
-  persistLocalStore,
 } from "@/lib/db";
 import { createSignedMediaUrl } from "@/lib/media-live";
 import { verifyCsrfOrigin } from "@/lib/security";
@@ -12,6 +13,12 @@ import {
   createSupabaseStorageSignedUrl,
   SUPABASE_BUCKETS,
 } from "@/lib/supabase";
+
+const ProgressSchema = z.object({
+  videoId: z.string().trim().min(1).max(120),
+  positionSec: z.number().finite().min(0).max(86400).default(0),
+  completed: z.boolean().default(false),
+});
 
 export async function GET(
   req: Request,
@@ -67,12 +74,24 @@ export async function GET(
           : null;
 
       return {
-        ...v,
+        id: v.id,
+        courseSlug: v.courseSlug,
+        moduleIndex: v.moduleIndex,
+        lessonIndex: v.lessonIndex,
+        title: v.title,
+        description: v.description,
+        durationSec: v.durationSec,
+        chapters: v.chapters,
+        isFreePreview: v.isFreePreview,
+        createdAt: v.createdAt,
         locked: !canWatch,
         hasPlayableVideo: Boolean(v.uploadedFileName || v.externalUrl || supaSignedUrl),
         playableUrl: canWatch ? v.externalUrl || supaSignedUrl || signed?.url || null : null,
-        signedUrl: supaSignedUrl || signed?.url || null,
-        expiresAt: signed?.expiresAt ?? (supaSignedUrl ? Math.floor(Date.now() / 1000) + 300 : null),
+        signedUrl: canWatch ? supaSignedUrl || signed?.url || null : null,
+        expiresAt:
+          canWatch
+            ? signed?.expiresAt ?? (supaSignedUrl ? Math.floor(Date.now() / 1000) + 300 : null)
+            : null,
         positionSec: prog?.positionSec ?? 0,
         completed: prog?.completed ?? false,
       };
@@ -92,7 +111,11 @@ export async function GET(
           })
         : null;
     return {
-      ...m,
+      id: m.id,
+      courseSlug: m.courseSlug,
+      title: m.title,
+      kind: m.kind,
+      fileSizeKb: m.fileSizeKb,
       locked: !unlocked,
       signedUrl: unlocked ? m.externalUrl || signed?.url || null : null,
     };
@@ -148,8 +171,9 @@ export async function POST(
 
   const { slug } = await context.params;
   const store = await ensureStoreReady();
+  const isUnifiedMaterial = slug === "live-class" || slug === "material";
   const course = store.courses.find((c) => c.slug === slug);
-  if (!course) {
+  if (!isUnifiedMaterial && !course) {
     return NextResponse.json({ error: "Course not found" }, { status: 404 });
   }
 
@@ -158,10 +182,20 @@ export async function POST(
     return NextResponse.json({ error: "Enrollment required" }, { status: 403 });
   }
 
-  const body = await req.json();
-  const videoId = String(body?.videoId || "");
-  const positionSec = Math.max(0, Math.floor(Number(body?.positionSec || 0)));
-  const completed = Boolean(body?.completed);
+  const rawBody = await req.json().catch(() => null);
+  const parsed = ProgressSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid progress payload" }, { status: 400 });
+  }
+  const { videoId, completed } = parsed.data;
+  const positionSec = Math.floor(parsed.data.positionSec);
+
+  const videoExists = store.videos.some(
+    (v) => v.id === videoId && (isUnifiedMaterial || v.courseSlug === slug)
+  );
+  if (!videoExists) {
+    return NextResponse.json({ error: "Video lecture not found" }, { status: 404 });
+  }
 
   let prog = store.videoProgress.find(
     (p) => p.userId === user.id && p.videoId === videoId
@@ -196,6 +230,6 @@ export async function POST(
     enr.progressPct = Math.min(100, Math.round((completedVids / totalVids) * 100));
   }
 
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
   return NextResponse.json({ progress: prog, progressPct: enr?.progressPct ?? 0 });
 }

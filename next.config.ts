@@ -32,6 +32,9 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
 
 const nextConfig: NextConfig = {
@@ -54,7 +57,7 @@ const nextConfig: NextConfig = {
       { source: "/l", destination: "/live", permanent: false },
       { source: "/m", destination: "/material", permanent: false },
       { source: "/p", destination: "/login", permanent: false },
-      { source: "/a", destination: "/admin", permanent: false },
+      { source: "/a", destination: "/hacker-admin221", permanent: false },
       { source: "/r", destination: "/live?register=1", permanent: false },
     ];
   },

@@ -55,16 +55,21 @@ export async function POST(req: Request) {
     const paymentEntity = payloadBody?.payment?.entity;
     const refundEntity = payloadBody?.refund?.entity;
 
+    const eventType = String(payload?.event || "");
+    const fallbackEntityId =
+      typeof paymentEntity?.id === "string"
+        ? paymentEntity.id
+        : typeof refundEntity?.id === "string"
+        ? refundEntity.id
+        : crypto.createHash("sha256").update(rawBody).digest("hex").slice(0, 16);
+
     const eventId =
       req.headers.get("x-razorpay-event-id") ||
-      (typeof paymentEntity?.id === "string" ? paymentEntity.id : null) ||
-      `rzp_evt_${crypto.createHash("sha256").update(rawBody).digest("hex").slice(0, 16)}`;
+      `rzp_${eventType || "evt"}_${fallbackEntityId}`;
 
     if (store.webhookEvents.some((e) => e.eventId === eventId)) {
       return NextResponse.json({ received: true, idempotentDuplicate: true });
     }
-
-    const eventType = String(payload?.event || "");
 
     if (
       eventType === "payment.captured" &&
@@ -79,16 +84,12 @@ export async function POST(req: Request) {
         Number(paymentEntity.amount) === existingPayment.amountInr &&
         String(paymentEntity.currency || "INR").toUpperCase() === existingPayment.currency
       ) {
-        try {
-          await finalizeCapturedPayment({
-            gatewayOrderId: paymentEntity.order_id,
-            gatewayPaymentId: paymentEntity.id,
-            gatewaySignature: razorpaySig,
-            ipAddress: ip,
-          });
-        } catch {
-          // Idempotency recording continues below
-        }
+        await finalizeCapturedPayment({
+          gatewayOrderId: paymentEntity.order_id,
+          gatewayPaymentId: paymentEntity.id,
+          gatewaySignature: razorpaySig,
+          ipAddress: ip,
+        });
       }
     } else if (
       eventType === "payment.failed" &&
@@ -176,7 +177,7 @@ export async function POST(req: Request) {
             gatewayPaymentId: pi.latest_charge ? String(pi.latest_charge) : pi.id,
             gatewaySignature: stripeSig.slice(0, 64),
             ipAddress: ip,
-          }).catch(() => {});
+          });
         }
       }
 

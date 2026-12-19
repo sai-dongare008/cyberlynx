@@ -32,7 +32,8 @@ app.use(
 app.use(
   cors({
     origin: [
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+      ...(process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : []),
+      ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
       "https://cyberlynx.com",
       "https://www.cyberlynx.com",
     ],
@@ -208,7 +209,13 @@ app.post("/api/v1/auth/register", authLimiter, async (req, res) => {
   if (!name || !email || !password || String(password).length < 8) {
     return res.status(400).json({ error: "Valid name, email, and 8+ char password required" });
   }
-  const passwordHash = await hash(String(password));
+  const passwordHash = await hash(String(password), {
+    algorithm: 2,
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+    outputLen: 32,
+  });
   const created = await prisma.user.create({
     data: {
       name: String(name).trim(),
@@ -230,7 +237,12 @@ app.post("/api/v1/live/zoom-signature", requireAuth, async (req: AuthedRequest, 
 
   if (req.user.role !== "ADMIN" && req.user.role !== "INSTRUCTOR") {
     const enr = await prisma.enrollment.findFirst({
-      where: { userId: req.user.id, courseId: String(courseId), status: "ACTIVE" },
+      where: {
+        userId: req.user.id,
+        courseId: String(courseId),
+        status: "ACTIVE",
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
     });
     if (!enr) {
       return res.status(403).json({ error: "Active paid enrollment required" });

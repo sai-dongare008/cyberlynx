@@ -2,16 +2,16 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
   ensureStoreReady,
+  flushStoreToSupabase,
   getActiveLivePassExpiry,
   hasVerifiedActiveEnrollment,
-  persistLocalStore,
   recordAuditLog,
 } from "@/lib/db";
 import {
   generateZoomMeetingSignature,
   getGoogleMeetSessionLink,
 } from "@/lib/media-live";
-import { getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
@@ -56,8 +56,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Sign in required to join live classes" }, { status: 401 });
   }
 
-  const body = await req.json();
-  const sessionId = String(body?.sessionId || "");
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`live-join:${user.id}:${ip}`, 30, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many live join requests" }, { status: 429 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
   const store = await ensureStoreReady();
   const session = store.liveSessions.find((s) => s.id === sessionId);
 
@@ -95,7 +101,7 @@ export async function POST(req: Request) {
       joinedAt: new Date().toISOString(),
       provider: session.platform,
     });
-    persistLocalStore(store);
+    await flushStoreToSupabase(store);
   }
 
   await recordAuditLog({

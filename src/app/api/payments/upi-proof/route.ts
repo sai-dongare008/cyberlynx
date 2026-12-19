@@ -400,7 +400,11 @@ export async function GET(req: Request) {
   }
 
   const safeName = path.basename(proof.storedFileName);
-  const fullPath = path.join(UPLOAD_DIR, safeName);
+  const resolvedBase = path.resolve(UPLOAD_DIR);
+  const fullPath = path.resolve(resolvedBase, safeName);
+  if (!fullPath.startsWith(resolvedBase + path.sep)) {
+    return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
+  }
   if (!fs.existsSync(fullPath)) {
     return NextResponse.json({ error: "File missing on disk" }, { status: 404 });
   }

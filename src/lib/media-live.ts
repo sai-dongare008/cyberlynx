@@ -72,6 +72,15 @@ export function getGoogleMeetSessionLink(params: {
  * Generates a short-lived HMAC-signed expiring URL for recorded lectures & study PDFs.
  * Mirrors CloudFront / S3 Presigned URL semantics with a strict TTL.
  */
+function getSignedMediaSecret(): string {
+  const secret = process.env.SIGNED_URL_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) {
+    throw new Error("SIGNED_URL_SECRET must be configured in production");
+  }
+  return "cyberlynx-dev-signed-media-secret";
+}
+
 export function createSignedMediaUrl(params: {
   resourcePath: string;
   userId: string;
@@ -79,8 +88,7 @@ export function createSignedMediaUrl(params: {
 }): { url: string; expiresAt: number } {
   const ttl = params.ttlSeconds ?? 300; // 5 minutes default
   const expiresAt = Math.floor(Date.now() / 1000) + ttl;
-  const secret =
-    process.env.SIGNED_URL_SECRET || "cyberlynx-dev-signed-media-secret";
+  const secret = getSignedMediaSecret();
 
   const payload = `${params.resourcePath}|${params.userId}|${expiresAt}`;
   const sig = hmacSha256Hex(secret, payload);
@@ -114,8 +122,7 @@ export function verifySignedMediaToken(params: {
   if (!Number.isFinite(expiresAt) || expiresAt < Math.floor(Date.now() / 1000)) {
     return false;
   }
-  const secret =
-    process.env.SIGNED_URL_SECRET || "cyberlynx-dev-signed-media-secret";
+  const secret = getSignedMediaSecret();
   const expected = hmacSha256Hex(
     secret,
     `${params.resourcePath}|${params.userId}|${expiresAt}`

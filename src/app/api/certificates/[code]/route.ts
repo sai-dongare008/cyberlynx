@@ -1,18 +1,32 @@
 import { NextResponse } from "next/server";
 import { ensureStoreReady } from "@/lib/db";
 import { generateCertificatePdf } from "@/lib/media-live";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 export async function GET(
   req: Request,
   context: { params: Promise<{ code: string }> }
 ) {
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`cert:${ip}`, 30, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many verification requests" }, { status: 429 });
+  }
+
   const { code } = await context.params;
   const { searchParams } = new URL(req.url);
   const format = searchParams.get("format") || "json";
 
+  let decodedCode = code;
+  try {
+    decodedCode = decodeURIComponent(code);
+  } catch {
+    return NextResponse.json({ valid: false, error: "Invalid certificate code" }, { status: 400 });
+  }
+
   const store = await ensureStoreReady();
   const cert = store.certificates.find(
-    (c) => c.code.toUpperCase() === decodeURIComponent(code).toUpperCase()
+    (c) => c.code.toUpperCase() === decodedCode.toUpperCase()
   );
 
   if (!cert) {
@@ -35,5 +49,14 @@ export async function GET(
     });
   }
 
-  return NextResponse.json({ valid: true, certificate: cert });
+  return NextResponse.json({
+    valid: true,
+    certificate: {
+      code: cert.code,
+      userName: cert.userName,
+      courseSlug: cert.courseSlug,
+      courseTitle: cert.courseTitle,
+      issuedAt: cert.issuedAt,
+    },
+  });
 }

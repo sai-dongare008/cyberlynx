@@ -39,7 +39,10 @@ export default function LoginPage() {
     const nextParam = params.get("next");
     const modeParam = params.get("mode");
     const safeNext =
-      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      nextParam &&
+      nextParam.startsWith("/") &&
+      !nextParam.startsWith("//") &&
+      !nextParam.includes("\\")
         ? nextParam
         : "/live";
 

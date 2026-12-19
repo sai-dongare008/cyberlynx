@@ -7,7 +7,7 @@ import {
   setAuthCookies,
   verifyRefreshToken,
 } from "@/lib/auth";
-import { ensureStoreReady, persistLocalStore } from "@/lib/db";
+import { ensureStoreReady, flushStoreToSupabase } from "@/lib/db";
 import { getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
 
 export async function POST(req: Request) {
@@ -29,13 +29,25 @@ export async function POST(req: Request) {
 
   const store = await ensureStoreReady();
   const tokenHash = sha256Hex(rawToken);
-  const stored = store.refreshTokens.find(
-    (t) =>
-      t.id === decoded.jti &&
-      t.tokenHash === tokenHash &&
-      !t.revokedAt &&
-      new Date(t.expiresAt).getTime() > Date.now()
+  const existingRecord = store.refreshTokens.find(
+    (t) => t.id === decoded.jti && t.tokenHash === tokenHash
   );
+
+  // Detect reuse of a previously rotated/revoked refresh token and invalidate user session family
+  if (existingRecord?.revokedAt) {
+    const nowIso = new Date().toISOString();
+    for (const rt of store.refreshTokens) {
+      if (rt.userId === decoded.sub && !rt.revokedAt) rt.revokedAt = nowIso;
+    }
+    await flushStoreToSupabase(store);
+    await clearAuthCookies();
+    return NextResponse.json({ error: "Refresh token reuse detected" }, { status: 401 });
+  }
+
+  const stored =
+    existingRecord && new Date(existingRecord.expiresAt).getTime() > Date.now()
+      ? existingRecord
+      : null;
 
   if (!stored) {
     await clearAuthCookies();
@@ -43,14 +55,14 @@ export async function POST(req: Request) {
   }
 
   const user = store.users.find((u) => u.id === decoded.sub);
-  if (!user) {
+  if (!user || user.accountApproved === false) {
     await clearAuthCookies();
     return NextResponse.json({ error: "User not found" }, { status: 401 });
   }
 
   // Rotate refresh token
   stored.revokedAt = new Date().toISOString();
-  persistLocalStore(store);
+  await flushStoreToSupabase(store);
 
   const { accessToken, refreshToken } = await issueSessionTokens(user, {
     ipAddress: getClientIp(req.headers),

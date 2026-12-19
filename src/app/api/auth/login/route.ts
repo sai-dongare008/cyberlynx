@@ -23,6 +23,9 @@ const LoginSchema = z.object({
   password: z.string().min(1),
 });
 
+const DUMMY_ARGON2_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQxMjM0NTY3OA$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
 export async function POST(req: Request) {
   if (!verifyCsrfOrigin(req.headers)) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -57,10 +60,19 @@ export async function POST(req: Request) {
       );
     }
 
+    const acctRl = checkRateLimit(`login:acct:${rawId.toLowerCase()}`, 8, 15 * 60 * 1000);
+    if (!acctRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts for this account. Please wait before retrying." },
+        { status: 429, headers: { "Retry-After": String(acctRl.retryAfterSec) } }
+      );
+    }
+
     const store = await refreshUsersFromStore();
     const user = findUserByIdentifier(store.users, rawId);
 
     if (!user || !user.passwordHash || user.role === "ADMIN") {
+      await verifyPassword(DUMMY_ARGON2_HASH, parsed.data.password).catch(() => {});
       await recordAuditLog({
         actorEmail: rawId.toLowerCase(),
         action: "LOGIN_FAILED_UNKNOWN_USER",
