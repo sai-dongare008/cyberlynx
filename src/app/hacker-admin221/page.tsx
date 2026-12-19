@@ -22,6 +22,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
+import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
 
 type AdminTab = "overview" | "lectures" | "live" | "courses" | "users" | "payments";
 
@@ -308,9 +309,12 @@ export default function AdminPanelPage() {
       <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#05040A]/75">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-              Cyber<span className="text-[#6D4AFF]">Lynx</span>
-            </span>
+            <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
+              <CyberLynxLogoMark size={24} />
+              <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
+                Cyber<span className="text-[#6D4AFF]">Lynx</span>
+              </span>
+            </Link>
             <span className="rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#D97706] uppercase dark:bg-amber-500/10 dark:text-[#F2B84B]">
               Admin Panel
             </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Menu, X, ShieldCheck, LogOut, User } from "lucide-react";
@@ -12,9 +12,44 @@ interface NavUser {
   role: "STUDENT" | "INSTRUCTOR" | "ADMIN";
 }
 
+export function CyberLynxLogoMark({ size = 26 }: { size?: number }) {
+  const gradId = useId();
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 transition-transform duration-300 group-hover:scale-105"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#D97706" />
+          <stop offset="50%" stopColor="#6D4AFF" />
+          <stop offset="100%" stopColor="#0D9488" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M14 2.5L24.5 6.8V13.8C24.5 19.6 20 24.4 14 26C8 24.4 3.5 19.6 3.5 13.8V6.8L14 2.5Z"
+        stroke={`url(#${gradId})`}
+        strokeWidth="1.9"
+        fill="rgba(109, 74, 255, 0.14)"
+      />
+      <path
+        d="M14 7.5L19.5 17.5H8.5L14 7.5Z"
+        className="stroke-slate-900 dark:stroke-white"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function CyberLynxLogo() {
   return (
-    <Link href="/" className="group flex items-center focus:outline-none">
+    <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
+      <CyberLynxLogoMark size={26} />
       <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
         Cyber<span className="text-[#6D4AFF]">Lynx</span>
       </span>

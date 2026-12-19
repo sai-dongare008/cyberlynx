@@ -15,7 +15,7 @@ import {
   CyberLynxCanvas,
   MorphSceneState,
 } from "@/components/three/CyberLynxCanvas";
-import { CyberLynxNav } from "@/components/CyberLynxNav";
+import { CyberLynxNav, CyberLynxLogoMark } from "@/components/CyberLynxNav";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -297,7 +297,10 @@ export default function CyberLynxLanding() {
       {/* Clean White Footer */}
       <footer className="relative z-10 border-t border-slate-200 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-6 py-6 text-[11px] text-slate-500 sm:flex-row sm:px-10">
-          <p>© {new Date().getFullYear()} CyberLynx Security Labs Pvt. Ltd.</p>
+          <div className="flex items-center gap-2.5">
+            <CyberLynxLogoMark size={20} />
+            <p>© {new Date().getFullYear()} CyberLynx Security Labs Pvt. Ltd.</p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-6 tracking-[0.16em] uppercase">
             {signedInUser && (
               <>
