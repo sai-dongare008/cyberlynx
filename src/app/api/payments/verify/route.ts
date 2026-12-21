@@ -19,6 +19,7 @@ import {
 import {
   checkRateLimit,
   CSRF_NONCE_COOKIE,
+  escapeHtml,
   getClientIp,
   hmacSha256Hex,
   verifyPaymentCsrf,
@@ -155,18 +156,21 @@ export async function POST(req: Request) {
     });
 
     if (!result.alreadyProcessed) {
-      const course = COURSES_CATALOG.find((c) => c.slug === order.courseSlug);
+      const course =
+        store.courses.find((c) => c.slug === order.courseSlug) ??
+        COURSES_CATALOG.find((c) => c.slug === order.courseSlug);
+      const courseTitle = course?.title || order.courseSlug;
       const pdfBytes = await generateGstInvoicePdf({
         payment: result.payment,
         studentName: user.name,
         studentEmail: user.email,
-        courseTitle: course?.title || order.courseSlug,
+        courseTitle,
       });
 
       await sendCyberLynxEmail({
         to: user.email,
-        subject: `CyberLynx Tax Invoice ${result.payment.invoiceNumber} — ${course?.title || order.courseSlug}`,
-        html: `<p>Hi ${user.name},</p><p>Your enrollment in <strong>${course?.title || order.courseSlug}</strong> is active! Your GST Invoice (${result.payment.invoiceNumber}) is attached.</p>`,
+        subject: `Learnkot Tax Invoice ${result.payment.invoiceNumber} — ${courseTitle}`,
+        html: `<p>Hi ${escapeHtml(user.name)},</p><p>Your enrollment in <strong>${escapeHtml(courseTitle)}</strong> is active! Your GST Invoice (${escapeHtml(result.payment.invoiceNumber || "")}) is attached.</p>`,
         attachment: {
           filename: `${result.payment.invoiceNumber}.pdf`,
           content: pdfBytes,
@@ -176,6 +180,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       verified: true,
+      paymentId: result.payment.id,
       invoiceNumber: result.payment.invoiceNumber,
       enrollmentId: result.enrollment?.id,
       courseSlug: result.payment.courseSlug,

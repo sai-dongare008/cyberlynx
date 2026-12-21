@@ -28,7 +28,9 @@ export async function GET(
   }
 
   const owner = store.users.find((u) => u.id === payment.userId) ?? user;
-  const course = COURSES_CATALOG.find((c) => c.slug === payment.courseSlug);
+  const course =
+    store.courses.find((c) => c.slug === payment.courseSlug) ??
+    COURSES_CATALOG.find((c) => c.slug === payment.courseSlug);
 
   const pdfBytes = await generateGstInvoicePdf({
     payment,

@@ -106,8 +106,8 @@ export async function computeOrderPricing(params: {
     appliedCoupon = coupon.code;
   }
 
-  const minInr = params.planType === "LIVE_24H" ? 29 : 100;
-  const minUsd = params.planType === "LIVE_24H" ? 1 : 5;
+  const minInr = params.planType === "LIVE_24H" ? 29 : Math.min(100, baseInr);
+  const minUsd = params.planType === "LIVE_24H" ? 1 : Math.min(5, baseUsd);
   const finalInrMajor = Math.max(minInr, baseInr - discountInr);
   const finalUsdMajor = Math.max(minUsd, baseUsd - discountUsd);
 
