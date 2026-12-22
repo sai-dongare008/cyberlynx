@@ -71,14 +71,14 @@ export async function POST(req: Request) {
     const store = await refreshUsersFromStore();
     const user = findUserByIdentifier(store.users, rawId);
 
-    if (!user || !user.passwordHash || user.role === "ADMIN") {
+    if (!user || !user.passwordHash || user.role !== "STUDENT") {
       await verifyPassword(DUMMY_ARGON2_HASH, parsed.data.password).catch(() => {});
       await recordAuditLog({
         actorEmail: rawId.toLowerCase(),
         action: "LOGIN_FAILED_UNKNOWN_USER",
         resource: "Auth",
         ipAddress: ip,
-        details: "Login denied on portal endpoint",
+        details: "Login denied on student portal endpoint",
       });
       return NextResponse.json(
         { error: "Invalid mobile number / email or password" },

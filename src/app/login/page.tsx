@@ -28,7 +28,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
-  const [nextUrl, setNextUrl] = useState("/live");
+  const [nextUrl, setNextUrl] = useState("/student");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,7 @@ export default function LoginPage() {
       !nextParam.startsWith("//") &&
       !nextParam.includes("\\")
         ? nextParam
-        : "/live";
+        : "/student";
 
     let active = true;
     Promise.resolve().then(() => {

@@ -172,6 +172,12 @@ export default function AdminPanelPage() {
     "LIVE_24H"
   );
 
+  // Create staff form
+  const [staffName, setStaffName] = useState("");
+  const [staffEmail, setStaffEmail] = useState("");
+  const [staffUsername, setStaffUsername] = useState("");
+  const [staffPassword, setStaffPassword] = useState("");
+
   // Coupon & 2FA state
   const [couponCode, setCouponCode] = useState("");
   const [couponPct, setCouponPct] = useState(20);
@@ -1146,6 +1152,64 @@ export default function AdminPanelPage() {
                       className="clx-pill-btn py-2"
                     >
                       Grant Access
+                    </button>
+                  </div>
+                </div>
+
+                <div className="clx-glass space-y-4 rounded-2xl p-6">
+                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#6D4AFF] uppercase">
+                    Add Staff Member (/stapmember)
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <input
+                      type="text"
+                      value={staffName}
+                      onChange={(e) => setStaffName(e.target.value)}
+                      placeholder="Full Name"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="email"
+                      value={staffEmail}
+                      onChange={(e) => setStaffEmail(e.target.value)}
+                      placeholder="staff@learnkot.com"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="text"
+                      value={staffUsername}
+                      onChange={(e) => setStaffUsername(e.target.value)}
+                      placeholder="Username (optional)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="password"
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      placeholder="Password (8+ chars)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        runAction(
+                          {
+                            action: "create-staff",
+                            name: staffName,
+                            email: staffEmail,
+                            username: staffUsername,
+                            password: staffPassword,
+                          },
+                          `Created staff member ${staffEmail}`
+                        );
+                        setStaffName("");
+                        setStaffEmail("");
+                        setStaffUsername("");
+                        setStaffPassword("");
+                      }}
+                      className="clx-pill-btn py-2"
+                    >
+                      Create Staff
                     </button>
                   </div>
                 </div>

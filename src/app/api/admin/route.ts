@@ -8,7 +8,13 @@ import {
   refreshUsersFromStore,
   Role,
 } from "@/lib/db";
-import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  getClientIp,
+  hashPassword,
+  sanitizePlainText,
+  verifyCsrfOrigin,
+} from "@/lib/security";
 import { isSupabaseAdminConfigured } from "@/lib/supabase";
 
 export async function GET(req: Request) {
@@ -72,6 +78,10 @@ export async function POST(req: Request) {
   const action = String(body?.action || "");
   const store = await refreshUsersFromStore();
   const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`admin-action:${user.id}:${ip}`, 60, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many admin actions. Please slow down." }, { status: 429 });
+  }
 
   if (action === "create-coupon") {
     const code = sanitizePlainText(String(body?.code || ""), 24).toUpperCase();
@@ -411,6 +421,53 @@ export async function POST(req: Request) {
       details: `Updated ${course.slug} (₹${course.priceInr}, batch ${course.batchName})`,
     });
     return NextResponse.json({ course });
+  }
+
+  if (action === "create-staff") {
+    const name = sanitizePlainText(String(body?.name || ""), 80);
+    const email = String(body?.email || "").trim().toLowerCase();
+    const username = sanitizePlainText(String(body?.username || ""), 40) || null;
+    const password = String(body?.password || "");
+    if (!name || !email || password.length < 8) {
+      return NextResponse.json(
+        { error: "Name, valid email, and 8+ char password are required" },
+        { status: 400 }
+      );
+    }
+    if (store.users.some((u) => u.email.toLowerCase() === email)) {
+      return NextResponse.json({ error: "Account with this email already exists" }, { status: 409 });
+    }
+    if (username && store.users.some((u) => u.username?.toLowerCase() === username.toLowerCase())) {
+      return NextResponse.json({ error: "Username is already taken" }, { status: 409 });
+    }
+    const staffUser = {
+      id: `usr-${crypto.randomUUID()}`,
+      email,
+      username,
+      mobileNumber: null,
+      name,
+      passwordHash: await hashPassword(password),
+      role: "INSTRUCTOR" as const,
+      emailVerified: true,
+      accountApproved: true,
+      googleId: null,
+      totpSecret: null,
+      totpEnabled: false,
+      certifications: ["OSCP"],
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(staffUser);
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_STAFF_CREATED",
+      resource: "User",
+      resourceId: staffUser.id,
+      ipAddress: ip,
+      details: `Created staff member ${staffUser.email}`,
+    });
+    return NextResponse.json({ staffUser: { id: staffUser.id, email: staffUser.email, name: staffUser.name, role: staffUser.role } }, { status: 201 });
   }
 
   if (action === "update-user-role") {

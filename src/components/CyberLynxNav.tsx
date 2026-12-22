@@ -125,11 +125,11 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
           {user ? (
             <div className="flex items-center gap-2.5">
               <Link
-                href="/live"
+                href="/student"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#6D4AFF]/25 bg-[#6D4AFF]/10 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#6D4AFF] uppercase transition hover:bg-[#6D4AFF]/15"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                LIVE
+                PORTAL
               </Link>
               <button
                 type="button"
@@ -197,11 +197,11 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             {user ? (
               <>
                 <Link
-                  href="/live"
+                  href="/student"
                   onClick={() => setMobileOpen(false)}
                   className="clx-pill-btn py-2.5 text-center"
                 >
-                  Open Live Class
+                  Student Portal
                 </Link>
                 <button
                   type="button"
