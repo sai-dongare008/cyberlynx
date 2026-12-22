@@ -259,7 +259,7 @@ export async function createServerPaymentOrder(params: {
     mode = "live";
   } else if (isProductionEnv()) {
     throw new Error(
-      `${params.gateway} live gateway keys are not configured on this deployment. Please pay via the verified QR & Screenshot upload tab.`
+      `${params.gateway} live gateway keys are not configured on this deployment. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Vercel Environment Variables.`
     );
   } else {
     gatewayOrderId =
@@ -310,7 +310,9 @@ export async function createServerPaymentOrder(params: {
     mode,
     publicKey:
       params.gateway === "RAZORPAY"
-        ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_cyberlynx_sandbox"
+        ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+          process.env.RAZORPAY_KEY_ID ||
+          "rzp_test_cyberlynx_sandbox"
         : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "pk_test_cyberlynx_sandbox",
   };
 }

@@ -302,7 +302,7 @@ export const PRICING_TIERS: PricingTier[] = [
       "Unlimited access to all live batches all year",
       "Full study material, slides & cheat sheets",
       "Private war rooms & QR-verified certificates",
-      "QR Payment / Cards / UPI + Global Checkout",
+      "Razorpay UPI, Cards & NetBanking",
     ],
   },
 ];

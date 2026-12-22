@@ -33,7 +33,6 @@ interface AdminPayload {
     activeEnrollments: number;
     totalRevenueInr: number;
     pendingRefunds: number;
-    pendingUpiProofs: number;
     totalAttendance: number;
     totalVideos: number;
     totalLiveSessions: number;
@@ -113,20 +112,6 @@ interface AdminPayload {
     reason: string;
     status: string;
     requestedBy: string;
-  }>;
-  upiProofs: Array<{
-    id: string;
-    studentName: string;
-    studentEmail: string;
-    courseSlug: string;
-    amountInr: number;
-    utrNumber: string;
-    qrReference?: string | null;
-    imageSha256?: string | null;
-    screenshotLink: string | null;
-    storedFileName: string | null;
-    status: string;
-    createdAt: string;
   }>;
   auditLogs: Array<{
     id: string;
@@ -398,7 +383,7 @@ export default function AdminPanelPage() {
                   ["live", "Zoom & Google Meet Links"],
                   ["materials", "Study Material"],
                   ["users", "Users & Access"],
-                  ["payments", "Payments, Proofs & Audit"],
+                  ["payments", "Payments, Coupons & Audit"],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -467,10 +452,10 @@ export default function AdminPanelPage() {
                   <div className="clx-glass rounded-2xl p-5">
                     <RefreshCcw className="h-5 w-5 text-red-500 dark:text-red-400" />
                     <p className="mt-3 text-3xl font-light text-slate-900 dark:text-white">
-                      {data.metrics.pendingUpiProofs} / {data.metrics.pendingRefunds}
+                      {data.metrics.pendingRefunds}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-white/55">
-                      Pending QR Proofs / Refunds
+                      Pending Refunds
                     </p>
                   </div>
                 </div>
@@ -522,10 +507,10 @@ export default function AdminPanelPage() {
                   >
                     <Activity className="h-5 w-5 text-[#6D4AFF] dark:text-[#7B5CFA]" />
                     <p className="mt-2 text-base font-medium text-slate-900 dark:text-white">
-                      Verify QR Screenshots
+                      Payments &amp; Refunds
                     </p>
                     <p className="mt-1 text-xs text-slate-600 dark:text-white/60">
-                      Approve uploaded payment proofs and inspect security logs.
+                      Manage promo coupons, refunds, and inspect security logs.
                     </p>
                   </button>
                 </div>
@@ -1238,91 +1223,9 @@ export default function AdminPanelPage() {
               </div>
             )}
 
-            {/* TAB 6: PAYMENTS, QR PROOFS, COUPONS, REFUNDS & AUDIT */}
+            {/* TAB 6: PAYMENTS, COUPONS, REFUNDS & AUDIT */}
             {tab === "payments" && (
               <div className="space-y-6">
-                <div className="clx-glass rounded-2xl p-6">
-                  <h2 className="mb-4 text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
-                    QR Payment Screenshot Queue
-                  </h2>
-                  {data.upiProofs.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-white/55">
-                      No QR payment screenshots uploaded yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {data.upiProofs.map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/10 dark:bg-black/40"
-                        >
-                          <div>
-                            <p className="font-mono font-medium text-slate-900 dark:text-white">
-                              {p.studentName} ({p.studentEmail}) · {p.courseSlug} · ₹{p.amountInr} ·{" "}
-                              {p.status}
-                            </p>
-                            <p className="text-slate-600 dark:text-white/60">
-                              UTR: {p.utrNumber}
-                              {p.qrReference ? ` · Ref: ${p.qrReference}` : ""}
-                              {p.imageSha256 ? ` · SHA-256: ${p.imageSha256.slice(0, 12)}…` : ""}
-                            </p>
-                            <div className="mt-1 flex gap-3">
-                              {p.storedFileName && (
-                                <a
-                                  href={`/api/payments/upi-proof?id=${p.id}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="font-medium text-[#0D9488] underline dark:text-[#2EE6C5]"
-                                >
-                                  View Screenshot
-                                </a>
-                              )}
-                              {p.screenshotLink && (
-                                <a
-                                  href={p.screenshotLink}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="font-medium text-[#D97706] underline dark:text-[#F2B84B]"
-                                >
-                                  Open Link
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                          {p.status === "PENDING" && (
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  runAction(
-                                    { action: "review-upi-proof", proofId: p.id, decision: "APPROVE" },
-                                    "Payment verified & access activated."
-                                  )
-                                }
-                                className="rounded-full bg-[#0D9488] px-3.5 py-1.5 font-semibold text-white dark:bg-[#2EE6C5] dark:text-[#05040A]"
-                              >
-                                Verify &amp; Activate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  runAction(
-                                    { action: "review-upi-proof", proofId: p.id, decision: "REJECT" },
-                                    "Payment proof rejected."
-                                  )
-                                }
-                                className="rounded-full border border-red-300 px-3.5 py-1.5 text-red-600 dark:border-red-400/40 dark:text-red-300"
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="clx-glass space-y-4 rounded-2xl p-6">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] uppercase dark:text-[#F2B84B]">
