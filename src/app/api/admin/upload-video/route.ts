@@ -15,7 +15,8 @@ import {
 } from "@/lib/firebase-server";
 import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
-const VIDEO_UPLOAD_DIR = process.env.VERCEL
+const isServerlessRuntime = Boolean(process.env.VERCEL || process.env.K_SERVICE);
+const VIDEO_UPLOAD_DIR = isServerlessRuntime
   ? "/tmp/.cyberlynx-uploads/videos"
   : path.join(process.cwd(), ".cyberlynx-uploads", "videos");
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB

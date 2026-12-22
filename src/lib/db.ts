@@ -329,7 +329,8 @@ export interface LocalStoreData {
   attendance: Array<{ sessionId: string; userId: string; joinedAt: string; provider: string }>;
 }
 
-const LOCAL_DB_PATH = process.env.VERCEL
+const isServerlessRuntime = Boolean(process.env.VERCEL || process.env.K_SERVICE);
+const LOCAL_DB_PATH = isServerlessRuntime
   ? "/tmp/.cyberlynx-local-db.json"
   : path.join(process.cwd(), ".cyberlynx-local-db.json");
 

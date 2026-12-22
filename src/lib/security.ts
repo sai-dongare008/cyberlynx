@@ -209,10 +209,20 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
     "127.0.0.1:3000",
     "learnkot.com",
     "www.learnkot.com",
+    "learnkot.web.app",
+    "learnkot.firebaseapp.com",
     "cyberlynx.com",
     "www.cyberlynx.com",
   ]);
-  if ((process.env.VERCEL || process.env.NODE_ENV !== "production") && host) {
+  if (
+    host &&
+    (process.env.VERCEL ||
+      process.env.K_SERVICE ||
+      process.env.NODE_ENV !== "production" ||
+      host.endsWith(".hosted.app") ||
+      host.endsWith(".web.app") ||
+      host.endsWith(".firebaseapp.com"))
+  ) {
     allowedHosts.add(host);
   }
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
