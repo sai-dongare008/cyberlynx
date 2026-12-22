@@ -1,43 +1,71 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ShieldCheck,
-  Mail,
-  Lock,
-  KeyRound,
-  Loader2,
-  CheckCircle2,
-  Phone,
-  User,
-} from "lucide-react";
+  getRedirectResult,
+  signInWithPopup,
+  signInWithRedirect,
+} from "firebase/auth";
+import { ShieldCheck, Loader2, CheckCircle2 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
+import { createGoogleAuthProvider, getFirebaseAuth } from "@/lib/firebase";
 
-type AuthMode = "login" | "register" | "otp" | "forgot";
+function GoogleGlyph() {
+  return (
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.44a5.51 5.51 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.57-5.15 3.57-8.87Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3.01c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1c.95-2.85 3.6-4.96 6.73-4.96Z"
+      />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>("login");
-  const [name, setName] = useState("");
-  const [mobileNumber, setMobileNumber] = useState("");
-  const [email, setEmail] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
   const [nextUrl, setNextUrl] = useState("/student");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const completeBackendSession = useCallback(
+    async (idToken: string, redirectTo: string) => {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.approved) {
+        setError(data.error || "Google sign-in denied");
+        return;
+      }
+      setMessage("Signed in with Google. Redirecting...");
+      window.dispatchEvent(new Event("clx-auth-changed"));
+      router.push(redirectTo);
+    },
+    [router]
+  );
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const errParam = params.get("error");
     const nextParam = params.get("next");
-    const modeParam = params.get("mode");
     const safeNext =
       nextParam &&
       nextParam.startsWith("/") &&
@@ -51,135 +79,65 @@ export default function LoginPage() {
       if (!active) return;
       if (errParam) setError(errParam);
       setNextUrl(safeNext);
-      if (modeParam === "register") setMode("register");
     });
+
+    const auth = getFirebaseAuth();
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (!active || !result) return;
+        setLoading(true);
+        try {
+          const idToken = await result.user.getIdToken();
+          await completeBackendSession(idToken, safeNext);
+        } finally {
+          if (active) setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        const code = typeof err?.code === "string" ? err.code : "";
+        if (code && code !== "auth/popup-closed-by-user") {
+          setError("Could not complete Google redirect sign-in.");
+        }
+      });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [completeBackendSession]);
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleGoogleSignIn() {
     setError(null);
     setMessage(null);
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          identifier: identifier.trim(),
-          password,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.approved) {
-        setError(data.error || "Sign in denied");
-        return;
-      }
-      setMessage("Signed in. Redirecting...");
-      window.dispatchEvent(new Event("clx-auth-changed"));
-      router.push(nextUrl);
-    } catch {
-      setError("Network error during login");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setMessage(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          mobileNumber,
-          email,
-          password,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Registration failed");
-        return;
-      }
-      if (data.requiresOtpVerification) {
-        setMessage("Enter the verification OTP sent to your email.");
-        setMode("otp");
-      } else {
-        setIdentifier(data.user?.mobileNumber || email);
-        setPassword("");
-        setMessage("Account created. Sign in below.");
-        setMode("login");
-      }
-    } catch {
-      setError("Network error during registration");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code: otpCode }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Invalid OTP code");
-        return;
-      }
-      window.dispatchEvent(new Event("clx-auth-changed"));
-      router.push(nextUrl);
-    } catch {
-      setError("OTP verification failed");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleForgot(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      if (resetStep === "request") {
-        const res = await fetch("/api/auth/forgot-password", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || "Reset failed");
+      const auth = getFirebaseAuth();
+      const provider = createGoogleAuthProvider();
+      const credential = await signInWithPopup(auth, provider);
+      const idToken = await credential.user.getIdToken();
+      await completeBackendSession(idToken, nextUrl);
+    } catch (err: unknown) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (code === "auth/popup-blocked") {
+        try {
+          const auth = getFirebaseAuth();
+          const provider = createGoogleAuthProvider();
+          await signInWithRedirect(auth, provider);
           return;
+        } catch {
+          setError("Popup was blocked. Please allow popups for this site and try again.");
         }
-        setMessage(data.message);
-        setResetStep("confirm");
+      } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        setError("Google sign-in window was closed before completing authentication.");
+      } else if (code === "auth/unauthorized-domain") {
+        setError(
+          "This domain is not authorized in Firebase Authentication settings. Add it in Firebase Console → Authentication → Settings → Authorized domains."
+        );
       } else {
-        const res = await fetch("/api/auth/forgot-password", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, code: otpCode, newPassword: password }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || "Could not update password");
-          return;
-        }
-        setMessage(data.message);
-        setMode("login");
-        setResetStep("request");
+        setError("Google sign-in failed. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -199,63 +157,15 @@ export default function LoginPage() {
                 LEARNKOT ACCESS PORTAL
               </p>
               <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900 dark:text-white">
-                {mode === "login"
-                  ? "Sign in"
-                  : mode === "register"
-                  ? "Create account"
-                  : mode === "otp"
-                  ? "Verify OTP"
-                  : "Reset password"}
+                Sign in
               </h1>
             </div>
             <ShieldCheck className="h-7 w-7 text-[#0D9488] dark:text-[#2EE6C5]" />
           </div>
 
-          {/* Mode tabs */}
-          <div className="mb-6 flex gap-2 rounded-full border border-slate-200 bg-slate-100 p-1 text-xs dark:border-white/10 dark:bg-black/40">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError(null);
-              }}
-              className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "login"
-                  ? "bg-[#6D4AFF] text-white shadow-sm"
-                  : "text-slate-600 dark:text-white/60"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError(null);
-              }}
-              className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "register"
-                  ? "bg-[#6D4AFF] text-white shadow-sm"
-                  : "text-slate-600 dark:text-white/60"
-              }`}
-            >
-              Sign Up
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("forgot");
-                setError(null);
-              }}
-              className={`flex-1 rounded-full py-1.5 font-medium transition ${
-                mode === "forgot"
-                  ? "bg-[#6D4AFF] text-white shadow-sm"
-                  : "text-slate-600 dark:text-white/60"
-              }`}
-            >
-              Forgot
-            </button>
-          </div>
+          <p className="mb-6 text-xs leading-relaxed text-slate-600 dark:text-white/70">
+            Continue with your Google account to access live sessions, study materials, and your student portal.
+          </p>
 
           {message && (
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800">
@@ -270,203 +180,15 @@ export default function LoginPage() {
             </div>
           )}
 
-          {mode === "login" && (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Mobile Number or Email
-                </label>
-                <div className="relative">
-                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="text"
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="9876543210 or you@domain.com"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
-              >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Sign In
-              </button>
-            </form>
-          )}
-
-          {mode === "register" && (
-            <form onSubmit={handleRegister} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Aria Sharma"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Mobile Number
-                </label>
-                <div className="relative">
-                  <Phone className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="tel"
-                    required
-                    minLength={10}
-                    maxLength={20}
-                    value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value)}
-                    placeholder="+91 9876543210"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@domain.com"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Password (min 8 chars)
-                </label>
-                <div className="relative">
-                  <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Strong passphrase"
-                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/30"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
-              >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {loading ? "Creating Account..." : "Create Account"}
-              </button>
-            </form>
-          )}
-
-          {mode === "otp" && (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-white/70">
-                Enter the 6-digit OTP sent to <span className="font-medium text-[#0D9488] dark:text-[#2EE6C5]">{email}</span>.
-              </p>
-              <div className="relative">
-                <KeyRound className="absolute top-2.5 left-3 h-4 w-4 text-slate-400 dark:text-white/40" />
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="123456"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-base tracking-[0.35em] text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
-                />
-              </div>
-              <button type="submit" disabled={loading} className="clx-pill-btn w-full py-3">
-                Verify Email &amp; Continue
-              </button>
-            </form>
-          )}
-
-          {mode === "forgot" && (
-            <form onSubmit={handleForgot} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                  Account Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
-                />
-              </div>
-              {resetStep === "confirm" && (
-                <>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                      6-Digit Reset OTP
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium tracking-wider text-slate-600 uppercase dark:text-white/60">
-                      New Password
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      minLength={8}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/15 dark:bg-black/50 dark:text-white"
-                    />
-                  </div>
-                </>
-              )}
-              <button type="submit" disabled={loading} className="clx-pill-btn w-full py-3">
-                {resetStep === "request" ? "Send Reset OTP" : "Update Password"}
-              </button>
-            </form>
-          )}
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-[#6D4AFF]/50 hover:bg-slate-50 disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          >
+            {loading ? <Loader2 className="h-5 w-5 animate-spin text-[#6D4AFF]" /> : <GoogleGlyph />}
+            {loading ? "Signing in with Google..." : "Continue with Google"}
+          </button>
 
           <p className="mt-6 text-center text-[11px] text-slate-500">
             <Link href="/" className="hover:text-slate-900">

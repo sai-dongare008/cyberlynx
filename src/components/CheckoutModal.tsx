@@ -362,13 +362,13 @@ function CheckoutModalInner({
             <div>
               <p className="text-sm font-semibold">Sign in required</p>
               <p className="mt-1 text-amber-900/80">
-                Please register or sign in to continue.
+                Please sign in with Google to continue.
               </p>
               <a
-                href="/login?next=/live&mode=register"
+                href="/login?next=/live"
                 className="mt-3 inline-block font-semibold text-[#0D9488] underline"
               >
-                Register / Sign In →
+                Sign in with Google →
               </a>
             </div>
           </div>

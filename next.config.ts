@@ -4,12 +4,12 @@ const isDev = process.env.NODE_ENV === "development";
 
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://apis.google.com https://checkout.razorpay.com https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.razorpay.com https://*.supabase.co",
+  "img-src 'self' data: blob: https://*.razorpay.com https://*.supabase.co https://lh3.googleusercontent.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com https://*.supabase.co wss://*.supabase.co${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://zoom.us https://meet.google.com",
+  `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://learnkot.firebaseapp.com https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com https://*.supabase.co wss://*.supabase.co${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://zoom.us https://meet.google.com",
   "media-src 'self' blob: https://*.supabase.co https:",
   "worker-src 'self' blob:",
   "object-src 'none'",
