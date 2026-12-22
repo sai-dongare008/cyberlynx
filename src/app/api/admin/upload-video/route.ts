@@ -13,6 +13,7 @@ import {
   isFirebaseDbConfigured,
   uploadBufferToFirebaseStorage,
 } from "@/lib/firebase-server";
+import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 const VIDEO_UPLOAD_DIR = process.env.VERCEL
   ? "/tmp/.cyberlynx-uploads/videos"
@@ -58,15 +59,11 @@ export async function POST(req: Request) {
 
     let externalUrl: string | null = null;
     if (externalUrlRaw) {
-      try {
-        const u = new URL(externalUrlRaw);
-        if (u.protocol !== "https:" && u.protocol !== "http:") {
-          return NextResponse.json({ error: "Video URL must be http or https" }, { status: 400 });
-        }
-        externalUrl = u.toString();
-      } catch {
-        return NextResponse.json({ error: "Invalid external video URL" }, { status: 400 });
+      const check = validatePublicHttpsUrl(externalUrlRaw);
+      if (!check.ok) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
       }
+      externalUrl = check.url;
     }
 
     let uploadedFileName: string | null = null;

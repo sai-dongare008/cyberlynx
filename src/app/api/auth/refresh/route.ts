@@ -8,11 +8,20 @@ import {
   verifyRefreshToken,
 } from "@/lib/auth";
 import { ensureStoreReady, flushStoreToSupabase } from "@/lib/db";
-import { getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
+import { checkRateLimit, getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
 
 export async function POST(req: Request) {
   if (!verifyCsrfOrigin(req.headers)) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`refresh:${ip}`, 30, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many session refresh requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
   }
 
   const cookieStore = await cookies();

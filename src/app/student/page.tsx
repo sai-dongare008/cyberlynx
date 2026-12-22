@@ -18,6 +18,7 @@ import {
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface StudentDashboardData {
   user: {
@@ -228,9 +229,9 @@ export default function StudentPortalPage() {
                     Authorized {joinInfo.platform} Classroom Ready
                   </div>
                   <a
-                    href={joinInfo.joinUrl}
+                    href={toSafeExternalUrl(joinInfo.joinUrl) ?? "#"}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="clx-pill-btn inline-flex items-center gap-1.5 px-5 py-2"
                   >
                     Launch Class <ExternalLink className="h-3.5 w-3.5" />

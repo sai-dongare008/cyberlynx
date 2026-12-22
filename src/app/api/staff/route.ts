@@ -7,6 +7,7 @@ import {
   refreshUsersFromStore,
 } from "@/lib/db";
 import { checkRateLimit, getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 function isStaffRole(role: string): boolean {
   return role === "INSTRUCTOR" || role === "ADMIN";
@@ -103,15 +104,13 @@ export async function POST(req: Request) {
       | "GOOGLE_MEET";
     const meetingLink = String(body.meetingLink || "").trim();
 
+    let safeMeetingLink: string | undefined;
     if (meetingLink) {
-      try {
-        const u = new URL(meetingLink);
-        if (u.protocol !== "https:" && u.protocol !== "http:") {
-          return NextResponse.json({ error: "Invalid meeting URL protocol" }, { status: 400 });
-        }
-      } catch {
-        return NextResponse.json({ error: "Enter a valid Zoom or Google Meet URL" }, { status: 400 });
+      const check = validatePublicHttpsUrl(meetingLink);
+      if (!check.ok) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
       }
+      safeMeetingLink = check.url;
     }
 
     const durationRaw = Number(body.durationMin ?? 90);
@@ -146,10 +145,10 @@ export async function POST(req: Request) {
         platform === "ZOOM" && body.zoomPasscode
           ? sanitizePlainText(String(body.zoomPasscode), 24)
           : undefined,
-      zoomJoinUrl: platform === "ZOOM" && meetingLink ? meetingLink : undefined,
+      zoomJoinUrl: platform === "ZOOM" ? safeMeetingLink : undefined,
       meetCode:
         platform === "GOOGLE_MEET" ? `clx-${crypto.randomBytes(3).toString("hex")}` : undefined,
-      meetUrl: platform === "GOOGLE_MEET" && meetingLink ? meetingLink : undefined,
+      meetUrl: platform === "GOOGLE_MEET" ? safeMeetingLink : undefined,
     };
 
     store.liveSessions.unshift(session);
@@ -216,15 +215,11 @@ export async function POST(req: Request) {
     const externalUrlRaw = String(body.externalUrl || "").trim();
     let externalUrl: string | null = null;
     if (externalUrlRaw) {
-      try {
-        const u = new URL(externalUrlRaw);
-        if (u.protocol !== "https:" && u.protocol !== "http:") {
-          return NextResponse.json({ error: "Material URL must be http or https" }, { status: 400 });
-        }
-        externalUrl = u.toString();
-      } catch {
-        return NextResponse.json({ error: "Invalid external material URL" }, { status: 400 });
+      const check = validatePublicHttpsUrl(externalUrlRaw);
+      if (!check.ok) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
       }
+      externalUrl = check.url;
     }
     if (!title) return NextResponse.json({ error: "Material title required" }, { status: 400 });
 

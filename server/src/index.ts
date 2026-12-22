@@ -13,30 +13,51 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import { PrismaClient } from "@prisma/client";
-import { hash, verify } from "@node-rs/argon2";
+import { verify } from "@node-rs/argon2";
 import { SignJWT, jwtVerify } from "jose";
 
 const prisma = new PrismaClient();
 const app = express();
 const PORT = Number(process.env.EXPRESS_API_PORT || 4000);
+const isProd = process.env.NODE_ENV === "production";
 
+function getExpressJwtSecret(): Uint8Array {
+  const s = process.env.JWT_ACCESS_SECRET;
+  if (s) return new TextEncoder().encode(s);
+  if (isProd) {
+    throw new Error("JWT_ACCESS_SECRET is required in production");
+  }
+  return new TextEncoder().encode("cyberlynx-dev-access-secret");
+}
+
+app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
-// 1. Security Headers (Helmet) & CORS
+// 1. Security Headers (Helmet) & Explicit CORS Allowlist
 app.use(
   helmet({
-    contentSecurityPolicy: false,
-    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginResourcePolicy: { policy: "same-site" },
   })
 );
 app.use(
   cors({
     origin: [
       ...(process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : []),
-      ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
+      ...(isProd ? [] : ["http://localhost:3000"]),
+      "https://cyberlynx-orcin.vercel.app",
+      "https://learnkot.com",
+      "https://www.learnkot.com",
       "https://cyberlynx.com",
       "https://www.cyberlynx.com",
     ],
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Clx-Csrf"],
     credentials: true,
   })
 );
@@ -63,10 +84,19 @@ app.post(
       return res.status(401).json({ error: "Invalid Razorpay webhook signature" });
     }
 
-    const payload = JSON.parse(rawBody.toString("utf8"));
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(rawBody.toString("utf8")) as Record<string, unknown>;
+    } catch {
+      return res.status(400).json({ error: "Invalid JSON webhook payload" });
+    }
+    const payloadObj = payload?.payload as
+      | { payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string } } }
+      | undefined;
+    const entity = payloadObj?.payment?.entity;
     const eventId =
       req.header("x-razorpay-event-id") ||
-      payload?.payload?.payment?.entity?.id ||
+      entity?.id ||
       crypto.createHash("sha256").update(rawBody).digest("hex");
 
     const exists = await prisma.paymentWebhookEvent.findUnique({
@@ -82,16 +112,20 @@ app.post(
           gateway: "RAZORPAY",
           eventId,
           eventType: String(payload?.event || "unknown"),
-          payloadJson: payload,
+          payloadJson: payload as object,
         },
       });
 
-      const entity = payload?.payload?.payment?.entity;
-      if (payload?.event === "payment.captured" && entity?.order_id) {
+      if (payload?.event === "payment.captured" && entity?.order_id && entity?.id) {
         const payment = await tx.payment.findUnique({
           where: { gatewayOrderId: entity.order_id },
         });
-        if (payment && payment.status !== "CAPTURED") {
+        if (
+          payment &&
+          payment.status !== "CAPTURED" &&
+          Number(entity.amount) === payment.amountInr &&
+          String(entity.currency || "INR").toUpperCase() === payment.currency
+        ) {
           await tx.payment.update({
             where: { id: payment.id },
             data: { status: "CAPTURED", gatewayPaymentId: entity.id },
@@ -154,10 +188,11 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
   }
 
   try {
-    const secret = new TextEncoder().encode(
-      process.env.JWT_ACCESS_SECRET || "cyberlynx-dev-access-secret"
-    );
-    const { payload } = await jwtVerify(token, secret);
+    const secret = getExpressJwtSecret();
+    const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
+    if (!payload.sub || typeof payload.email !== "string") {
+      return res.status(401).json({ error: "Invalid token payload" });
+    }
     req.user = {
       id: String(payload.sub),
       email: String(payload.email),
@@ -170,62 +205,43 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
 }
 
 app.get("/api/v1/health", (_req, res) => {
-  res.json({ status: "ok", service: "cyberlynx-api", timestamp: new Date().toISOString() });
+  res.json({ status: "ok", service: "learnkot-api", timestamp: new Date().toISOString() });
 });
 
 app.post("/api/v1/auth/login", authLimiter, async (req, res) => {
   const { email, password } = req.body || {};
-  if (!email || !password) {
+  if (!email || !password || typeof email !== "string" || typeof password !== "string") {
     return res.status(400).json({ error: "Email and password required" });
   }
   const user = await prisma.user.findUnique({
-    where: { email: String(email).toLowerCase() },
+    where: { email: email.toLowerCase().trim() },
   });
-  if (!user || !user.passwordHash) {
+  if (!user || !user.passwordHash || (user.role !== "ADMIN" && user.role !== "INSTRUCTOR")) {
     return res.status(401).json({ error: "Invalid credentials" });
   }
-  const valid = await verify(user.passwordHash, String(password));
+  const valid = await verify(user.passwordHash, password);
   if (!valid) {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  const secret = new TextEncoder().encode(
-    process.env.JWT_ACCESS_SECRET || "cyberlynx-dev-access-secret"
-  );
+  const secret = getExpressJwtSecret();
   const accessToken = await new SignJWT({
     email: user.email,
     role: user.role,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
+    .setIssuedAt()
     .setExpirationTime("15m")
     .sign(secret);
 
   return res.json({ accessToken, user: { id: user.id, email: user.email, role: user.role } });
 });
 
-app.post("/api/v1/auth/register", authLimiter, async (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!name || !email || !password || String(password).length < 8) {
-    return res.status(400).json({ error: "Valid name, email, and 8+ char password required" });
-  }
-  const passwordHash = await hash(String(password), {
-    algorithm: 2,
-    memoryCost: 19456,
-    timeCost: 2,
-    parallelism: 1,
-    outputLen: 32,
+app.post("/api/v1/auth/register", authLimiter, async (_req, res) => {
+  return res.status(410).json({
+    error: "Student registration uses Firebase Google Sign-In on the web portal.",
   });
-  const created = await prisma.user.create({
-    data: {
-      name: String(name).trim(),
-      email: String(email).toLowerCase().trim(),
-      passwordHash,
-      role: "STUDENT",
-    },
-    select: { id: true, name: true, email: true, role: true },
-  });
-  return res.status(201).json({ user: created });
 });
 
 // Enrollment-gated Zoom SDK Signature endpoint
@@ -251,6 +267,9 @@ app.post("/api/v1/live/zoom-signature", requireAuth, async (req: AuthedRequest, 
 
   const sdkKey = process.env.ZOOM_SDK_KEY || "";
   const sdkSecret = process.env.ZOOM_SDK_SECRET || "";
+  if (isProd && (!sdkKey || !sdkSecret)) {
+    return res.status(503).json({ error: "Zoom Meeting SDK credentials not configured" });
+  }
   const iat = Math.round(Date.now() / 1000) - 30;
   const exp = iat + 7200;
 

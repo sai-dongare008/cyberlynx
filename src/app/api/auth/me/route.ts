@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser, verifyTotpCode } from "@/lib/auth";
 import { ensureStoreReady, flushStoreToSupabase, recordAuditLog } from "@/lib/db";
-import { getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
 
 /**
  * GET /api/auth/me — returns current authenticated user or { user: null }
@@ -38,7 +38,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const body = await req.json();
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`admin-2fa:${user.id}:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many 2FA requests" }, { status: 429 });
+  }
+
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
   const store = await ensureStoreReady();
   const dbUser = store.users.find((u) => u.id === user.id)!;
 
@@ -63,6 +72,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid TOTP verification code" }, { status: 400 });
     }
     dbUser.totpEnabled = true;
+    const nowIso = new Date().toISOString();
+    for (const rt of store.refreshTokens) {
+      if (rt.userId === dbUser.id && !rt.revokedAt) rt.revokedAt = nowIso;
+    }
     await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: dbUser.id,

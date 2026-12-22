@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
+import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface LearnResponse {
   course: {
@@ -249,10 +250,10 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
                         </div>
 
                         <div className="my-auto text-center">
-                          {currentVideo.hasPlayableVideo && currentVideo.playableUrl ? (
+                          {currentVideo.hasPlayableVideo && toSafeExternalUrl(currentVideo.playableUrl) ? (
                             <video
                               ref={videoElRef}
-                              src={currentVideo.playableUrl}
+                              src={toSafeExternalUrl(currentVideo.playableUrl) ?? undefined}
                               controls
                               playsInline
                               onTimeUpdate={(e) =>
@@ -425,15 +426,15 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
                           <p className="text-sm font-medium text-slate-900 dark:text-white">{m.title}</p>
                         </div>
                       </div>
-                      {m.locked || !m.signedUrl ? (
+                      {m.locked || !toSafeExternalUrl(m.signedUrl) ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] text-slate-500 dark:border-white/15 dark:bg-transparent dark:text-white/45">
                           <Lock className="h-3 w-3" /> Active Pass Only
                         </span>
                       ) : (
                         <a
-                          href={m.signedUrl}
+                          href={toSafeExternalUrl(m.signedUrl) ?? "#"}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="clx-pill-btn inline-flex items-center gap-1.5 px-4 py-2"
                         >
                           <Download className="h-3.5 w-3.5" />

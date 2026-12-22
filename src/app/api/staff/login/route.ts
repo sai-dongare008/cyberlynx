@@ -19,8 +19,8 @@ import {
 
 const StaffLoginSchema = z.object({
   identifier: z.string().trim().min(2).max(160),
-  password: z.string().min(1),
-  totpCode: z.string().optional(),
+  password: z.string().min(1).max(256),
+  totpCode: z.string().max(16).optional(),
 });
 
 const DUMMY_ARGON2_HASH =

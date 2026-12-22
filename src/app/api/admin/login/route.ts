@@ -19,8 +19,8 @@ import {
 
 const AdminLoginSchema = z.object({
   identifier: z.string().trim().min(2).max(160),
-  password: z.string().min(1),
-  totpCode: z.string().optional(),
+  password: z.string().min(1).max(256),
+  totpCode: z.string().max(16).optional(),
 });
 
 const DUMMY_ARGON2_HASH =
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const parsed = AdminLoginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 400 });

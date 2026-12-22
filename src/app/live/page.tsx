@@ -6,6 +6,7 @@ import { Calendar, Clock, ExternalLink, Lock, ShieldCheck, UserPlus, Video } fro
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface LiveSessionView {
   id: string;
@@ -230,9 +231,9 @@ export default function LiveClassesPage() {
               </div>
             )}
             <a
-              href={joinResult.joinUrl}
+              href={toSafeExternalUrl(joinResult.joinUrl) ?? "#"}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="clx-pill-btn mt-4 inline-flex items-center gap-2 px-5 py-2.5"
             >
               Launch {joinResult.platform === "ZOOM" ? "Zoom Meeting" : "Google Meet"}

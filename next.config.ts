@@ -45,10 +45,30 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   async headers() {
+    const noStorePrivateHeaders = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+      { key: "Cache-Control", value: "private, no-store" },
+    ];
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/api/:path*",
+        headers: noStorePrivateHeaders,
+      },
+      {
+        source: "/hacker-admin221/:path*",
+        headers: noStorePrivateHeaders,
+      },
+      {
+        source: "/stapmember/:path*",
+        headers: noStorePrivateHeaders,
+      },
+      {
+        source: "/student/:path*",
+        headers: noStorePrivateHeaders,
       },
     ];
   },
