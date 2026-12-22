@@ -8,12 +8,12 @@ import {
   LIVE_SESSIONS_SEED,
 } from "@/lib/cyberlynx-data";
 import { hashPassword } from "@/lib/security";
-import { isSupabaseAdminConfigured } from "@/lib/supabase";
+import { isFirebaseDbConfigured } from "@/lib/firebase-server";
 import {
-  fetchUsersFromSupabase,
-  loadStoreFromSupabase,
-  syncStoreToSupabase,
-} from "@/lib/supabase-sync";
+  fetchUsersFromFirebase,
+  loadStoreFromFirebase,
+  syncStoreToFirebase,
+} from "@/lib/firebase-db";
 
 /**
  * Unified CyberLynx Data Layer
@@ -396,13 +396,13 @@ function createInitialStore(): LocalStoreData {
 
 export async function ensureStoreReady(): Promise<LocalStoreData> {
   if (!globalForPrisma.__clxLocalStore) {
-    if (isSupabaseAdminConfigured()) {
-      const supaData = await loadStoreFromSupabase();
-      if (supaData && supaData.users && supaData.users.length > 0) {
+    if (isFirebaseDbConfigured()) {
+      const fbData = await loadStoreFromFirebase();
+      if (fbData && fbData.users && fbData.users.length > 0) {
         const base = createInitialStore();
         globalForPrisma.__clxLocalStore = {
           ...base,
-          ...supaData,
+          ...fbData,
         };
       }
     }
@@ -578,7 +578,7 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
           issuedAt: now,
         });
 
-        persistLocalStore(store);
+        await flushStoreToDatabase(store);
       } else {
         // Ensure admin username "cyberlynx" + password "cyberlynx001" is always active in local store
         const adminUser = store.users.find(
@@ -587,7 +587,7 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
         if (adminUser && adminUser.username !== "cyberlynx") {
           adminUser.username = "cyberlynx";
           adminUser.passwordHash = await hashPassword("cyberlynx001");
-          persistLocalStore(store);
+          await flushStoreToDatabase(store);
         }
       }
     })();
@@ -603,18 +603,18 @@ export function persistLocalStore(store: LocalStoreData): void {
   } catch {
     // Non-fatal in read-only environments
   }
-  if (isSupabaseAdminConfigured()) {
+  if (isFirebaseDbConfigured()) {
     const prev = globalForPrisma.__clxSyncQueue ?? Promise.resolve();
     globalForPrisma.__clxSyncQueue = prev
-      .then(() => syncStoreToSupabase(store))
+      .then(() => syncStoreToFirebase(store))
       .catch(() => {});
   }
 }
 
 export async function refreshUsersFromStore(): Promise<LocalStoreData> {
   const store = await ensureStoreReady();
-  if (isSupabaseAdminConfigured()) {
-    const freshUsers = await fetchUsersFromSupabase();
+  if (isFirebaseDbConfigured()) {
+    const freshUsers = await fetchUsersFromFirebase();
     if (freshUsers && freshUsers.length > 0) {
       store.users = freshUsers;
     }
@@ -622,12 +622,14 @@ export async function refreshUsersFromStore(): Promise<LocalStoreData> {
   return store;
 }
 
-export async function flushStoreToSupabase(store: LocalStoreData): Promise<void> {
+export async function flushStoreToDatabase(store: LocalStoreData): Promise<void> {
   persistLocalStore(store);
   if (globalForPrisma.__clxSyncQueue) {
     await globalForPrisma.__clxSyncQueue;
   }
 }
+
+export const flushStoreToSupabase = flushStoreToDatabase;
 
 export async function recordAuditLog(entry: {
   actorId?: string | null;

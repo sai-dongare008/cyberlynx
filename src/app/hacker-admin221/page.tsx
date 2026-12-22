@@ -27,7 +27,7 @@ import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
 type AdminTab = "overview" | "courses" | "lectures" | "live" | "materials" | "users" | "payments";
 
 interface AdminPayload {
-  supabaseConnected?: boolean;
+  firebaseConnected?: boolean;
   metrics: {
     totalUsers: number;
     activeEnrollments: number;

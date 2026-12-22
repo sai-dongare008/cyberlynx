@@ -4,15 +4,12 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 import {
   ensureStoreReady,
-  flushStoreToSupabase,
+  flushStoreToDatabase,
   hasVerifiedActiveEnrollment,
 } from "@/lib/db";
 import { createSignedMediaUrl } from "@/lib/media-live";
 import { verifyCsrfOrigin } from "@/lib/security";
-import {
-  createSupabaseStorageSignedUrl,
-  SUPABASE_BUCKETS,
-} from "@/lib/supabase";
+import { createFirebaseStorageDownloadUrl } from "@/lib/firebase-server";
 
 const ProgressSchema = z.object({
   videoId: z.string().trim().min(1).max(120),
@@ -49,23 +46,24 @@ export async function GET(
         ? store.videoProgress.find((p) => p.userId === user.id && p.videoId === v.id)
         : undefined;
 
-      let supaSignedUrl: string | null = null;
-      if (canWatch && v.storageKey.startsWith("supabase-videos:")) {
-        supaSignedUrl = await createSupabaseStorageSignedUrl({
-          bucket: SUPABASE_BUCKETS.videos,
-          objectPath: v.storageKey.replace("supabase-videos:", ""),
-          ttlSeconds: 300,
+      let remoteSignedUrl: string | null = null;
+      if (canWatch && v.storageKey.startsWith("firebase-videos:")) {
+        const raw = v.storageKey.replace("firebase-videos:", "");
+        const [objectPath, downloadToken] = raw.split("|");
+        remoteSignedUrl = await createFirebaseStorageDownloadUrl({
+          objectPath,
+          downloadToken: downloadToken || null,
         });
       }
 
       const signed =
-        canWatch && !supaSignedUrl && user
+        canWatch && !remoteSignedUrl && user
           ? createSignedMediaUrl({
               resourcePath: v.storageKey,
               userId: user.id,
               ttlSeconds: 300,
             })
-          : canWatch && !supaSignedUrl
+          : canWatch && !remoteSignedUrl
           ? createSignedMediaUrl({
               resourcePath: v.storageKey,
               userId: "guest-preview",
@@ -85,12 +83,12 @@ export async function GET(
         isFreePreview: v.isFreePreview,
         createdAt: v.createdAt,
         locked: !canWatch,
-        hasPlayableVideo: Boolean(v.uploadedFileName || v.externalUrl || supaSignedUrl),
-        playableUrl: canWatch ? v.externalUrl || supaSignedUrl || signed?.url || null : null,
-        signedUrl: canWatch ? supaSignedUrl || signed?.url || null : null,
+        hasPlayableVideo: Boolean(v.uploadedFileName || v.externalUrl || remoteSignedUrl),
+        playableUrl: canWatch ? v.externalUrl || remoteSignedUrl || signed?.url || null : null,
+        signedUrl: canWatch ? remoteSignedUrl || signed?.url || null : null,
         expiresAt:
           canWatch
-            ? signed?.expiresAt ?? (supaSignedUrl ? Math.floor(Date.now() / 1000) + 300 : null)
+            ? signed?.expiresAt ?? (remoteSignedUrl ? Math.floor(Date.now() / 1000) + 300 : null)
             : null,
         positionSec: prog?.positionSec ?? 0,
         completed: prog?.completed ?? false,
@@ -230,6 +228,6 @@ export async function POST(
     enr.progressPct = Math.min(100, Math.round((completedVids / totalVids) * 100));
   }
 
-  await flushStoreToSupabase(store);
+  await flushStoreToDatabase(store);
   return NextResponse.json({ progress: prog, progressPct: enr?.progressPct ?? 0 });
 }

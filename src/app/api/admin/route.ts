@@ -15,7 +15,7 @@ import {
   sanitizePlainText,
   verifyCsrfOrigin,
 } from "@/lib/security";
-import { isSupabaseAdminConfigured } from "@/lib/supabase";
+import { isFirebaseDbConfigured } from "@/lib/firebase-server";
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   const totalRevenueInr = capturedPayments.reduce((acc, p) => acc + p.amountInr, 0) / 100;
 
   return NextResponse.json({
-    supabaseConnected: isSupabaseAdminConfigured(),
+    firebaseConnected: isFirebaseDbConfigured(),
     metrics: {
       totalUsers: store.users.length,
       activeEnrollments: store.enrollments.filter((e) => e.status === "ACTIVE").length,

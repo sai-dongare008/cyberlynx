@@ -5,15 +5,14 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
   ensureStoreReady,
-  flushStoreToSupabase,
+  flushStoreToDatabase,
   recordAuditLog,
 } from "@/lib/db";
 import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
 import {
-  isSupabaseAdminConfigured,
-  SUPABASE_BUCKETS,
-  uploadBufferToSupabaseStorage,
-} from "@/lib/supabase";
+  isFirebaseDbConfigured,
+  uploadBufferToFirebaseStorage,
+} from "@/lib/firebase-server";
 
 const VIDEO_UPLOAD_DIR = process.env.VERCEL
   ? "/tmp/.cyberlynx-uploads/videos"
@@ -69,7 +68,7 @@ export async function POST(req: Request) {
 
     let uploadedFileName: string | null = null;
     let storageKey = `courses/${course.slug}/lecture-${Date.now()}.mp4`;
-    let storedInSupabase = false;
+    let storedInFirebase = false;
 
     if (file && file.size > 0) {
       if (file.size > MAX_VIDEO_BYTES) {
@@ -101,22 +100,26 @@ export async function POST(req: Request) {
       const mime =
         ext === ".webm" ? "video/webm" : ext === ".mov" ? "video/quicktime" : "video/mp4";
 
-      if (isSupabaseAdminConfigured()) {
-        const objectPath = `${course.slug}/${uploadedFileName}`;
-        const up = await uploadBufferToSupabaseStorage({
-          bucket: SUPABASE_BUCKETS.videos,
+      if (isFirebaseDbConfigured()) {
+        const objectPath = `videos/${course.slug}/${uploadedFileName}`;
+        const up = await uploadBufferToFirebaseStorage({
           objectPath,
           buffer,
           contentType: mime,
         });
-        if (!up.ok) {
+        if (up.ok) {
+          storageKey = `firebase-videos:${objectPath}${up.downloadToken ? `|${up.downloadToken}` : ""}`;
+          storedInFirebase = true;
+        } else if (!process.env.VERCEL) {
+          fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+          fs.writeFileSync(path.join(VIDEO_UPLOAD_DIR, uploadedFileName), buffer);
+          storageKey = `videos/${uploadedFileName}`;
+        } else {
           return NextResponse.json(
-            { error: `Supabase Storage upload failed: ${up.error}` },
+            { error: `Firebase Storage upload failed: ${up.error}` },
             { status: 500 }
           );
         }
-        storageKey = `supabase-videos:${objectPath}`;
-        storedInSupabase = true;
       } else {
         fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
         fs.writeFileSync(path.join(VIDEO_UPLOAD_DIR, uploadedFileName), buffer);
@@ -152,7 +155,7 @@ export async function POST(req: Request) {
     };
 
     store.videos.push(video);
-    await flushStoreToSupabase(store);
+    await flushStoreToDatabase(store);
 
     await recordAuditLog({
       actorId: user.id,
@@ -161,10 +164,10 @@ export async function POST(req: Request) {
       resource: "VideoLecture",
       resourceId: video.id,
       ipAddress: getClientIp(req.headers),
-      details: `Uploaded recorded lecture "${title}" to ${course.slug} (${storedInSupabase ? "Supabase Storage" : "Local"})`,
+      details: `Uploaded recorded lecture "${title}" to ${course.slug} (${storedInFirebase ? "Firebase Storage" : "Local"})`,
     });
 
-    return NextResponse.json({ video, storedInSupabase }, { status: 201 });
+    return NextResponse.json({ video, storedInFirebase }, { status: 201 });
   } catch (err) {
     console.error("Video upload error:", err);
     return NextResponse.json({ error: "Failed to upload recorded lecture" }, { status: 500 });
