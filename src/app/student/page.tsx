@@ -18,6 +18,7 @@ import {
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface StudentDashboardData {
@@ -80,7 +81,7 @@ export default function StudentPortalPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadPortal = useCallback(() => {
-    fetch("/api/dashboard", { cache: "no-store" })
+    fetchWithAuthRefresh("/api/dashboard")
       .then(async (res) => {
         if (res.status === 401) {
           setData(null);
@@ -104,7 +105,7 @@ export default function StudentPortalPage() {
   async function handleJoinSession(sessionId: string) {
     setError(null);
     setJoinInfo(null);
-    const res = await fetch("/api/live", {
+    const res = await fetchWithAuthRefresh("/api/live", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),

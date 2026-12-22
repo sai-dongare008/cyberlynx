@@ -1,14 +1,55 @@
 import crypto from "crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser, verifyTotpCode } from "@/lib/auth";
-import { ensureStoreReady, flushStoreToSupabase, recordAuditLog } from "@/lib/db";
-import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import {
+  getAuthenticatedUser,
+  issueSessionTokens,
+  REFRESH_COOKIE_NAME,
+  setAuthCookies,
+  verifyRefreshToken,
+  verifyTotpCode,
+} from "@/lib/auth";
+import { ensureStoreReady, flushStoreToSupabase, recordAuditLog, refreshUsersFromStore } from "@/lib/db";
+import { checkRateLimit, getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
 
 /**
- * GET /api/auth/me — returns current authenticated user or { user: null }
+ * GET /api/auth/me — returns current authenticated user (or silently refreshes via valid refresh cookie)
  */
 export async function GET(req: Request) {
-  const user = await getAuthenticatedUser(req);
+  let user = await getAuthenticatedUser(req);
+
+  if (!user && !req.headers.get("authorization")) {
+    const cookieStore = await cookies();
+    const rawRefresh = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+    if (rawRefresh) {
+      const decoded = await verifyRefreshToken(rawRefresh);
+      if (decoded) {
+        const store = await refreshUsersFromStore();
+        const tokenHash = sha256Hex(rawRefresh);
+        const existingRecord = store.refreshTokens.find(
+          (t) => t.id === decoded.jti && t.tokenHash === tokenHash
+        );
+        if (
+          existingRecord &&
+          !existingRecord.revokedAt &&
+          new Date(existingRecord.expiresAt).getTime() > Date.now()
+        ) {
+          const dbUser = store.users.find((u) => u.id === decoded.sub) ?? null;
+          if (dbUser && dbUser.accountApproved !== false) {
+            existingRecord.revokedAt = new Date().toISOString();
+            await flushStoreToSupabase(store);
+            const tokens = await issueSessionTokens(dbUser, {
+              ipAddress: getClientIp(req.headers),
+              userAgent: req.headers.get("user-agent"),
+            });
+            await setAuthCookies(tokens.accessToken, tokens.refreshToken);
+            user = dbUser;
+          }
+        }
+      }
+    }
+  }
+
   if (!user) {
     return NextResponse.json({ user: null });
   }

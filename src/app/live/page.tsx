@@ -7,6 +7,7 @@ import { Calendar, Clock, ExternalLink, Lock, ShieldCheck, UserPlus, Video } fro
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface LiveSessionView {
@@ -37,9 +38,10 @@ export default function LiveClassesPage() {
     meetingNumber?: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const loadSessions = useCallback(() => {
-    fetch("/api/live", { cache: "no-store" })
+    fetchWithAuthRefresh("/api/live")
       .then((r) => {
         if (r.status === 401) {
           router.replace("/login?next=/live");
@@ -96,8 +98,9 @@ export default function LiveClassesPage() {
 
   async function handleJoin(sessionId: string) {
     setError(null);
+    setErrorStatus(null);
     setJoinResult(null);
-    const res = await fetch("/api/live", {
+    const res = await fetchWithAuthRefresh("/api/live", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),
@@ -105,6 +108,7 @@ export default function LiveClassesPage() {
     const data = await res.json();
     if (!res.ok) {
       setError(data.error || "Unable to authorize live class join");
+      setErrorStatus(res.status);
       return;
     }
     setJoinResult({
@@ -233,9 +237,19 @@ export default function LiveClassesPage() {
         {error && (
           <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
             {error}{" "}
-            <Link href="/login" className="ml-2 font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
-              Sign in / Register →
-            </Link>
+            {errorStatus === 401 ? (
+              <Link href="/login?next=/live" className="ml-2 font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
+                Sign in with Google →
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCheckoutOpen(true)}
+                className="ml-2 font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]"
+              >
+                Buy Live Class Pass →
+              </button>
+            )}
           </div>
         )}
 

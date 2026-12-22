@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import {
   ensureStoreReady,
   flushStoreToSupabase,
+  refreshUsersFromStore,
   Role,
   DbUser,
 } from "@/lib/db";
@@ -52,7 +53,7 @@ export async function signAccessToken(user: DbUser): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuedAt()
-    .setExpirationTime("15m")
+    .setExpirationTime("24h")
     .sign(getAccessSecret());
 }
 
@@ -137,7 +138,7 @@ export async function setAuthCookies(
     secure: isProd,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 15,
+    maxAge: 60 * 60 * 24,
   });
 
   cookieStore.set(REFRESH_COOKIE_NAME, refreshToken, {
@@ -196,9 +197,51 @@ export async function getAuthenticatedUser(
   if (!payload) return null;
 
   const store = await ensureStoreReady();
-  const found = store.users.find((u) => u.id === payload.sub) ?? null;
-  if (!found || found.accountApproved === false) return null;
-  return found;
+  let found =
+    store.users.find(
+      (u) =>
+        u.id === payload.sub ||
+        (payload.role === "STUDENT" && u.email.toLowerCase() === payload.email.toLowerCase())
+    ) ?? null;
+
+  if (!found) {
+    const freshStore = await refreshUsersFromStore();
+    found =
+      freshStore.users.find(
+        (u) =>
+          u.id === payload.sub ||
+          (payload.role === "STUDENT" && u.email.toLowerCase() === payload.email.toLowerCase())
+      ) ?? null;
+  }
+
+  if (found) {
+    if (found.accountApproved === false) return null;
+    return found;
+  }
+
+  // Rehydrate cryptographically verified STUDENT sessions across ephemeral/cold serverless instances
+  if (payload.role === "STUDENT" && payload.emailVerified) {
+    const hydratedStudent: DbUser = {
+      id: payload.sub,
+      email: payload.email.toLowerCase(),
+      username: null,
+      mobileNumber: null,
+      name: payload.name || payload.email.split("@")[0] || "Student",
+      passwordHash: null,
+      role: "STUDENT",
+      emailVerified: true,
+      accountApproved: true,
+      googleId: null,
+      totpSecret: null,
+      totpEnabled: false,
+      certifications: [],
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(hydratedStudent);
+    return hydratedStudent;
+  }
+
+  return null;
 }
 
 export async function createOtp(

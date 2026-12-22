@@ -4,6 +4,7 @@ import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Menu, X, ShieldCheck, LogOut, User } from "lucide-react";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 
 interface NavUser {
   id: string;
@@ -66,7 +67,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
   useEffect(() => {
     let active = true;
     const syncMe = () => {
-      fetch("/api/auth/me", { cache: "no-store" })
+      fetchWithAuthRefresh("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active) setUser(data?.user ?? null);

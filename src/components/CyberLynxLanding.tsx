@@ -18,6 +18,7 @@ import {
   MorphSceneState,
 } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav, CyberLynxLogoMark } from "@/components/CyberLynxNav";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,7 +40,7 @@ export default function CyberLynxLanding() {
   useEffect(() => {
     let active = true;
     const syncAuth = () => {
-      fetch("/api/auth/me", { cache: "no-store" })
+      fetchWithAuthRefresh("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!active) return;

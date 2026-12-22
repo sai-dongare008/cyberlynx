@@ -7,6 +7,7 @@ import { BookOpen, Clock, Layers, Lock, Play, ShieldCheck } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 
 interface CourseView {
   id: string;
@@ -30,7 +31,7 @@ export default function CoursesPage() {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const loadCourses = useCallback(() => {
-    fetch("/api/courses", { cache: "no-store" })
+    fetchWithAuthRefresh("/api/courses")
       .then((res) => {
         if (res.status === 401) {
           router.replace("/login?next=/courses");

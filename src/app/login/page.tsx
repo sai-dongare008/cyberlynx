@@ -84,13 +84,21 @@ export default function LoginPage() {
     const auth = getFirebaseAuth();
     getRedirectResult(auth)
       .then(async (result) => {
-        if (!active || !result) return;
-        setLoading(true);
-        try {
-          const idToken = await result.user.getIdToken();
-          await completeBackendSession(idToken, safeNext);
-        } finally {
-          if (active) setLoading(false);
+        if (!active) return;
+        if (result) {
+          setLoading(true);
+          try {
+            const idToken = await result.user.getIdToken();
+            await completeBackendSession(idToken, safeNext);
+          } finally {
+            if (active) setLoading(false);
+          }
+          return;
+        }
+        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        const meData = meRes.ok ? await meRes.json() : null;
+        if (active && meData?.user) {
+          router.replace(safeNext);
         }
       })
       .catch((err) => {
@@ -104,7 +112,7 @@ export default function LoginPage() {
     return () => {
       active = false;
     };
-  }, [completeBackendSession]);
+  }, [completeBackendSession, router]);
 
   async function handleGoogleSignIn() {
     setError(null);

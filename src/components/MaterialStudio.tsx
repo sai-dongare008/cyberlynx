@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface LearnResponse {
@@ -88,7 +89,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
   useEffect(() => {
     let active = true;
     const loadMaterial = () => {
-      fetch(`/api/learn/${slug}`, { cache: "no-store" })
+      fetchWithAuthRefresh(`/api/learn/${slug}`)
         .then((r) => {
           if (r.status === 401) {
             const targetPath = slug === "live-class" ? "/material" : `/learn/${slug}`;
