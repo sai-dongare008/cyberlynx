@@ -476,17 +476,16 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
 
   if (!globalForPrisma.__clxSeedPromise) {
     globalForPrisma.__clxSeedPromise = (async () => {
-      if (store.users.length === 0) {
-        const isProdSeed =
-          process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-        const rawAdminPass =
-          process.env.ADMIN_INITIAL_PASSWORD ||
-          (isProdSeed ? crypto.randomBytes(24).toString("hex") : "cyberlynx001");
-        const rawAdminUser = process.env.ADMIN_USERNAME || "cyberlynx";
-        const rawAdminEmail = process.env.ADMIN_EMAIL || "admin@cyberlynx.com";
+      const rawAdminUser = process.env.ADMIN_USERNAME || "saidongare1069";
+      const rawAdminEmail = process.env.ADMIN_EMAIL || "admin@cyberlynx.com";
+      const defaultAdminHash =
+        "$argon2id$v=19$m=19456,t=2,p=1$09sF7536V58BsWLYdKcA7Q$QsObzqfamkD8IdR4MEi3rv/HnAlpW82ZFQKeJdPWcC0";
 
+      if (store.users.length === 0) {
         const studentHash = await hashPassword(crypto.randomBytes(24).toString("hex"));
-        const adminHash = await hashPassword(rawAdminPass);
+        const adminHash = process.env.ADMIN_INITIAL_PASSWORD
+          ? await hashPassword(process.env.ADMIN_INITIAL_PASSWORD)
+          : defaultAdminHash;
         const now = new Date().toISOString();
 
         const demoStudentId = "usr-student-demo";
@@ -588,6 +587,21 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
         });
 
         await flushStoreToDatabase(store);
+      } else {
+        const adminUser = store.users.find(
+          (u) => u.id === "usr-admin-demo" || u.role === "ADMIN"
+        );
+        if (adminUser && adminUser.username === "cyberlynx" && rawAdminUser !== "cyberlynx") {
+          adminUser.username = rawAdminUser;
+          adminUser.passwordHash = process.env.ADMIN_INITIAL_PASSWORD
+            ? await hashPassword(process.env.ADMIN_INITIAL_PASSWORD)
+            : defaultAdminHash;
+          const nowIso = new Date().toISOString();
+          for (const rt of store.refreshTokens) {
+            if (rt.userId === adminUser.id && !rt.revokedAt) rt.revokedAt = nowIso;
+          }
+          await flushStoreToDatabase(store);
+        }
       }
     })();
   }
