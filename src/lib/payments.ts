@@ -422,7 +422,9 @@ export async function finalizeCapturedPayment(params: {
   // Idempotency guard: if already captured, return existing payment + enrollment
   if (payment.status === "CAPTURED") {
     const existingEnr = store.enrollments.find(
-      (e) => e.userId === payment.userId && e.courseSlug === payment.courseSlug
+      (e) =>
+        e.paymentId === payment.id ||
+        (e.userId === payment.userId && e.courseSlug === payment.courseSlug)
     );
     return { payment, enrollment: existingEnr ?? null, alreadyProcessed: true };
   }
@@ -439,10 +441,7 @@ export async function finalizeCapturedPayment(params: {
 
   if (payment.couponCode) {
     const coupon = store.coupons.find((c) => c.code === payment.couponCode);
-    if (coupon) {
-      if (coupon.usedCount >= coupon.usageLimit) {
-        throw new Error("Coupon usage limit reached during capture");
-      }
+    if (coupon && coupon.usedCount < coupon.usageLimit) {
       coupon.usedCount += 1;
     }
   }

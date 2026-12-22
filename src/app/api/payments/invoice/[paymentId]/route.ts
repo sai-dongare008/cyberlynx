@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 import { ensureStoreReady } from "@/lib/db";
 import { generateGstInvoicePdf } from "@/lib/payments";
+import { sanitizeDownloadFilename } from "@/lib/security";
 
 export async function GET(
   req: Request,
@@ -43,7 +44,8 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${payment.invoiceNumber || payment.id}.pdf"`,
+      "Content-Disposition": `attachment; filename="${sanitizeDownloadFilename(`${payment.invoiceNumber || payment.id}.pdf`, "invoice.pdf")}"`,
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
     },
   });

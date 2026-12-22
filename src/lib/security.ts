@@ -132,10 +132,20 @@ export function getClientIp(headers: Headers): string {
 function getCsrfSecret(): string {
   const secret = process.env.CSRF_SECRET;
   if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) {
     throw new Error("CSRF_SECRET environment variable must be set in production");
   }
   return "cyberlynx-dev-csrf-secret-32bytes";
+}
+
+export function sanitizeDownloadFilename(rawName: string, fallback = "download.pdf"): string {
+  const cleaned = pathBasename(rawName).replace(/[^a-zA-Z0-9._-]/g, "_");
+  return cleaned || fallback;
+}
+
+function pathBasename(value: string): string {
+  const normalized = value.replace(/\\/g, "/");
+  return normalized.split("/").pop() || "";
 }
 
 export const CSRF_NONCE_COOKIE = "clx_csrf_nonce";

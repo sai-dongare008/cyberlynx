@@ -52,9 +52,17 @@ export async function GET(req: Request) {
       e.planType === "LIVE_24H"
   );
 
+  // Security: Strip private join URLs, meeting IDs, and passcodes; issue them only via POST /api/live
   const upcomingSessions = store.liveSessions.map((s) => ({
-    ...s,
+    id: s.id,
+    courseSlug: s.courseSlug,
     courseTitle: "Learnkot Live Class",
+    title: s.title,
+    description: s.description,
+    startsAt: s.startsAt,
+    durationMin: s.durationMin,
+    platform: s.platform,
+    hostName: s.hostName,
     unlocked:
       user.role === "ADMIN" ||
       user.role === "INSTRUCTOR" ||

@@ -34,7 +34,10 @@ export async function POST(req: Request) {
     const courseSlug = String(formData.get("courseSlug") || "").trim();
     const title = sanitizePlainText(String(formData.get("title") || ""), 120);
     const description = sanitizePlainText(String(formData.get("description") || ""), 400);
-    const durationMin = Math.max(1, Number(formData.get("durationMin") || 20));
+    const rawDuration = Number(formData.get("durationMin") ?? 20);
+    const durationMin = Number.isFinite(rawDuration)
+      ? Math.min(600, Math.max(1, Math.round(rawDuration)))
+      : 20;
     const isFreePreview = String(formData.get("isFreePreview") || "false") === "true";
     const externalUrlRaw = String(formData.get("externalUrl") || "").trim();
     const file = formData.get("videoFile") as File | null;

@@ -3,6 +3,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { verifySignedMediaToken } from "@/lib/media-live";
+import { sanitizeDownloadFilename } from "@/lib/security";
 
 const VIDEO_UPLOAD_DIR = process.env.VERCEL
   ? "/tmp/.cyberlynx-uploads/videos"
@@ -131,7 +132,8 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${key.split("/").pop() || "material.pdf"}"`,
+        "Content-Disposition": `inline; filename="${sanitizeDownloadFilename(key, "material.pdf")}"`,
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },
     });

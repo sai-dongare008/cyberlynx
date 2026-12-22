@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureStoreReady } from "@/lib/db";
 import { generateCertificatePdf } from "@/lib/media-live";
-import { checkRateLimit, getClientIp } from "@/lib/security";
+import { checkRateLimit, getClientIp, sanitizeDownloadFilename } from "@/lib/security";
 
 export async function GET(
   req: Request,
@@ -44,7 +44,9 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${cert.code}.pdf"`,
+        "Content-Disposition": `attachment; filename="${sanitizeDownloadFilename(`${cert.code}.pdf`, "certificate.pdf")}"`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
       },
     });
   }

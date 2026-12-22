@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { PrismaClient } from "@prisma/client";
@@ -476,8 +477,16 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
   if (!globalForPrisma.__clxSeedPromise) {
     globalForPrisma.__clxSeedPromise = (async () => {
       if (store.users.length === 0) {
-        const studentHash = await hashPassword("CyberLynx@2026!");
-        const adminHash = await hashPassword("cyberlynx001");
+        const isProdSeed =
+          process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+        const rawAdminPass =
+          process.env.ADMIN_INITIAL_PASSWORD ||
+          (isProdSeed ? crypto.randomBytes(24).toString("hex") : "cyberlynx001");
+        const rawAdminUser = process.env.ADMIN_USERNAME || "cyberlynx";
+        const rawAdminEmail = process.env.ADMIN_EMAIL || "admin@cyberlynx.com";
+
+        const studentHash = await hashPassword(crypto.randomBytes(24).toString("hex"));
+        const adminHash = await hashPassword(rawAdminPass);
         const now = new Date().toISOString();
 
         const demoStudentId = "usr-student-demo";
@@ -500,14 +509,14 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
           },
           {
             id: demoAdminId,
-            email: "admin@cyberlynx.com",
-            username: "cyberlynx",
-            name: "CyberLynx Admin",
+            email: rawAdminEmail,
+            username: rawAdminUser,
+            name: "Learnkot Admin",
             passwordHash: adminHash,
             role: "ADMIN",
             emailVerified: true,
             googleId: null,
-            totpSecret: "JBSWY3DPEHPK3PXP",
+            totpSecret: null,
             totpEnabled: false,
             certifications: ["CISSP", "OSCP"],
             createdAt: now,
@@ -517,7 +526,7 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
             email: `${inst.id}@cyberlynx.com`,
             username: null,
             name: inst.name,
-            passwordHash: adminHash,
+            passwordHash: null,
             role: "INSTRUCTOR" as Role,
             emailVerified: true,
             googleId: null,
@@ -579,16 +588,6 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
         });
 
         await flushStoreToDatabase(store);
-      } else {
-        // Ensure admin username "cyberlynx" + password "cyberlynx001" is always active in local store
-        const adminUser = store.users.find(
-          (u) => u.id === "usr-admin-demo" || u.role === "ADMIN"
-        );
-        if (adminUser && adminUser.username !== "cyberlynx") {
-          adminUser.username = "cyberlynx";
-          adminUser.passwordHash = await hashPassword("cyberlynx001");
-          await flushStoreToDatabase(store);
-        }
       }
     })();
   }

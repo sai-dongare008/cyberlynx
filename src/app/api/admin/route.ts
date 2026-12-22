@@ -177,6 +177,16 @@ export async function POST(req: Request) {
       }
     }
 
+    const rawDuration = Number(body?.durationMin ?? 90);
+    const durationMin = Number.isFinite(rawDuration)
+      ? Math.min(600, Math.max(15, Math.round(rawDuration)))
+      : 90;
+    const rawStartsAt = String(body?.startsAt || "").trim();
+    const startsAtMs = rawStartsAt ? Date.parse(rawStartsAt) : NaN;
+    const startsAt = Number.isFinite(startsAtMs)
+      ? new Date(startsAtMs).toISOString()
+      : new Date(Date.now() + 86400000).toISOString();
+
     const session = {
       id: `live-${crypto.randomUUID().slice(0, 8)}`,
       courseSlug,
@@ -186,8 +196,8 @@ export async function POST(req: Request) {
         String(body?.description || "Instructor-led live attack and defense session"),
         300
       ),
-      startsAt: String(body?.startsAt || new Date(Date.now() + 86400000).toISOString()),
-      durationMin: Math.max(15, Number(body?.durationMin || 90)),
+      startsAt,
+      durationMin,
       platform,
       hostName: sanitizePlainText(String(body?.hostName || "Learnkot Faculty"), 80),
       zoomMeetingId:
@@ -281,12 +291,17 @@ export async function POST(req: Request) {
     }
     if (!title) return NextResponse.json({ error: "Material title required" }, { status: 400 });
 
+    const rawSizeKb = Number(body?.fileSizeKb ?? 512);
+    const fileSizeKb = Number.isFinite(rawSizeKb)
+      ? Math.max(50, Math.round(rawSizeKb))
+      : 512;
+
     const mat = {
       id: `mat-${crypto.randomUUID().slice(0, 8)}`,
       courseSlug,
       title,
       kind,
-      fileSizeKb: Math.max(50, Number(body?.fileSizeKb || 512)),
+      fileSizeKb,
       storageKey: `materials/${courseSlug}-${Date.now()}.pdf`,
       externalUrl,
     };
@@ -480,6 +495,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Cannot demote your own active admin account" }, { status: 400 });
     }
     target.role = newRole;
+    const nowIso = new Date().toISOString();
+    for (const rt of store.refreshTokens) {
+      if (rt.userId === target.id && !rt.revokedAt) rt.revokedAt = nowIso;
+    }
     await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
@@ -499,6 +518,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Cannot modify admin approval status" }, { status: 400 });
     }
     target.accountApproved = target.accountApproved === false;
+    if (!target.accountApproved) {
+      const nowIso = new Date().toISOString();
+      for (const rt of store.refreshTokens) {
+        if (rt.userId === target.id && !rt.revokedAt) rt.revokedAt = nowIso;
+      }
+    }
     await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,

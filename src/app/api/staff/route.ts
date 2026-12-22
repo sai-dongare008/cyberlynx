@@ -6,7 +6,7 @@ import {
   recordAuditLog,
   refreshUsersFromStore,
 } from "@/lib/db";
-import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import { checkRateLimit, getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
 
 function isStaffRole(role: string): boolean {
   return role === "INSTRUCTOR" || role === "ADMIN";
@@ -88,6 +88,13 @@ export async function POST(req: Request) {
   const action = String(body.action || "");
   const store = await refreshUsersFromStore();
   const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`staff-action:${user.id}:${ip}`, 60, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many staff requests. Please slow down." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
 
   if (action === "create-live-session") {
     const courseSlug = String(body.courseSlug || "live-class");
@@ -108,7 +115,14 @@ export async function POST(req: Request) {
     }
 
     const durationRaw = Number(body.durationMin ?? 90);
-    const durationMin = Number.isFinite(durationRaw) ? Math.max(15, Math.round(durationRaw)) : 90;
+    const durationMin = Number.isFinite(durationRaw)
+      ? Math.min(600, Math.max(15, Math.round(durationRaw)))
+      : 90;
+    const rawStartsAt = String(body.startsAt || "").trim();
+    const startsAtMs = rawStartsAt ? Date.parse(rawStartsAt) : NaN;
+    const startsAt = Number.isFinite(startsAtMs)
+      ? new Date(startsAtMs).toISOString()
+      : new Date(Date.now() + 86400000).toISOString();
 
     const session = {
       id: `live-${crypto.randomUUID().slice(0, 8)}`,
@@ -119,7 +133,7 @@ export async function POST(req: Request) {
         String(body.description || "Staff-led live attack and defense session"),
         300
       ),
-      startsAt: String(body.startsAt || new Date(Date.now() + 86400000).toISOString()),
+      startsAt,
       durationMin,
       platform,
       hostName: sanitizePlainText(String(body.hostName || user.name || "Learnkot Staff"), 80),
