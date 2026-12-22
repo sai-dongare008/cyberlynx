@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Calendar, Clock, ExternalLink, Lock, ShieldCheck, UserPlus, Video } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
@@ -22,6 +23,8 @@ interface LiveSessionView {
 }
 
 export default function LiveClassesPage() {
+  const router = useRouter();
+  const [authReady, setAuthReady] = useState(false);
   const [sessions, setSessions] = useState<LiveSessionView[]>([]);
   const [livePassExpiresAt, setLivePassExpiresAt] = useState<string | null>(null);
   const [remainingText, setRemainingText] = useState<string>("");
@@ -35,23 +38,36 @@ export default function LiveClassesPage() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadSessions = () => {
-    fetch("/api/live")
-      .then((r) => r.json())
+  const loadSessions = useCallback(() => {
+    fetch("/api/live", { cache: "no-store" })
+      .then((r) => {
+        if (r.status === 401) {
+          router.replace("/login?next=/live");
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
       .then((d) => {
+        if (!d) return;
         setSessions(d.sessions || []);
         setLivePassExpiresAt(d.livePassExpiresAt || null);
+        setAuthReady(true);
       })
       .catch(() => {});
-  };
+  }, [router]);
 
   useEffect(() => {
     loadSessions();
+    window.addEventListener("clx-auth-changed", loadSessions);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (typeof window !== "undefined" && window.location.search.includes("register=1")) {
-      const t = setTimeout(() => setCheckoutOpen(true), 0);
-      return () => clearTimeout(t);
+      timer = setTimeout(() => setCheckoutOpen(true), 0);
     }
-  }, []);
+    return () => {
+      window.removeEventListener("clx-auth-changed", loadSessions);
+      if (timer) clearTimeout(timer);
+    };
+  }, [loadSessions]);
 
   useEffect(() => {
     if (!livePassExpiresAt) return;
@@ -76,7 +92,7 @@ export default function LiveClassesPage() {
       clearTimeout(t);
       clearInterval(id);
     };
-  }, [livePassExpiresAt]);
+  }, [livePassExpiresAt, loadSessions]);
 
   async function handleJoin(sessionId: string) {
     setError(null);
@@ -106,7 +122,11 @@ export default function LiveClassesPage() {
       <CyberLynxNav onEnrolClick={() => setCheckoutOpen(true)} />
 
       <main className="relative z-10 mx-auto max-w-[1160px] px-6 pt-28 pb-20 sm:px-10">
-        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        {!authReady ? (
+          <div className="min-h-[40vh]" />
+        ) : (
+          <>
+            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">
               LEARNKOT LIVE CLASS · ZOOM &amp; GOOGLE MEET
@@ -300,6 +320,8 @@ export default function LiveClassesPage() {
               ))}
             </div>
           </div>
+        )}
+          </>
         )}
       </main>
 

@@ -92,6 +92,7 @@ export default function CyberLynxLanding() {
       ];
 
       transitions.forEach((step) => {
+        if (!document.querySelector(step.trigger)) return;
         ScrollTrigger.create({
           trigger: step.trigger,
           start: "top 65%",
@@ -127,7 +128,7 @@ export default function CyberLynxLanding() {
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
-  }, []);
+  }, [signedInUser]);
 
   return (
     <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -162,24 +163,44 @@ export default function CyberLynxLanding() {
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link
-                href="/live"
-                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                EXPLORE LIVE CLASS
-              </Link>
-              <Link
-                href="/material"
-                className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
-              >
-                STUDY MATERIAL
-              </Link>
+              {signedInUser ? (
+                <>
+                  <Link
+                    href="/courses"
+                    className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    EXPLORE COURSES
+                  </Link>
+                  <Link
+                    href="/live"
+                    className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+                  >
+                    LIVE CLASS
+                  </Link>
+                  <Link
+                    href="/material"
+                    className="rounded-full border border-slate-300 bg-white/90 px-5 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+                  >
+                    STUDY MATERIAL
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href="/login?next=/"
+                  className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
+                >
+                  <User className="h-4 w-4" />
+                  SIGN IN TO PORTAL
+                </Link>
+              )}
             </div>
           </div>
         </section>
 
-        {/* 1. COURSES SECTION */}
+        {signedInUser && (
+          <>
+            {/* 1. COURSES SECTION */}
         <section
           id="courses"
           className="mx-auto flex min-h-[92vh] max-w-[1320px] items-center px-6 py-24 sm:px-10"
@@ -308,6 +329,8 @@ export default function CyberLynxLanding() {
             </div>
           </div>
         </section>
+          </>
+        )}
 
         {/* 3. LOGIN SECTION — Swirling 3D NEBULA */}
         <section
@@ -328,11 +351,18 @@ export default function CyberLynxLanding() {
             <p className="mx-auto max-w-[500px] text-[15px] text-slate-600">
               {signedInUser
                 ? `Welcome back, ${signedInUser.name}.`
-                : "Sign in or register to unlock Live Class and Material."}
+                : "Sign in with Google to unlock Courses, Live Class, and Material."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               {signedInUser ? (
                 <>
+                  <Link
+                    href="/courses"
+                    className="rounded-full border border-slate-300 bg-white/90 px-6 py-3 text-[11px] font-semibold tracking-[0.16em] text-slate-700 uppercase shadow-sm transition hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+                  >
+                    <BookOpen className="mr-1.5 inline h-4 w-4" />
+                    COURSES
+                  </Link>
                   <Link
                     href="/live"
                     className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
@@ -346,6 +376,13 @@ export default function CyberLynxLanding() {
                   >
                     OPEN MATERIAL
                   </Link>
+                  <Link
+                    href="/student"
+                    className="rounded-full border border-[#6D4AFF]/30 bg-[#6D4AFF]/10 px-6 py-3 text-[11px] font-semibold tracking-[0.16em] text-[#6D4AFF] uppercase transition hover:bg-[#6D4AFF]/15"
+                  >
+                    <ShieldCheck className="mr-1.5 inline h-4 w-4" />
+                    STUDENT PORTAL
+                  </Link>
                 </>
               ) : (
                 <Link
@@ -353,7 +390,7 @@ export default function CyberLynxLanding() {
                   className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
                 >
                   <User className="h-4 w-4" />
-                  SIGN IN / REGISTER
+                  SIGN IN WITH GOOGLE
                 </Link>
               )}
             </div>

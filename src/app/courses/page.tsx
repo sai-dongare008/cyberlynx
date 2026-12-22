@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BookOpen, Clock, Layers, Lock, Play, ShieldCheck } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxNav } from "@/components/CyberLynxNav";
@@ -23,26 +24,34 @@ interface CourseView {
 }
 
 export default function CoursesPage() {
+  const router = useRouter();
   const [courses, setCourses] = useState<CourseView[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
-  const loadCourses = () => {
+  const loadCourses = useCallback(() => {
     fetch("/api/courses", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { courses: [] }))
+      .then((res) => {
+        if (res.status === 401) {
+          router.replace("/login?next=/courses");
+          return null;
+        }
+        return res.ok ? res.json() : { courses: [] };
+      })
       .then((data) => {
+        if (!data) return;
         setCourses(data.courses || []);
         setLoaded(true);
       })
       .catch(() => setLoaded(true));
-  };
+  }, [router]);
 
   useEffect(() => {
     loadCourses();
     const onAuthChange = () => loadCourses();
     window.addEventListener("clx-auth-changed", onAuthChange);
     return () => window.removeEventListener("clx-auth-changed", onAuthChange);
-  }, []);
+  }, [loadCourses]);
 
   return (
     <div className="relative min-h-screen bg-[#F8FAFC] text-slate-900">

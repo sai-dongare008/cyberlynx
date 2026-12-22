@@ -103,24 +103,28 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
           >
             HOME
           </Link>
-          <Link
-            href="/courses"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
-          >
-            COURSES
-          </Link>
-          <Link
-            href="/live"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
-          >
-            LIVE CLASS
-          </Link>
-          <Link
-            href="/material"
-            className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
-          >
-            MATERIAL
-          </Link>
+          {user && (
+            <>
+              <Link
+                href="/courses"
+                className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+              >
+                COURSES
+              </Link>
+              <Link
+                href="/live"
+                className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+              >
+                LIVE CLASS
+              </Link>
+              <Link
+                href="/material"
+                className="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase transition-colors hover:text-slate-950"
+              >
+                MATERIAL
+              </Link>
+            </>
+          )}
 
           {user ? (
             <div className="flex items-center gap-2.5">
@@ -173,27 +177,31 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
             >
               Home
             </Link>
-            <Link
-              href="/courses"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
-            >
-              Courses
-            </Link>
-            <Link
-              href="/live"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
-            >
-              Live Class
-            </Link>
-            <Link
-              href="/material"
-              onClick={() => setMobileOpen(false)}
-              className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
-            >
-              Material
-            </Link>
+            {user && (
+              <>
+                <Link
+                  href="/courses"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+                >
+                  Courses
+                </Link>
+                <Link
+                  href="/live"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+                >
+                  Live Class
+                </Link>
+                <Link
+                  href="/material"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold tracking-[0.16em] text-slate-700 uppercase"
+                >
+                  Material
+                </Link>
+              </>
+            )}
             {user ? (
               <>
                 <Link

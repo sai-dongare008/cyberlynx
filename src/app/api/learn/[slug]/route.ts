@@ -32,9 +32,10 @@ export async function GET(
   }
 
   const user = await getAuthenticatedUser(req);
-  const unlocked = user
-    ? await hasVerifiedActiveEnrollment(user.id, slug, user.role)
-    : false;
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  const unlocked = await hasVerifiedActiveEnrollment(user.id, slug, user.role);
 
   const courseVideos = isUnifiedMaterial
     ? store.videos

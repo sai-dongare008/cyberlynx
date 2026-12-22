@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Download,
@@ -60,6 +61,7 @@ interface LearnResponse {
 }
 
 export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
+  const router = useRouter();
   const [data, setData] = useState<LearnResponse | null>(null);
   const [activeTab, setActiveTab] = useState<"lectures" | "materials">(
     "lectures"
@@ -87,9 +89,16 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
     let active = true;
     const loadMaterial = () => {
       fetch(`/api/learn/${slug}`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
+        .then((r) => {
+          if (r.status === 401) {
+            const targetPath = slug === "live-class" ? "/material" : `/learn/${slug}`;
+            router.replace(`/login?next=${encodeURIComponent(targetPath)}`);
+            return null;
+          }
+          return r.ok ? r.json() : null;
+        })
         .then((d: LearnResponse | null) => {
-          if (!active) return;
+          if (!active || !d) return;
           setData(d);
           if (d?.videos?.[0]) setCurrentTime(d.videos[0].positionSec || 0);
         })
@@ -101,7 +110,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
       active = false;
       window.removeEventListener("clx-auth-changed", loadMaterial);
     };
-  }, [slug]);
+  }, [slug, router]);
 
   useEffect(() => {
     const id = setInterval(() => {

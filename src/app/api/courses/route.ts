@@ -8,6 +8,9 @@ import {
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const store = await ensureStoreReady();
 
   const publishedCourses = store.courses.filter(
