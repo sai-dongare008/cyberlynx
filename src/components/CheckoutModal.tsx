@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { PlanType } from "@/lib/db";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 import { toSafeExternalUrl } from "@/lib/safe-url";
 
 interface CheckoutModalProps {
@@ -146,14 +147,14 @@ function CheckoutModalInner({
   } | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/csrf")
+    fetch("/api/auth/csrf", { credentials: "same-origin", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.csrfToken) setCsrfToken(d.csrfToken);
       })
       .catch(() => {});
 
-    fetch("/api/auth/me")
+    fetchWithAuthRefresh("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const mob = String(d?.user?.mobileNumber || "").replace(/\D/g, "");
@@ -162,7 +163,7 @@ function CheckoutModalInner({
       })
       .catch(() => {});
 
-    fetch("/api/payments/create-order")
+    fetchWithAuthRefresh("/api/payments/create-order")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.upipay) setGatewaySummary(d.upipay);
@@ -183,7 +184,10 @@ function CheckoutModalInner({
 
   const ensureCsrfToken = async (): Promise<string> => {
     if (csrfToken) return csrfToken;
-    const csrfRes = await fetch("/api/auth/csrf");
+    const csrfRes = await fetch("/api/auth/csrf", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
     const csrfData = await csrfRes.json().catch(() => ({}));
     const token = csrfData?.csrfToken || "";
     setCsrfToken(token);
@@ -202,11 +206,11 @@ function CheckoutModalInner({
     setPendingMessage(null);
     try {
       const token = await ensureCsrfToken();
-      const res = await fetch("/api/payments/verify", {
+      const res = await fetchWithAuthRefresh("/api/payments/verify", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-csrf-token": token,
+          "x-clx-csrf": token,
         },
         body: JSON.stringify({
           gateway: "UPIPAY",
@@ -248,11 +252,11 @@ function CheckoutModalInner({
     try {
       const token = await ensureCsrfToken();
       const idempotencyKey = createOrderIdempotencyKey();
-      const res = await fetch("/api/payments/create-order", {
+      const res = await fetchWithAuthRefresh("/api/payments/create-order", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-csrf-token": token,
+          "x-clx-csrf": token,
         },
         body: JSON.stringify({
           courseSlug: currentPlan.courseSlug,
