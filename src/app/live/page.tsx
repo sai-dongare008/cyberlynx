@@ -37,6 +37,11 @@ export default function LiveClassesPage() {
     signature?: string;
     meetingNumber?: string;
   } | null>(null);
+  const [paymentBanner, setPaymentBanner] = useState<{
+    kind: "success" | "pending" | "error";
+    text: string;
+    paymentId?: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
@@ -62,8 +67,41 @@ export default function LiveClassesPage() {
     loadSessions();
     window.addEventListener("clx-auth-changed", loadSessions);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    if (typeof window !== "undefined" && window.location.search.includes("register=1")) {
-      timer = setTimeout(() => setCheckoutOpen(true), 0);
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const paymentParam = sp.get("payment");
+      const paymentIdParam = sp.get("paymentId") || undefined;
+      if (sp.get("register") === "1") {
+        timer = setTimeout(() => setCheckoutOpen(true), 0);
+      } else if (paymentParam === "captured") {
+        timer = setTimeout(
+          () =>
+            setPaymentBanner({
+              kind: "success",
+              text: "UPIPay confirmed! Your live class pass is now active.",
+              paymentId: paymentIdParam,
+            }),
+          0
+        );
+      } else if (paymentParam === "pending") {
+        timer = setTimeout(
+          () =>
+            setPaymentBanner({
+              kind: "pending",
+              text: "Your UPIPay transaction is still confirming. Refresh in a few seconds.",
+            }),
+          0
+        );
+      } else if (paymentParam === "failed") {
+        timer = setTimeout(
+          () =>
+            setPaymentBanner({
+              kind: "error",
+              text: "Your UPIPay transaction did not complete. You can try again anytime.",
+            }),
+          0
+        );
+      }
     }
     return () => {
       window.removeEventListener("clx-auth-changed", loadSessions);
@@ -130,6 +168,27 @@ export default function LiveClassesPage() {
           <div className="min-h-[40vh]" />
         ) : (
           <>
+            {paymentBanner && (
+              <div
+                className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+                  paymentBanner.kind === "success"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : paymentBanner.kind === "pending"
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : "border-red-200 bg-red-50 text-red-700"
+                }`}
+              >
+                <span>{paymentBanner.text}</span>
+                {paymentBanner.paymentId && (
+                  <a
+                    href={`/api/payments/invoice/${encodeURIComponent(paymentBanner.paymentId)}`}
+                    className="font-semibold text-[#7B5CFA] underline"
+                  >
+                    Download GST Invoice
+                  </a>
+                )}
+              </div>
+            )}
             <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D97706] uppercase dark:text-[#F2B84B]">

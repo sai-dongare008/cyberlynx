@@ -113,6 +113,17 @@ interface AdminPayload {
     status: string;
     requestedBy: string;
   }>;
+  upiProofs?: Array<{
+    id: string;
+    studentName: string;
+    studentEmail: string;
+    courseSlug: string;
+    amountInr: number;
+    utrNumber: string;
+    qrReference?: string | null;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    createdAt: string;
+  }>;
   auditLogs: Array<{
     id: string;
     action: string;
@@ -1344,6 +1355,61 @@ export default function AdminPanelPage() {
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  <div className="clx-glass space-y-3 rounded-2xl p-6">
+                    <h2 className="text-xs font-semibold tracking-[0.18em] text-[#D97706] uppercase dark:text-[#F2B84B]">
+                      UPIPay UTR Verification Queue
+                    </h2>
+                    {!data.upiProofs || data.upiProofs.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-white/55">
+                        No manual UPI UTR submissions pending review.
+                      </p>
+                    ) : (
+                      data.upiProofs.map((up) => (
+                        <div
+                          key={up.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-white/10 dark:bg-black/40 dark:text-white"
+                        >
+                          <div>
+                            <div className="font-semibold">
+                              {up.studentEmail} · ₹{(up.amountInr / 100).toLocaleString("en-IN")}
+                            </div>
+                            <div className="font-mono text-[11px] text-slate-500 dark:text-white/60">
+                              UTR: {up.utrNumber} · Course: {up.courseSlug} · Status: {up.status}
+                            </div>
+                          </div>
+                          {up.status === "PENDING" && (
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  runAction(
+                                    { action: "review-upi-proof", proofId: up.id, decision: "APPROVE" },
+                                    `Approved UTR ${up.utrNumber} and activated enrollment.`
+                                  )
+                                }
+                                className="rounded-full bg-[#0D9488] px-3 py-1 font-semibold text-white dark:bg-[#2EE6C5] dark:text-[#05040A]"
+                              >
+                                Approve &amp; Unlock
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  runAction(
+                                    { action: "review-upi-proof", proofId: up.id, decision: "REJECT" },
+                                    `Rejected UTR ${up.utrNumber}.`
+                                  )
+                                }
+                                className="rounded-full border border-red-300 px-3 py-1 text-red-600 dark:border-red-400/40 dark:text-red-300"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
 
                   <div className="clx-glass space-y-3 rounded-2xl p-6">

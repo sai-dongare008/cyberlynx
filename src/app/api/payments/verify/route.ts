@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -22,14 +23,25 @@ import {
   escapeHtml,
   getClientIp,
   hmacSha256Hex,
+  sanitizePlainText,
   verifyPaymentCsrf,
 } from "@/lib/security";
+import {
+  getUpiPayClient,
+  isProductionDeployment,
+  verifyUpiPayPspStatus,
+} from "@/lib/upipay-gateway";
 
 const VerifyPaymentSchema = z.object({
-  gateway: z.enum(["RAZORPAY", "STRIPE"]),
+  gateway: z.enum(["UPIPAY", "RAZORPAY", "STRIPE"]),
   gatewayOrderId: z.string().min(4).max(160),
-  gatewayPaymentId: z.string().min(4).max(160),
-  gatewaySignature: z.string().min(4).max(512),
+  gatewayPaymentId: z.string().min(2).max(160).optional().default("upipay_check"),
+  gatewaySignature: z.string().min(2).max(512).optional().default("upipay_psp"),
+  utrNumber: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{10,24}$/, "Enter a valid 10–24 character UPI UTR reference number")
+    .optional(),
   sandboxAutoSign: z.boolean().optional(),
 });
 
@@ -106,7 +118,131 @@ export async function POST(req: Request) {
 
     let verification: { ok: boolean; reason?: string; chargeId?: string };
 
-    if (order.gateway === "STRIPE") {
+    if (order.gateway === "UPIPAY") {
+      if (order.status === "CAPTURED") {
+        verification = {
+          ok: true,
+          chargeId: order.gatewayPaymentId || order.gatewayOrderId,
+        };
+        signatureToVerify = order.gatewaySignature || "UPIPAY_CAPTURED";
+      } else if (getUpiPayClient()) {
+        const pspCheck = await verifyUpiPayPspStatus({
+          orderId: order.gatewayOrderId,
+          expectedAmountInrPaise: order.amountInr,
+        });
+        if (pspCheck.status === "PENDING") {
+          return NextResponse.json(
+            {
+              verified: false,
+              pending: true,
+              error:
+                "Payment is still pending confirmation in your UPI app. Complete payment and click Check Status again.",
+            },
+            { status: 202 }
+          );
+        }
+        if (pspCheck.status === "FAILED") {
+          verification = {
+            ok: false,
+            reason: "UPIPay PSP reported payment failed",
+          };
+        } else {
+          signatureToVerify = "UPIPAY_PSP_STATUS_CONFIRMED";
+          verification = {
+            ok: true,
+            chargeId: pspCheck.transactionId || order.gatewayOrderId,
+          };
+        }
+      } else if (process.env.UPI_MERCHANT_VPA?.trim()) {
+        const utr = parsed.data.utrNumber?.trim();
+        if (!utr) {
+          return NextResponse.json(
+            { error: "Enter the 12-digit UPI UTR / transaction reference from your UPI app." },
+            { status: 400 }
+          );
+        }
+        const duplicateUtr = store.upiProofs.some(
+          (p) => p.utrNumber.toLowerCase() === utr.toLowerCase() && p.status !== "REJECTED"
+        );
+        if (duplicateUtr) {
+          return NextResponse.json(
+            { error: "This UTR reference has already been submitted." },
+            { status: 409 }
+          );
+        }
+        const existingOrderProof = store.upiProofs.find(
+          (p) => p.qrReference === order.gatewayOrderId && p.status === "PENDING"
+        );
+        if (existingOrderProof) {
+          return NextResponse.json(
+            {
+              verified: false,
+              pendingReview: true,
+              proofId: existingOrderProof.id,
+              message:
+                "A UTR reference is already queued for verification for this order.",
+            },
+            { status: 202 }
+          );
+        }
+
+        const proof = {
+          id: `upi-${crypto.randomUUID()}`,
+          userId: user.id,
+          studentName: sanitizePlainText(user.name, 100),
+          studentEmail: user.email,
+          courseSlug: order.courseSlug,
+          amountInr: order.amountInr,
+          utrNumber: sanitizePlainText(utr, 32),
+          qrReference: order.gatewayOrderId,
+          imageSha256: null,
+          screenshotLink: null,
+          storedFileName: null,
+          status: "PENDING" as const,
+          reviewedBy: null,
+          createdAt: new Date().toISOString(),
+        };
+        store.upiProofs.unshift(proof);
+        await flushStoreToSupabase(store);
+
+        await recordAuditLog({
+          actorId: user.id,
+          actorEmail: user.email,
+          action: "UPI_UTR_SUBMITTED",
+          resource: "UpiProof",
+          resourceId: proof.id,
+          ipAddress: ip,
+          details: `Submitted UTR ${utr} for order ${order.gatewayOrderId} (pending admin review)`,
+        });
+
+        return NextResponse.json(
+          {
+            verified: false,
+            pendingReview: true,
+            proofId: proof.id,
+            message:
+              "UTR reference submitted. Enrollment activates automatically once verified.",
+          },
+          { status: 202 }
+        );
+      } else if (
+        isLocalDevOnly &&
+        !isProductionDeployment() &&
+        parsed.data.sandboxAutoSign === true
+      ) {
+        signatureToVerify = "UPIPAY_DEV_SANDBOX";
+        verification = {
+          ok: true,
+          chargeId: `upipay_sandbox_${crypto.randomBytes(6).toString("hex")}`,
+        };
+      } else {
+        verification = {
+          ok: false,
+          reason:
+            "UPIPay PSP credentials are not configured on this deployment.",
+        };
+      }
+    } else if (order.gateway === "STRIPE") {
       const expectedMinor =
         order.currency === "USD" ? order.amountUsd : order.amountInr;
       verification = await verifyStripeLiveCapture({

@@ -16,6 +16,7 @@ import {
   verifyCsrfOrigin,
 } from "@/lib/security";
 import { isFirebaseDbConfigured } from "@/lib/firebase-server";
+import { finalizeCapturedPayment } from "@/lib/payments";
 import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 export async function GET(req: Request) {
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
       activeEnrollments: store.enrollments.filter((e) => e.status === "ACTIVE").length,
       totalRevenueInr,
       pendingRefunds: store.refunds.filter((r) => r.status === "REQUESTED").length,
+      pendingUpiProofs: store.upiProofs.filter((p) => p.status === "PENDING").length,
       totalAttendance: store.attendance.length,
       totalVideos: store.videos.length,
       totalLiveSessions: store.liveSessions.length,
@@ -57,6 +59,7 @@ export async function GET(req: Request) {
     enrollments: store.enrollments,
     payments: store.payments,
     refunds: store.refunds,
+    upiProofs: store.upiProofs,
     coupons: store.coupons,
     liveSessions: store.liveSessions,
     auditLogs: store.auditLogs.slice(0, 60),
@@ -601,6 +604,46 @@ export async function POST(req: Request) {
       details: `Revoked enrollment ${enr.id} (${enr.courseSlug})`,
     });
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "review-upi-proof") {
+    const proofId = String(body?.proofId || "");
+    const decision = body?.decision === "REJECT" ? "REJECTED" : "APPROVED";
+    const proof = store.upiProofs.find((p) => p.id === proofId);
+    if (!proof) {
+      return NextResponse.json({ error: "UPI proof not found" }, { status: 404 });
+    }
+    if (proof.status !== "PENDING") {
+      return NextResponse.json({ error: "UPI proof has already been reviewed" }, { status: 409 });
+    }
+
+    proof.status = decision;
+    proof.reviewedBy = user.email;
+
+    if (decision === "APPROVED" && proof.qrReference) {
+      await finalizeCapturedPayment({
+        gatewayOrderId: proof.qrReference,
+        gatewayPaymentId: proof.utrNumber,
+        gatewaySignature: "ADMIN_VERIFIED_UTR",
+        actorId: user.id,
+        actorEmail: user.email,
+        ipAddress: ip,
+      });
+    } else {
+      await flushStoreToSupabase(store);
+    }
+
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: `ADMIN_UPI_PROOF_${decision}`,
+      resource: "UpiProof",
+      resourceId: proof.id,
+      ipAddress: ip,
+      details: `${decision} UPI UTR ${proof.utrNumber} (${proof.studentEmail})`,
+    });
+
+    return NextResponse.json({ proof });
   }
 
   return NextResponse.json({ error: "Unsupported admin action" }, { status: 400 });

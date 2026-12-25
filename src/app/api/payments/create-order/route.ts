@@ -10,14 +10,27 @@ import {
   verifyPaymentCsrf,
 } from "@/lib/security";
 
+import { getUpiPayGatewaySummary } from "@/lib/upipay-gateway";
+
 const CreateOrderSchema = z.object({
   courseSlug: z.string().min(2).max(100),
   planType: z.enum(["ONE_TIME", "INSTALLMENT", "MONTHLY", "YEARLY", "LIVE_24H"]),
   currency: z.enum(["INR", "USD"]).default("INR"),
-  gateway: z.enum(["RAZORPAY", "STRIPE"]).default("RAZORPAY"),
+  gateway: z.enum(["UPIPAY", "RAZORPAY", "STRIPE"]).default("UPIPAY"),
   couponCode: z.string().max(40).optional(),
+  customerPhone: z.string().max(20).optional(),
   idempotencyKey: z.string().min(8).max(120),
 });
+
+export async function GET(req: Request) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  return NextResponse.json({
+    upipay: getUpiPayGatewaySummary(),
+  });
+}
 
 export async function POST(req: Request) {
   const cookieStore = await cookies();
@@ -52,9 +65,19 @@ export async function POST(req: Request) {
       );
     }
 
+    const siteOrigin = new URL(req.url).origin;
+    const resolvedOrigin =
+      process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ||
+      (process.env.VERCEL_URL?.trim()
+        ? `https://${process.env.VERCEL_URL.trim().replace(/\/+$/, "")}`
+        : siteOrigin);
+
     const result = await createServerPaymentOrder({
       userId: user.id,
       userEmail: user.email,
+      userName: user.name,
+      customerPhone: parsed.data.customerPhone || user.mobileNumber || null,
+      siteOrigin: resolvedOrigin,
       courseSlug: parsed.data.courseSlug,
       gateway: parsed.data.gateway,
       planType: parsed.data.planType,
@@ -74,6 +97,7 @@ export async function POST(req: Request) {
       gateway: result.payment.gateway,
       mode: result.mode,
       publicKey: result.publicKey,
+      upiPay: result.upiPaySession,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Could not create order";

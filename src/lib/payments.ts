@@ -179,8 +179,11 @@ export function verifySignedQrChallenge(params: {
 export async function createServerPaymentOrder(params: {
   userId: string;
   userEmail: string;
+  userName?: string;
+  customerPhone?: string | null;
+  siteOrigin?: string;
   courseSlug: string;
-  gateway: "RAZORPAY" | "STRIPE";
+  gateway: "UPIPAY" | "RAZORPAY" | "STRIPE";
   planType: PlanType;
   currency: "INR" | "USD";
   couponCode?: string | null;
@@ -194,6 +197,34 @@ export async function createServerPaymentOrder(params: {
     (p) => p.idempotencyKey === params.idempotencyKey && p.userId === params.userId
   );
   if (existing) {
+    if (existing.gateway === "UPIPAY") {
+      if (existing.status === "CREATED") {
+        const { initiateUpiPayCheckout } = await import("./upipay-gateway");
+        const upiPaySession = await initiateUpiPayCheckout({
+          orderId: existing.gatewayOrderId,
+          amountInrPaise: existing.amountInr,
+          courseSlug: existing.courseSlug,
+          customerName: params.userName || "Learnkot Student",
+          customerEmail: params.userEmail,
+          customerPhone: params.customerPhone,
+          idempotencyKey: existing.idempotencyKey,
+          siteOrigin: params.siteOrigin || "http://localhost:3000",
+        });
+        return {
+          payment: existing,
+          mode: upiPaySession.mode === "DEV_SANDBOX" ? ("sandbox" as const) : ("live" as const),
+          publicKey: "",
+          upiPaySession,
+        };
+      }
+      return {
+        payment: existing,
+        mode: "live" as const,
+        publicKey: "",
+        upiPaySession: null,
+      };
+    }
+
     return {
       payment: existing,
       mode:
@@ -206,6 +237,7 @@ export async function createServerPaymentOrder(params: {
         params.gateway === "RAZORPAY"
           ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || ""
           : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
+      upiPaySession: null,
     };
   }
 
@@ -219,8 +251,23 @@ export async function createServerPaymentOrder(params: {
 
   let gatewayOrderId = "";
   let mode: "live" | "sandbox" = "sandbox";
+  let upiPaySession: import("./upipay-gateway").UpiPayInitiatedSession | null = null;
 
-  if (
+  if (params.gateway === "UPIPAY") {
+    gatewayOrderId = `CLX_ORD_${crypto.randomBytes(8).toString("hex")}`;
+    const { initiateUpiPayCheckout } = await import("./upipay-gateway");
+    upiPaySession = await initiateUpiPayCheckout({
+      orderId: gatewayOrderId,
+      amountInrPaise: pricing.amountInrPaise,
+      courseSlug: pricing.course.slug,
+      customerName: params.userName || "Learnkot Student",
+      customerEmail: params.userEmail,
+      customerPhone: params.customerPhone,
+      idempotencyKey: params.idempotencyKey,
+      siteOrigin: params.siteOrigin || "http://localhost:3000",
+    });
+    mode = upiPaySession.mode === "DEV_SANDBOX" ? "sandbox" : "live";
+  } else if (
     params.gateway === "RAZORPAY" &&
     process.env.RAZORPAY_KEY_ID &&
     process.env.RAZORPAY_KEY_SECRET
@@ -313,7 +360,10 @@ export async function createServerPaymentOrder(params: {
         ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
           process.env.RAZORPAY_KEY_ID ||
           "rzp_test_cyberlynx_sandbox"
-        : process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "pk_test_cyberlynx_sandbox",
+        : params.gateway === "STRIPE"
+        ? process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "pk_test_cyberlynx_sandbox"
+        : "",
+    upiPaySession,
   };
 }
 

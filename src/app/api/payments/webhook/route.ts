@@ -9,6 +9,12 @@ import {
 import { finalizeCapturedPayment } from "@/lib/payments";
 import { getClientIp, hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
 
+import {
+  getUpiPayClient,
+  getUpiPayGatewaySummary,
+  verifyUpiPayPspStatus,
+} from "@/lib/upipay-gateway";
+
 function isProdEnv(): boolean {
   return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
 }
@@ -24,8 +30,111 @@ export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
   const razorpaySig = req.headers.get("x-razorpay-signature");
   const stripeSig = req.headers.get("stripe-signature");
+  const phonePeVerifySig = req.headers.get("x-verify");
+  const authHeaderSig = req.headers.get("authorization");
 
   const store = await ensureStoreReady();
+
+  // 0. UPIPay Webhook Verification (PhonePe PG v2, PhonePe v1, Paytm)
+  const upiClient = getUpiPayClient();
+  const upiSummary = getUpiPayGatewaySummary();
+  const isPaytmPayload =
+    upiSummary.provider === "paytm" &&
+    (rawBody.includes("CHECKSUMHASH") || rawBody.includes("ORDERID"));
+
+  if (upiClient && (phonePeVerifySig || authHeaderSig || isPaytmPayload)) {
+    const signature = phonePeVerifySig || authHeaderSig || "";
+    try {
+      const unverifiedOrderId = (() => {
+        try {
+          const parsed = JSON.parse(rawBody) as Record<string, unknown>;
+          const payloadObj = parsed?.payload as Record<string, unknown> | undefined;
+          return String(
+            parsed?.orderId ||
+              parsed?.ORDERID ||
+              parsed?.merchantTransactionId ||
+              payloadObj?.merchantOrderId ||
+              payloadObj?.orderId ||
+              ""
+          );
+        } catch {
+          const params = new URLSearchParams(rawBody);
+          return String(params.get("ORDERID") || params.get("orderId") || "");
+        }
+      })();
+
+      const matchedOrder = unverifiedOrderId
+        ? store.payments.find((p) => p.gatewayOrderId === unverifiedOrderId)
+        : undefined;
+
+      const event = upiClient.verifyWebhook(rawBody, signature, {
+        ...(matchedOrder ? { expectedAmount: matchedOrder.amountInr } : {}),
+      });
+
+      if (!event.verified) {
+        return NextResponse.json(
+          { error: "Invalid UPIPay webhook signature" },
+          { status: 401 }
+        );
+      }
+
+      const eventId = `upipay_${event.status}_${event.orderId}_${event.transactionId || "notx"}`;
+      if (store.webhookEvents.some((e) => e.eventId === eventId)) {
+        return NextResponse.json({ received: true, idempotentDuplicate: true });
+      }
+
+      const paymentRecord = store.payments.find(
+        (p) => p.gatewayOrderId === event.orderId && p.gateway === "UPIPAY"
+      );
+
+      if (paymentRecord) {
+        // Authoritative checkStatus() confirmation per UPIPay security best practices
+        const pspCheck = await verifyUpiPayPspStatus({
+          orderId: paymentRecord.gatewayOrderId,
+          expectedAmountInrPaise: paymentRecord.amountInr,
+        });
+
+        if (pspCheck.status === "SUCCESS") {
+          await finalizeCapturedPayment({
+            gatewayOrderId: paymentRecord.gatewayOrderId,
+            gatewayPaymentId:
+              pspCheck.transactionId || event.transactionId || paymentRecord.gatewayOrderId,
+            gatewaySignature: "UPIPAY_WEBHOOK_CONFIRMED",
+            ipAddress: ip,
+          });
+        } else if (pspCheck.status === "FAILED" && paymentRecord.status !== "CAPTURED") {
+          paymentRecord.status = "FAILED";
+          paymentRecord.failureReason = "Payment declined via UPIPay PSP";
+          paymentRecord.updatedAt = new Date().toISOString();
+        }
+      }
+
+      store.webhookEvents.push({
+        id: `wh-${crypto.randomUUID()}`,
+        gateway: "UPIPAY",
+        eventId,
+        eventType: `upipay.${event.status.toLowerCase()}`,
+        processedAt: new Date().toISOString(),
+      });
+      await flushStoreToSupabase(store);
+
+      await recordAuditLog({
+        action: "WEBHOOK_PROCESSED",
+        resource: "PaymentWebhook",
+        resourceId: eventId,
+        ipAddress: ip,
+        details: `UPIPay (${upiClient.provider}) webhook ${event.status} for ${event.orderId}`,
+      });
+
+      return NextResponse.json({ received: true });
+    } catch (err) {
+      console.error("UPIPay webhook verification failed:", err);
+      return NextResponse.json(
+        { error: "Invalid UPIPay webhook signature or payload" },
+        { status: 401 }
+      );
+    }
+  }
 
   // 1. Razorpay Webhook Verification
   if (razorpaySig) {
