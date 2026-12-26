@@ -67,7 +67,7 @@ export function CyberLynxLogo() {
           target="_blank"
           rel="noopener noreferrer"
           style={{ fontFamily: "var(--font-playfair), var(--font-syne), Georgia, serif" }}
-          className="-mt-0.5 bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[11px] leading-tight font-semibold italic tracking-[0.04em] text-transparent transition-opacity hover:opacity-80"
+          className="-mt-0.5 bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[9px] leading-none font-semibold italic tracking-[0.04em] text-transparent transition-opacity hover:opacity-80"
         >
           Sai Dongare
         </a>

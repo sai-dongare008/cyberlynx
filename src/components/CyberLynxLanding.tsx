@@ -413,7 +413,7 @@ export default function CyberLynxLanding() {
               target="_blank"
               rel="noopener noreferrer"
               style={{ fontFamily: "var(--font-playfair), var(--font-syne), Georgia, serif" }}
-              className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[13px] font-semibold italic tracking-[0.03em] text-transparent transition-opacity hover:opacity-80"
+              className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[10px] font-semibold italic tracking-[0.04em] text-transparent transition-opacity hover:opacity-80"
             >
               Sai Dongare
             </a>
