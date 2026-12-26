@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { SignJWT, jwtVerify } from "jose";
+import { EncryptJWT, jwtDecrypt, SignJWT, jwtVerify } from "jose";
 import {
   ensureStoreReady,
   flushStoreToSupabase,
@@ -10,12 +10,14 @@ import {
 } from "@/lib/db";
 import { sha256Hex } from "@/lib/security";
 
-export const ACCESS_COOKIE_NAME = "clx_access_token";
-export const REFRESH_COOKIE_NAME = "clx_refresh_token";
-
 function isProdEnv(): boolean {
   return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
 }
+
+export const ACCESS_COOKIE_NAME = isProdEnv() ? "__Host-_s" : "_s";
+export const REFRESH_COOKIE_NAME = "_rt";
+export const LEGACY_ACCESS_COOKIE_NAME = "clx_access_token";
+export const LEGACY_REFRESH_COOKIE_NAME = "clx_refresh_token";
 
 function getAccessSecret(): Uint8Array {
   const secret = process.env.JWT_ACCESS_SECRET;
@@ -43,18 +45,22 @@ export interface AccessTokenPayload {
   emailVerified: boolean;
 }
 
+function getAccessEncryptionKey(): Uint8Array {
+  return crypto.createHash("sha256").update(getAccessSecret()).digest();
+}
+
 export async function signAccessToken(user: DbUser): Promise<string> {
-  return new SignJWT({
+  return new EncryptJWT({
     email: user.email,
     name: user.name,
     role: user.role,
     emailVerified: user.emailVerified,
   })
-    .setProtectedHeader({ alg: "HS256" })
+    .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setSubject(user.id)
     .setIssuedAt()
     .setExpirationTime("1h")
-    .sign(getAccessSecret());
+    .encrypt(getAccessEncryptionKey());
 }
 
 export async function signRefreshToken(
@@ -73,8 +79,9 @@ export async function verifyAccessToken(
   token: string
 ): Promise<AccessTokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getAccessSecret(), {
-      algorithms: ["HS256"],
+    const { payload } = await jwtDecrypt(token, getAccessEncryptionKey(), {
+      keyManagementAlgorithms: ["dir"],
+      contentEncryptionAlgorithms: ["A256GCM"],
     });
     if (!payload.sub || typeof payload.email !== "string") return null;
     return {
@@ -145,8 +152,24 @@ export async function setAuthCookies(
     httpOnly: true,
     secure: isProd,
     sameSite: "lax",
-    path: "/",
+    path: "/api/auth",
     maxAge: 60 * 60 * 24 * 14,
+  });
+
+  // Remove legacy descriptive cookie names if present on returning browsers
+  cookieStore.set(LEGACY_ACCESS_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  cookieStore.set(LEGACY_REFRESH_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
   });
 }
 
@@ -161,6 +184,20 @@ export async function clearAuthCookies(): Promise<void> {
     maxAge: 0,
   });
   cookieStore.set(REFRESH_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/api/auth",
+    maxAge: 0,
+  });
+  cookieStore.set(LEGACY_ACCESS_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  cookieStore.set(LEGACY_REFRESH_COOKIE_NAME, "", {
     httpOnly: true,
     secure: isProd,
     sameSite: "lax",

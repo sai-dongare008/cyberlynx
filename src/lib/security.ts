@@ -148,7 +148,10 @@ function pathBasename(value: string): string {
   return normalized.split("/").pop() || "";
 }
 
-export const CSRF_NONCE_COOKIE = "clx_csrf_nonce";
+export const CSRF_NONCE_COOKIE =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)
+    ? "__Host-_cs"
+    : "_cs";
 
 /**
  * Generates an HttpOnly nonce + HMAC-signed double-submit CSRF token bound to expiry.

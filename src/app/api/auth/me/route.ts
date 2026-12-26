@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import {
   getAuthenticatedUser,
   issueSessionTokens,
+  LEGACY_REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   setAuthCookies,
   verifyRefreshToken,
@@ -20,7 +21,9 @@ export async function GET(req: Request) {
 
   if (!user && !req.headers.get("authorization")) {
     const cookieStore = await cookies();
-    const rawRefresh = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+    const rawRefresh =
+      cookieStore.get(REFRESH_COOKIE_NAME)?.value ??
+      cookieStore.get(LEGACY_REFRESH_COOKIE_NAME)?.value;
     if (rawRefresh) {
       const decoded = await verifyRefreshToken(rawRefresh);
       if (decoded) {

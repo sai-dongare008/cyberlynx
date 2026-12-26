@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   clearAuthCookies,
   issueSessionTokens,
+  LEGACY_REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   setAuthCookies,
   verifyRefreshToken,
@@ -25,7 +26,9 @@ export async function POST(req: Request) {
   }
 
   const cookieStore = await cookies();
-  const rawToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+  const rawToken =
+    cookieStore.get(REFRESH_COOKIE_NAME)?.value ??
+    cookieStore.get(LEGACY_REFRESH_COOKIE_NAME)?.value;
   if (!rawToken) {
     return NextResponse.json({ error: "Missing refresh token" }, { status: 401 });
   }

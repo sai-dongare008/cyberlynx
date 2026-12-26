@@ -180,6 +180,8 @@ interface AuthedRequest extends Request {
 
 async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   const token =
+    req.cookies?.["__Host-_s"] ||
+    req.cookies?._s ||
     req.cookies?.clx_access_token ||
     req.header("authorization")?.replace(/^Bearer\s+/i, "");
 
