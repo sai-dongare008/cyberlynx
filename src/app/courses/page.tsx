@@ -173,6 +173,7 @@ export default function CoursesPage() {
         }}
         defaultCourseSlug={selectedSlug || "live-class"}
         defaultPlanType="ONE_TIME"
+        defaultPriceInr={courses.find((c) => c.slug === selectedSlug)?.priceInr}
       />
     </div>
   );

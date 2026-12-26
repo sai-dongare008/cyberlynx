@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 
 type StaffTab = "overview" | "live" | "lectures" | "materials" | "students";
 
@@ -118,7 +119,7 @@ export default function StaffPortalPage() {
   const [matUrl, setMatUrl] = useState("");
 
   const fetchStaffData = async () => {
-    const res = await fetch("/api/staff", { cache: "no-store" });
+    const res = await fetchWithAuthRefresh("/api/staff", { cache: "no-store" });
     if (!res.ok) {
       setError("Staff sign in required");
       router.replace("/stapmember/login");
@@ -130,7 +131,7 @@ export default function StaffPortalPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/staff", { cache: "no-store" })
+    fetchWithAuthRefresh("/api/staff", { cache: "no-store" })
       .then(async (res) => {
         if (!active) return;
         if (!res.ok) {
@@ -157,7 +158,7 @@ export default function StaffPortalPage() {
 
   async function runAction(payload: Record<string, unknown>, msg: string) {
     setError(null);
-    const res = await fetch("/api/staff", {
+    const res = await fetchWithAuthRefresh("/api/staff", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -185,7 +186,7 @@ export default function StaffPortalPage() {
       if (vidUrl.trim()) fd.append("externalUrl", vidUrl.trim());
       if (vidFile) fd.append("videoFile", vidFile);
 
-      const res = await fetch("/api/admin/upload-video", { method: "POST", body: fd });
+      const res = await fetchWithAuthRefresh("/api/admin/upload-video", { method: "POST", body: fd });
       const json = await res.json();
       if (!res.ok) {
         setNotice(json.error || "Failed to upload recorded lecture");

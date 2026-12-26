@@ -12,7 +12,7 @@ export async function GET() {
   const cookieStore = await cookies();
   cookieStore.set(CSRF_NONCE_COOKIE, pair.nonce, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL),
     sameSite: "lax",
     path: "/",
     maxAge: pair.maxAgeSec,

@@ -147,7 +147,7 @@ export function MaterialStudio({ slug = "live-class" }: { slug?: string }) {
 
   async function saveProgress(markComplete = false) {
     if (!currentVideo || !data?.unlocked) return;
-    const res = await fetch(`/api/learn/${slug}`, {
+    const res = await fetchWithAuthRefresh(`/api/learn/${slug}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

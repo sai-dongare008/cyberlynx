@@ -25,6 +25,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   defaultCourseSlug?: string;
   defaultPlanType?: PlanType;
+  defaultPriceInr?: number;
 }
 
 interface GatewaySummary {
@@ -119,6 +120,7 @@ function CheckoutModalInner({
   onClose,
   defaultCourseSlug = "live-class",
   defaultPlanType = "LIVE_24H",
+  defaultPriceInr = 999,
 }: CheckoutModalProps) {
   const initialPlanKey =
     defaultPlanType === "MONTHLY"
@@ -217,7 +219,7 @@ function CheckoutModalInner({
           label: `Course Enrollment (${defaultCourseSlug})`,
           courseSlug: defaultCourseSlug,
           planType: "ONE_TIME" as PlanType,
-          priceInr: 999,
+          priceInr: defaultPriceInr,
           subtitle: "Instant zero-fee UPI verification via UPIPay",
         }
       : PLAN_LABELS[selectedKey] || PLAN_LABELS["live-24h"];
@@ -598,7 +600,7 @@ function CheckoutModalInner({
               >
                 {defaultPlanType === "ONE_TIME" && defaultCourseSlug !== "live-class" && (
                   <option value="course-custom">
-                    {defaultCourseSlug} — ₹999 (Full Track)
+                    {defaultCourseSlug} — ₹{defaultPriceInr.toLocaleString("en-IN")} (Full Track)
                   </option>
                 )}
                 <option value="live-24h">Live Class Pass — ₹29 (resets in 24h)</option>

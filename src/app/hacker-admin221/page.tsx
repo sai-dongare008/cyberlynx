@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
+import { fetchWithAuthRefresh } from "@/lib/client-auth";
 
 type AdminTab = "overview" | "courses" | "lectures" | "live" | "materials" | "users" | "payments";
 
@@ -202,7 +203,7 @@ export default function AdminPanelPage() {
   const [totpVerifyCode, setTotpVerifyCode] = useState("");
 
   const fetchAdminData = async () => {
-    const res = await fetch("/api/admin");
+    const res = await fetchWithAuthRefresh("/api/admin");
     if (!res.ok) {
       setError("Admin sign in required");
       router.replace("/hacker-admin221/login");
@@ -221,7 +222,7 @@ export default function AdminPanelPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin")
+    fetchWithAuthRefresh("/api/admin")
       .then(async (res) => {
         if (!active) return;
         if (!res.ok) {
@@ -241,7 +242,7 @@ export default function AdminPanelPage() {
 
   async function runAction(payload: Record<string, unknown>, msg: string) {
     setError(null);
-    const res = await fetch("/api/admin", {
+    const res = await fetchWithAuthRefresh("/api/admin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -269,7 +270,7 @@ export default function AdminPanelPage() {
       if (vidUrl.trim()) fd.append("externalUrl", vidUrl.trim());
       if (vidFile) fd.append("videoFile", vidFile);
 
-      const res = await fetch("/api/admin/upload-video", { method: "POST", body: fd });
+      const res = await fetchWithAuthRefresh("/api/admin/upload-video", { method: "POST", body: fd });
       const json = await res.json();
       if (!res.ok) {
         setNotice(json.error || "Failed to upload recorded lecture");
@@ -300,7 +301,7 @@ export default function AdminPanelPage() {
   }
 
   async function start2FASetup() {
-    const res = await fetch("/api/auth/me", {
+    const res = await fetchWithAuthRefresh("/api/auth/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "setup-2fa" }),
@@ -310,7 +311,7 @@ export default function AdminPanelPage() {
   }
 
   async function enable2FA() {
-    const res = await fetch("/api/auth/me", {
+    const res = await fetchWithAuthRefresh("/api/auth/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "enable-2fa", code: totpVerifyCode }),
