@@ -113,6 +113,12 @@ interface AdminPayload {
     status: string;
     requestedBy: string;
   }>;
+  payments?: Array<{
+    id: string;
+    gatewayOrderId: string;
+    status: string;
+    invoiceNumber: string | null;
+  }>;
   upiProofs?: Array<{
     id: string;
     studentName: string;
@@ -1366,7 +1372,11 @@ export default function AdminPanelPage() {
                         No manual UPI UTR submissions pending review.
                       </p>
                     ) : (
-                      data.upiProofs.map((up) => (
+                      data.upiProofs.map((up) => {
+                        const matchedPayment = data.payments?.find(
+                          (p) => p.gatewayOrderId === up.qrReference && p.status === "CAPTURED"
+                        );
+                        return (
                         <div
                           key={up.id}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-white/10 dark:bg-black/40 dark:text-white"
@@ -1377,16 +1387,17 @@ export default function AdminPanelPage() {
                             </div>
                             <div className="font-mono text-[11px] text-slate-500 dark:text-white/60">
                               UTR: {up.utrNumber} · Course: {up.courseSlug} · Status: {up.status}
+                              {matchedPayment?.invoiceNumber ? ` · Invoice: ${matchedPayment.invoiceNumber}` : ""}
                             </div>
                           </div>
-                          {up.status === "PENDING" && (
+                          {up.status === "PENDING" ? (
                             <div className="flex gap-2">
                               <button
                                 type="button"
                                 onClick={() =>
                                   runAction(
                                     { action: "review-upi-proof", proofId: up.id, decision: "APPROVE" },
-                                    `Approved UTR ${up.utrNumber} and activated enrollment.`
+                                    `Approved UTR ${up.utrNumber}, activated enrollment & generated GST invoice.`
                                   )
                                 }
                                 className="rounded-full bg-[#0D9488] px-3 py-1 font-semibold text-white dark:bg-[#2EE6C5] dark:text-[#05040A]"
@@ -1406,9 +1417,17 @@ export default function AdminPanelPage() {
                                 Reject
                               </button>
                             </div>
-                          )}
+                          ) : matchedPayment ? (
+                            <a
+                              href={`/api/payments/invoice/${encodeURIComponent(matchedPayment.id)}`}
+                              className="rounded-full border border-[#6D4AFF]/40 bg-[#6D4AFF]/10 px-3 py-1 font-semibold text-[#6D4AFF] hover:bg-[#6D4AFF]/20"
+                            >
+                              Invoice PDF
+                            </a>
+                          ) : null}
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
 

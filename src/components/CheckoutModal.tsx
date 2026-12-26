@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -140,11 +140,51 @@ function CheckoutModalInner({
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const [checkingInvoice, setCheckingInvoice] = useState(false);
   const [result, setResult] = useState<{
     paymentId: string;
     invoiceNumber: string;
     courseSlug: string;
   } | null>(null);
+
+  const activeOrderId = orderState?.orderId;
+
+  const checkVerificationAndInvoice = useCallback(async () => {
+    if (!activeOrderId || result) return;
+    setCheckingInvoice(true);
+    try {
+      const res = await fetchWithAuthRefresh(
+        `/api/payments/verify?orderId=${encodeURIComponent(activeOrderId)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.verified && data.paymentId) {
+        setPendingMessage(null);
+        setError(null);
+        setResult({
+          paymentId: data.paymentId,
+          invoiceNumber: data.invoiceNumber || data.paymentId,
+          courseSlug: data.courseSlug || "live-class",
+        });
+        window.dispatchEvent(new Event("clx-auth-changed"));
+      } else if (data.status === "REJECTED" || data.status === "FAILED") {
+        setPendingMessage(null);
+        setError(data.error || "Payment verification failed.");
+      }
+    } catch {
+      // ignore transient poll failure
+    } finally {
+      setCheckingInvoice(false);
+    }
+  }, [activeOrderId, result]);
+
+  useEffect(() => {
+    if (!activeOrderId || !pendingMessage || result) return;
+    const id = setInterval(() => {
+      void checkVerificationAndInvoice();
+    }, 5000);
+    return () => clearInterval(id);
+  }, [activeOrderId, pendingMessage, result, checkVerificationAndInvoice]);
 
   useEffect(() => {
     fetch("/api/auth/csrf", { credentials: "same-origin", cache: "no-store" })
@@ -498,9 +538,20 @@ function CheckoutModalInner({
             )}
 
             {pendingMessage && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{pendingMessage}</span>
+              <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="flex items-start gap-2">
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{pendingMessage}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkingInvoice}
+                  onClick={() => void checkVerificationAndInvoice()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3 w-3 ${checkingInvoice ? "animate-spin" : ""}`} />
+                  {checkingInvoice ? "Checking Verification..." : "Check Verification & Generate Invoice"}
+                </button>
               </div>
             )}
 

@@ -48,6 +48,59 @@ const VerifyPaymentSchema = z.object({
 const MAX_ORDER_AGE_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 /**
+ * GET /api/payments/verify?orderId=...
+ * Checks verification & invoice status for an existing order belonging to the current user.
+ */
+export async function GET(req: Request) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const orderId = (searchParams.get("orderId") || "").trim();
+  if (!orderId || orderId.length > 160) {
+    return NextResponse.json({ error: "Valid orderId is required" }, { status: 400 });
+  }
+
+  const store = await ensureStoreReady();
+  const order = store.payments.find(
+    (p) => p.gatewayOrderId === orderId && p.userId === user.id
+  );
+  if (!order) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  if (order.status === "CAPTURED") {
+    return NextResponse.json({
+      verified: true,
+      status: "CAPTURED",
+      paymentId: order.id,
+      invoiceNumber: order.invoiceNumber,
+      courseSlug: order.courseSlug,
+    });
+  }
+
+  const rejectedProof = store.upiProofs.find(
+    (p) => p.qrReference === order.gatewayOrderId && p.status === "REJECTED"
+  );
+  if (rejectedProof || order.status === "FAILED" || order.status === "REFUNDED") {
+    return NextResponse.json({
+      verified: false,
+      status: rejectedProof ? "REJECTED" : order.status,
+      error: rejectedProof
+        ? "Your submitted UTR could not be matched. Please verify the reference and retry."
+        : order.failureReason || "Payment did not complete.",
+    });
+  }
+
+  return NextResponse.json({
+    verified: false,
+    status: "PENDING",
+  });
+}
+
+/**
  * POST /api/payments/verify
  * Strictly verifies Razorpay (HMAC-SHA256 + gateway payment fetch) or Stripe
  * (PaymentIntent status + amount/currency/userId match) before unlocking enrollment.

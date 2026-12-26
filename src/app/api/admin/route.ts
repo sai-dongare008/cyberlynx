@@ -16,7 +16,7 @@ import {
   verifyCsrfOrigin,
 } from "@/lib/security";
 import { isFirebaseDbConfigured } from "@/lib/firebase-server";
-import { finalizeCapturedPayment } from "@/lib/payments";
+import { finalizeCapturedPayment, sendGstInvoiceForPayment } from "@/lib/payments";
 import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 export async function GET(req: Request) {
@@ -626,8 +626,11 @@ export async function POST(req: Request) {
     proof.status = decision;
     proof.reviewedBy = user.email;
 
+    let capturedPaymentId: string | null = null;
+    let invoiceNumber: string | null = null;
+
     if (decision === "APPROVED" && proof.qrReference) {
-      await finalizeCapturedPayment({
+      const finalized = await finalizeCapturedPayment({
         gatewayOrderId: proof.qrReference,
         gatewayPaymentId: proof.utrNumber,
         gatewaySignature: "ADMIN_VERIFIED_UTR",
@@ -635,6 +638,17 @@ export async function POST(req: Request) {
         actorEmail: user.email,
         ipAddress: ip,
       });
+      capturedPaymentId = finalized.payment.id;
+      invoiceNumber = finalized.payment.invoiceNumber;
+
+      if (!finalized.alreadyProcessed) {
+        const owner = store.users.find((u) => u.id === finalized.payment.userId);
+        await sendGstInvoiceForPayment({
+          payment: finalized.payment,
+          studentName: owner?.name || proof.studentName,
+          studentEmail: owner?.email || proof.studentEmail,
+        }).catch(() => {});
+      }
     } else {
       await flushStoreToSupabase(store);
     }
@@ -646,10 +660,12 @@ export async function POST(req: Request) {
       resource: "UpiProof",
       resourceId: proof.id,
       ipAddress: ip,
-      details: `${decision} UPI UTR ${proof.utrNumber} (${proof.studentEmail})`,
+      details: `${decision} UPI UTR ${proof.utrNumber} (${proof.studentEmail})${
+        invoiceNumber ? ` · Invoice ${invoiceNumber}` : ""
+      }`,
     });
 
-    return NextResponse.json({ proof });
+    return NextResponse.json({ proof, paymentId: capturedPaymentId, invoiceNumber });
   }
 
   return NextResponse.json({ error: "Unsupported admin action" }, { status: 400 });

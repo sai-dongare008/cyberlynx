@@ -13,7 +13,8 @@ import {
   PlanType,
   recordAuditLog,
 } from "@/lib/db";
-import { hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
+import { hmacSha256Hex, timingSafeEqualHex, escapeHtml } from "@/lib/security";
+import { sendCyberLynxEmail } from "@/lib/email";
 
 /**
  * Authoritative server-side price calculation (INR paise / USD cents) with coupon validation.
@@ -681,4 +682,40 @@ export async function generateGstInvoicePdf(params: {
   );
 
   return doc.save();
+}
+
+/**
+ * Generates and emails the GST Invoice PDF for a newly captured payment.
+ */
+export async function sendGstInvoiceForPayment(params: {
+  payment: DbPayment;
+  studentName: string;
+  studentEmail: string;
+}): Promise<void> {
+  const store = await ensureStoreReady();
+  const course =
+    store.courses.find((c) => c.slug === params.payment.courseSlug) ??
+    COURSES_CATALOG.find((c) => c.slug === params.payment.courseSlug);
+  const courseTitle = course?.title || params.payment.courseSlug;
+
+  const pdfBytes = await generateGstInvoicePdf({
+    payment: params.payment,
+    studentName: params.studentName,
+    studentEmail: params.studentEmail,
+    courseTitle,
+  });
+
+  await sendCyberLynxEmail({
+    to: params.studentEmail,
+    subject: `Learnkot Tax Invoice ${params.payment.invoiceNumber} — ${courseTitle}`,
+    html: `<p>Hi ${escapeHtml(params.studentName)},</p><p>Your payment is verified and your enrollment in <strong>${escapeHtml(
+      courseTitle
+    )}</strong> is active! Your GST Invoice (${escapeHtml(
+      params.payment.invoiceNumber || ""
+    )}) is attached.</p>`,
+    attachment: {
+      filename: `${params.payment.invoiceNumber || params.payment.id}.pdf`,
+      content: pdfBytes,
+    },
+  });
 }

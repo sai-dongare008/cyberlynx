@@ -6,7 +6,7 @@ import {
   flushStoreToSupabase,
   recordAuditLog,
 } from "@/lib/db";
-import { finalizeCapturedPayment } from "@/lib/payments";
+import { finalizeCapturedPayment, sendGstInvoiceForPayment } from "@/lib/payments";
 import { getClientIp, hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
 
 import {
@@ -95,13 +95,23 @@ export async function POST(req: Request) {
         });
 
         if (pspCheck.status === "SUCCESS") {
-          await finalizeCapturedPayment({
+          const finalized = await finalizeCapturedPayment({
             gatewayOrderId: paymentRecord.gatewayOrderId,
             gatewayPaymentId:
               pspCheck.transactionId || event.transactionId || paymentRecord.gatewayOrderId,
             gatewaySignature: "UPIPAY_WEBHOOK_CONFIRMED",
             ipAddress: ip,
           });
+          if (!finalized.alreadyProcessed) {
+            const owner = store.users.find((u) => u.id === finalized.payment.userId);
+            if (owner) {
+              await sendGstInvoiceForPayment({
+                payment: finalized.payment,
+                studentName: owner.name,
+                studentEmail: owner.email,
+              }).catch(() => {});
+            }
+          }
         } else if (pspCheck.status === "FAILED" && paymentRecord.status !== "CAPTURED") {
           paymentRecord.status = "FAILED";
           paymentRecord.failureReason = "Payment declined via UPIPay PSP";
