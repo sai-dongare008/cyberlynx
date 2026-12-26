@@ -51,12 +51,28 @@ export function CyberLynxLogoMark({ size = 26 }: { size?: number }) {
 
 export function CyberLynxLogo() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
-      <CyberLynxLogoMark size={26} />
-      <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
-        Learn<span className="text-[#6D4AFF]">kot</span>
-      </span>
-    </Link>
+    <div className="group flex items-center gap-2.5">
+      <Link href="/" className="focus:outline-none" aria-label="Learnkot Home">
+        <CyberLynxLogoMark size={28} />
+      </Link>
+      <div className="flex flex-col">
+        <Link
+          href="/"
+          className="text-[16px] leading-tight font-semibold tracking-[-0.02em] text-slate-900 focus:outline-none"
+        >
+          Learn<span className="text-[#6D4AFF]">kot</span>
+        </Link>
+        <a
+          href="https://www.instagram.com/sai_dongare22?cnvx=NGxjNGE5YmFhMHh2"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ fontFamily: "var(--font-playfair), var(--font-syne), Georgia, serif" }}
+          className="-mt-0.5 bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[11px] leading-tight font-semibold italic tracking-[0.04em] text-transparent transition-opacity hover:opacity-80"
+        >
+          Sai Dongare
+        </a>
+      </div>
+    </div>
   );
 }
 
