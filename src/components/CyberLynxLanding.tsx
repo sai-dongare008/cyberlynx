@@ -408,12 +408,15 @@ export default function CyberLynxLanding() {
               Learn<span className="text-[#6D4AFF]">kot</span>
             </span>
             <span className="text-slate-300">·</span>
-            <span
+            <a
+              href="https://www.instagram.com/sai_dongare22?cnvx=NGxjNGE5YmFhMHh2"
+              target="_blank"
+              rel="noopener noreferrer"
               style={{ fontFamily: "var(--font-playfair), var(--font-syne), Georgia, serif" }}
-              className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[13px] font-semibold italic tracking-[0.03em] text-transparent"
+              className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[13px] font-semibold italic tracking-[0.03em] text-transparent transition-opacity hover:opacity-80"
             >
               Sai Dongare
-            </span>
+            </a>
             <span className="text-slate-300">·</span>
             <p className="text-[11px] text-slate-500">
               © {new Date().getFullYear()} All rights reserved.
