@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter, JetBrains_Mono, Syne } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -69,15 +70,21 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Reading x-nonce forces per-request nonce propagation to Next.js inline scripts
+  // and prevents static prerender CDN wildcard CORS headers (CRLX-001, CRLX-002).
+  const reqHeaders = await headers();
+  const nonce = reqHeaders.get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="en"
       data-theme="light"
+      data-csp-nonce={nonce ? "active" : undefined}
       className={`${inter.variable} ${jetbrainsMono.variable} ${syne.variable}`}
     >
       <body className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased transition-colors duration-200 selection:bg-[#6D4AFF]/20 selection:text-slate-900 dark:bg-[#05040A] dark:text-white dark:selection:bg-[#7B5CFA]/40 dark:selection:text-white">

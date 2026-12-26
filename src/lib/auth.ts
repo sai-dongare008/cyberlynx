@@ -53,7 +53,7 @@ export async function signAccessToken(user: DbUser): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuedAt()
-    .setExpirationTime("24h")
+    .setExpirationTime("1h")
     .sign(getAccessSecret());
 }
 
@@ -138,7 +138,7 @@ export async function setAuthCookies(
     secure: isProd,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24,
+    maxAge: 60 * 60,
   });
 
   cookieStore.set(REFRESH_COOKIE_NAME, refreshToken, {

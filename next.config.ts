@@ -2,15 +2,21 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+const cloudfrontHost = process.env.CLOUDFRONT_DOMAIN?.trim();
+const extraMediaSrc =
+  cloudfrontHost && /^[a-zA-Z0-9.-]+$/.test(cloudfrontHost)
+    ? ` https://${cloudfrontHost}`
+    : "";
+
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://apis.google.com https://checkout.razorpay.com https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' https://apis.google.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.razorpay.com https://firebasestorage.googleapis.com https://lh3.googleusercontent.com",
+  "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://storage.googleapis.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://zoom.us https://meet.google.com",
-  "media-src 'self' blob: https://firebasestorage.googleapis.com https:",
+  `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://zoom.us https://meet.google.com",
+  `media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com${extraMediaSrc}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

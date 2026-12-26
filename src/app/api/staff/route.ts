@@ -15,7 +15,10 @@ function isStaffRole(role: string): boolean {
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (!isStaffRole(user.role)) {
     return NextResponse.json({ error: "Staff access required" }, { status: 403 });
   }
 
@@ -77,7 +80,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (!isStaffRole(user.role)) {
     return NextResponse.json({ error: "Staff access required" }, { status: 403 });
   }
 

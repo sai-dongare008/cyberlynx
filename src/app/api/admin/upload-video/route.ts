@@ -27,7 +27,10 @@ export async function POST(req: Request) {
   }
 
   const user = await getAuthenticatedUser(req);
-  if (!user || (user.role !== "ADMIN" && user.role !== "INSTRUCTOR")) {
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (user.role !== "ADMIN" && user.role !== "INSTRUCTOR") {
     return NextResponse.json({ error: "Staff or Admin privileges required" }, { status: 403 });
   }
 

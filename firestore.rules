@@ -1,0 +1,57 @@
+rules_version = '2';
+
+// =============================================================================
+// Assumed Architecture & Security Model — LearnKot / CyberLynx Platform
+// =============================================================================
+//
+// 1. Server-Only Firestore Access:
+//    All Cloud Firestore reads and writes occur exclusively from Next.js
+//    server-side API routes via REST calls authenticated with Google Service
+//    Account OAuth2 credentials (`src/lib/firebase-server.ts`,
+//    `src/lib/firebase-db.ts`). Service-account (admin/server) requests
+//    bypass Firestore Security Rules by design.
+//
+// 2. Browser Client Isolation:
+//    Browser clients (`src/lib/firebase.ts`) initialize ONLY Firebase Auth
+//    (Google Sign-In) and do not import or invoke any Firestore client SDK.
+//    Direct browser SDK or unauthenticated API-key REST access to Firestore
+//    must be completely blocked.
+//
+// 3. Server-Managed Collections (All Locked Down to Client SDKs):
+//    - clx_users           (PII, password hashes, roles, 2FA secrets)
+//    - clx_courses         (Course catalog & pricing metadata)
+//    - clx_videos          (Course video lectures & protected asset refs)
+//    - clx_materials       (Course study materials & protected asset refs)
+//    - clx_live_sessions   (Live session schedules & meeting links)
+//    - clx_enrollments     (User-to-course enrollment records)
+//    - clx_payments        (Payment transactions & gateway metadata)
+//    - clx_refunds         (Refund records & statuses)
+//    - clx_upi_proofs      (Submitted UPI payment verification proofs)
+//    - clx_coupons         (Discount codes & usage constraints)
+//    - clx_certificates    (Issued completion certificates)
+//    - clx_video_progress  (Per-user lecture completion progress)
+//    - clx_quiz_attempts   (Quiz submissions & scores)
+//    - clx_refresh_tokens  (Sensitive auth refresh token records)
+//    - clx_otp_tokens      (Sensitive OTP / verification token records)
+//    - clx_webhook_events  (Payment/gateway webhook audit payloads)
+//    - clx_attendance      (Live session attendance records)
+//    - clx_audit_logs      (Security & administrative audit logs)
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny all direct client SDK and unauthenticated REST access
+    // across every collection, document, and subcollection.
+    //
+    // Why:
+    // - Prevents PII leaks (clx_users), credential/token theft
+    //   (clx_refresh_tokens, clx_otp_tokens), payment/enrollment tampering,
+    //   and unauthorized reads if a client uses the public Firebase Web API key.
+    // - Server-side Next.js routes using service-account Bearer tokens in
+    //   `src/lib/firebase-server.ts` continue to have full administrative access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

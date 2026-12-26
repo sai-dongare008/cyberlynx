@@ -11,5 +11,11 @@
       "firebase-debug.*.log",
       "functions"
     ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }

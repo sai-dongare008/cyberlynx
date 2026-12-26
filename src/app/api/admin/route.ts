@@ -21,7 +21,10 @@ import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
-  if (!user || user.role !== "ADMIN") {
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (user.role !== "ADMIN") {
     return NextResponse.json({ error: "Admin role required" }, { status: 403 });
   }
 
@@ -71,7 +74,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
-  if (!user || user.role !== "ADMIN") {
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (user.role !== "ADMIN") {
     return NextResponse.json({ error: "Admin role required" }, { status: 403 });
   }
 

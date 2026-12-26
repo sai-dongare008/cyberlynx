@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// ==============================================================================
+// CyberLynx / Learnkot — Firebase Cloud Storage Security Rules (Strict Server-Only)
+//
+// All lecture video uploads and signed download URLs are handled strictly
+// server-side via Next.js API routes (/api/admin/upload-video, /api/learn/[slug]).
+// Browser clients never upload to or read directly from Cloud Storage via SDKs.
+//
+// IMPORTANT: Before deploying these rules to Firebase, ensure
+// FIREBASE_SERVICE_ACCOUNT_JSON (or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY)
+// is configured on Vercel / App Hosting so server uploads bypass client rules.
+// ==============================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
