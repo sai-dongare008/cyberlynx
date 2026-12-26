@@ -401,10 +401,23 @@ export default function CyberLynxLanding() {
 
       {/* Clean White Footer */}
       <footer className="relative z-10 border-t border-slate-200 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-6 py-6 text-[11px] text-slate-500 sm:flex-row sm:px-10">
-          <div className="flex items-center gap-2.5">
-            <CyberLynxLogoMark size={20} />
-            <p>© {new Date().getFullYear()} Learnkot. All rights reserved.</p>
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-6 py-5 text-[11px] text-slate-500 sm:flex-row sm:px-10">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <CyberLynxLogoMark size={18} />
+            <span className="font-semibold tracking-tight text-slate-800">
+              Learn<span className="text-[#6D4AFF]">kot</span>
+            </span>
+            <span className="text-slate-300">·</span>
+            <span
+              style={{ fontFamily: "var(--font-playfair), var(--font-syne), Georgia, serif" }}
+              className="bg-gradient-to-r from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-[13px] font-semibold italic tracking-[0.03em] text-transparent"
+            >
+              Sai Dongare
+            </span>
+            <span className="text-slate-300">·</span>
+            <p className="text-[11px] text-slate-500">
+              © {new Date().getFullYear()} All rights reserved.
+            </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-6 tracking-[0.16em] uppercase">
             <Link href="/" className="hover:text-slate-900">

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono, Syne } from "next/font/google";
+import { Inter, JetBrains_Mono, Playfair_Display, Syne } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -22,6 +22,14 @@ const syne = Syne({
   subsets: ["latin"],
   variable: "--font-syne",
   weight: ["600", "700", "800"],
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  weight: ["600", "700"],
+  style: ["italic"],
   display: "swap",
 });
 
@@ -85,7 +93,7 @@ export default async function RootLayout({
       lang="en"
       data-theme="light"
       data-csp-nonce={nonce ? "active" : undefined}
-      className={`${inter.variable} ${jetbrainsMono.variable} ${syne.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${syne.variable} ${playfair.variable}`}
     >
       <body className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased transition-colors duration-200 selection:bg-[#6D4AFF]/20 selection:text-slate-900 dark:bg-[#05040A] dark:text-white dark:selection:bg-[#7B5CFA]/40 dark:selection:text-white">
         <ThemeProvider>
