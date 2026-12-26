@@ -14,7 +14,17 @@ export default function StaffLoginPage() {
   const [totpCode, setTotpCode] = useState("");
   const [needs2FA, setNeeds2FA] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
+  const [lockoutSec, setLockoutSec] = useState(0);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (lockoutSec <= 0) return;
+    const id = setInterval(() => {
+      setLockoutSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockoutSec]);
 
   useEffect(() => {
     let active = true;
@@ -49,15 +59,28 @@ export default function StaffLoginPage() {
         }),
       });
       const data = await res.json();
+      if (res.status === 429 && typeof data.retryAfterSec === "number") {
+        setLockoutSec(Math.max(1, data.retryAfterSec));
+        setRemainingAttempts(0);
+        setError(data.error || "Too many failed staff login attempts. Temporarily locked.");
+        return;
+      }
       if (data.requires2FA) {
         setNeeds2FA(true);
+        if (typeof data.remainingAttempts === "number") {
+          setRemainingAttempts(data.remainingAttempts);
+        }
         setError(data.message || "Enter your 6-digit authenticator code.");
         return;
       }
       if (!res.ok || !data.approved) {
+        if (typeof data.remainingAttempts === "number") {
+          setRemainingAttempts(data.remainingAttempts);
+        }
         setError(data.error || "Invalid staff credentials");
         return;
       }
+      setRemainingAttempts(null);
       window.dispatchEvent(new Event("clx-auth-changed"));
       router.push("/stapmember");
     } catch {
@@ -109,7 +132,17 @@ export default function StaffLoginPage() {
 
           {error && (
             <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
-              {error}
+              <div>{error}</div>
+              {lockoutSec > 0 ? (
+                <div className="mt-1 font-mono text-[11px] font-semibold">
+                  Locked · Retry in {String(Math.floor(lockoutSec / 60)).padStart(2, "0")}:
+                  {String(lockoutSec % 60).padStart(2, "0")}
+                </div>
+              ) : remainingAttempts !== null ? (
+                <div className="mt-1 font-mono text-[11px]">
+                  {remainingAttempts} attempt{remainingAttempts === 1 ? "" : "s"} remaining before 15-min lockout
+                </div>
+              ) : null}
             </div>
           )}
 
@@ -170,11 +203,15 @@ export default function StaffLoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || lockoutSec > 0}
               className="clx-pill-btn flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Open Staff Portal
+              {lockoutSec > 0
+                ? `Locked (${String(Math.floor(lockoutSec / 60)).padStart(2, "0")}:${String(
+                    lockoutSec % 60
+                  ).padStart(2, "0")})`
+                : "Open Staff Portal"}
             </button>
           </form>
 

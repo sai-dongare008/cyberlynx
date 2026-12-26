@@ -41,7 +41,17 @@ export default function LoginPage() {
   const [nextUrl, setNextUrl] = useState("/student");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lockoutSec, setLockoutSec] = useState(0);
+  const [failedTries, setFailedTries] = useState(0);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (lockoutSec <= 0) return;
+    const id = setInterval(() => {
+      setLockoutSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockoutSec]);
 
   const completeBackendSession = useCallback(
     async (idToken: string, redirectTo: string) => {
@@ -51,10 +61,17 @@ export default function LoginPage() {
         body: JSON.stringify({ idToken }),
       });
       const data = await res.json();
+      if (res.status === 429 && typeof data.retryAfterSec === "number") {
+        setLockoutSec(Math.max(1, data.retryAfterSec));
+        setError(data.error || "Too many sign-in attempts. Please wait before trying again.");
+        return;
+      }
       if (!res.ok || !data.approved) {
+        setFailedTries((n) => n + 1);
         setError(data.error || "Google sign-in denied");
         return;
       }
+      setFailedTries(0);
       setMessage("Signed in with Google. Redirecting...");
       window.dispatchEvent(new Event("clx-auth-changed"));
       router.push(redirectTo);
@@ -115,6 +132,13 @@ export default function LoginPage() {
   }, [completeBackendSession, router]);
 
   async function handleGoogleSignIn() {
+    if (lockoutSec > 0) return;
+    if (failedTries >= 5) {
+      setLockoutSec(60);
+      setFailedTries(0);
+      setError("Too many failed sign-in attempts. Please wait 1 minute before retrying.");
+      return;
+    }
     setError(null);
     setMessage(null);
     setLoading(true);
@@ -184,18 +208,30 @@ export default function LoginPage() {
 
           {error && (
             <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
-              {error}
+              <div>{error}</div>
+              {lockoutSec > 0 && (
+                <div className="mt-1 font-mono text-[11px] font-semibold">
+                  Retry in {String(Math.floor(lockoutSec / 60)).padStart(2, "0")}:
+                  {String(lockoutSec % 60).padStart(2, "0")}
+                </div>
+              )}
             </div>
           )}
 
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            disabled={loading}
+            disabled={loading || lockoutSec > 0}
             className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-[#6D4AFF]/50 hover:bg-slate-50 disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin text-[#6D4AFF]" /> : <GoogleGlyph />}
-            {loading ? "Signing in with Google..." : "Continue with Google"}
+            {lockoutSec > 0
+              ? `Wait ${String(Math.floor(lockoutSec / 60)).padStart(2, "0")}:${String(
+                  lockoutSec % 60
+                ).padStart(2, "0")}`
+              : loading
+              ? "Signing in with Google..."
+              : "Continue with Google"}
           </button>
 
           <p className="mt-6 text-center text-[11px] text-slate-500">

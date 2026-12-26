@@ -11,7 +11,12 @@ import {
   refreshUsersFromStore,
 } from "@/lib/db";
 import {
-  checkRateLimit,
+  checkLoginAttemptLimit,
+  clearLoginAttemptLimits,
+  LOGIN_MAX_ATTEMPTS,
+  recordFailedLoginAndGetRemaining,
+} from "@/lib/login-guard";
+import {
   getClientIp,
   verifyCsrfOrigin,
   verifyPassword,
@@ -32,13 +37,6 @@ export async function POST(req: Request) {
   }
 
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(`admin-login:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many login attempts. Please wait before retrying." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
-  }
 
   try {
     const body = await req.json().catch(() => null);
@@ -48,11 +46,27 @@ export async function POST(req: Request) {
     }
 
     const rawId = parsed.data.identifier.trim();
-    const acctRl = checkRateLimit(`admin-login:acct:${rawId.toLowerCase()}`, 6, 15 * 60 * 1000);
-    if (!acctRl.allowed) {
+    const guard = await checkLoginAttemptLimit({
+      portal: "admin",
+      ip,
+      identifier: rawId,
+      failAction: "ADMIN_LOGIN_FAILED",
+      successAction: "ADMIN_LOGIN_APPROVED",
+      maxAttempts: LOGIN_MAX_ATTEMPTS,
+    });
+    if (!guard.allowed) {
       return NextResponse.json(
-        { error: "Too many admin login attempts. Please wait before retrying." },
-        { status: 429, headers: { "Retry-After": String(acctRl.retryAfterSec) } }
+        {
+          error: `Too many failed login attempts. Try again in ${Math.max(
+            1,
+            Math.ceil(guard.retryAfterSec / 60)
+          )} min.`,
+          locked: true,
+          retryAfterSec: guard.retryAfterSec,
+          remainingAttempts: 0,
+          maxAttempts: guard.maxAttempts,
+        },
+        { status: 429, headers: { "Retry-After": String(guard.retryAfterSec) } }
       );
     }
 
@@ -61,31 +75,67 @@ export async function POST(req: Request) {
 
     if (!user || user.role !== "ADMIN" || !user.passwordHash) {
       await verifyPassword(DUMMY_ARGON2_HASH, parsed.data.password).catch(() => {});
-      await recordAuditLog({
-        actorEmail: rawId.toLowerCase(),
-        action: "ADMIN_LOGIN_FAILED",
+      const outcome = await recordFailedLoginAndGetRemaining({
+        portal: "admin",
+        ip,
+        identifier: rawId,
+        failAction: "ADMIN_LOGIN_FAILED",
+        successAction: "ADMIN_LOGIN_APPROVED",
         resource: "AdminAuth",
-        ipAddress: ip,
         details: "Admin login denied: invalid credentials or non-admin account",
       });
+      if (outcome.locked) {
+        return NextResponse.json(
+          {
+            error: "Too many failed login attempts. Account sign-in temporarily locked for 15 minutes.",
+            locked: true,
+            retryAfterSec: outcome.retryAfterSec,
+            remainingAttempts: 0,
+            maxAttempts: LOGIN_MAX_ATTEMPTS,
+          },
+          { status: 429, headers: { "Retry-After": String(outcome.retryAfterSec) } }
+        );
+      }
       return NextResponse.json(
-        { error: "Invalid admin username or password" },
+        {
+          error: "Invalid admin username or password",
+          remainingAttempts: outcome.remainingAttempts,
+          maxAttempts: LOGIN_MAX_ATTEMPTS,
+        },
         { status: 401 }
       );
     }
 
     const ok = await verifyPassword(user.passwordHash, parsed.data.password);
     if (!ok) {
-      await recordAuditLog({
-        actorId: user.id,
-        actorEmail: user.email,
-        action: "ADMIN_LOGIN_FAILED",
+      const outcome = await recordFailedLoginAndGetRemaining({
+        portal: "admin",
+        ip,
+        identifier: rawId,
+        userId: user.id,
+        failAction: "ADMIN_LOGIN_FAILED",
+        successAction: "ADMIN_LOGIN_APPROVED",
         resource: "AdminAuth",
-        ipAddress: ip,
         details: "Invalid admin password attempt",
       });
+      if (outcome.locked) {
+        return NextResponse.json(
+          {
+            error: "Too many failed login attempts. Account sign-in temporarily locked for 15 minutes.",
+            locked: true,
+            retryAfterSec: outcome.retryAfterSec,
+            remainingAttempts: 0,
+            maxAttempts: LOGIN_MAX_ATTEMPTS,
+          },
+          { status: 429, headers: { "Retry-After": String(outcome.retryAfterSec) } }
+        );
+      }
       return NextResponse.json(
-        { error: "Invalid admin username or password" },
+        {
+          error: "Invalid admin username or password",
+          remainingAttempts: outcome.remainingAttempts,
+          maxAttempts: LOGIN_MAX_ATTEMPTS,
+        },
         { status: 401 }
       );
     }
@@ -105,13 +155,41 @@ export async function POST(req: Request) {
         );
       }
       if (!verifyTotpCode(user.totpSecret, parsed.data.totpCode)) {
+        const outcome = await recordFailedLoginAndGetRemaining({
+          portal: "admin",
+          ip,
+          identifier: rawId,
+          userId: user.id,
+          failAction: "ADMIN_LOGIN_FAILED",
+          successAction: "ADMIN_LOGIN_APPROVED",
+          resource: "AdminAuth",
+          details: "Invalid admin 2FA code attempt",
+        });
+        if (outcome.locked) {
+          return NextResponse.json(
+            {
+              error: "Too many failed 2FA attempts. Temporarily locked for 15 minutes.",
+              locked: true,
+              retryAfterSec: outcome.retryAfterSec,
+              remainingAttempts: 0,
+              maxAttempts: LOGIN_MAX_ATTEMPTS,
+            },
+            { status: 429, headers: { "Retry-After": String(outcome.retryAfterSec) } }
+          );
+        }
         return NextResponse.json(
-          { error: "Invalid 2FA authenticator code", requires2FA: true },
+          {
+            error: "Invalid 2FA authenticator code",
+            requires2FA: true,
+            remainingAttempts: outcome.remainingAttempts,
+            maxAttempts: LOGIN_MAX_ATTEMPTS,
+          },
           { status: 401 }
         );
       }
     }
 
+    clearLoginAttemptLimits({ portal: "admin", ip, identifier: rawId });
     const { accessToken, refreshToken } = await issueSessionTokens(user, {
       ipAddress: ip,
       userAgent: req.headers.get("user-agent"),

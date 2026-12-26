@@ -10,7 +10,12 @@ import {
   refreshUsersFromStore,
 } from "@/lib/db";
 import {
-  checkRateLimit,
+  checkLoginAttemptLimit,
+  clearLoginAttemptLimits,
+  LOGIN_MAX_ATTEMPTS,
+  recordFailedLoginAndGetRemaining,
+} from "@/lib/login-guard";
+import {
   getClientIp,
   sanitizePlainText,
   verifyCsrfOrigin,
@@ -85,11 +90,25 @@ export async function POST(req: Request) {
   }
 
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(`google-login:${ip}`, 20, 15 * 60 * 1000);
-  if (!rl.allowed) {
+  const guard = await checkLoginAttemptLimit({
+    portal: "student",
+    ip,
+    failAction: "GOOGLE_LOGIN_FAILED",
+    successAction: "GOOGLE_LOGIN_SUCCESS",
+    maxAttempts: LOGIN_MAX_ATTEMPTS * 2,
+  });
+  if (!guard.allowed) {
     return NextResponse.json(
-      { error: "Too many sign-in attempts. Please wait a few minutes." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      {
+        error: `Too many sign-in attempts. Please wait ${Math.max(
+          1,
+          Math.ceil(guard.retryAfterSec / 60)
+        )} min before trying again.`,
+        locked: true,
+        retryAfterSec: guard.retryAfterSec,
+        remainingAttempts: 0,
+      },
+      { status: 429, headers: { "Retry-After": String(guard.retryAfterSec) } }
     );
   }
 
@@ -168,6 +187,7 @@ export async function POST(req: Request) {
       await flushStoreToSupabase(store);
     }
 
+    clearLoginAttemptLimits({ portal: "student", ip, identifier: user.email });
     const { accessToken, refreshToken } = await issueSessionTokens(user, {
       ipAddress: ip,
       userAgent: req.headers.get("user-agent"),
@@ -197,8 +217,31 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[Google Auth Error]", err);
+    const outcome = await recordFailedLoginAndGetRemaining({
+      portal: "student",
+      ip,
+      failAction: "GOOGLE_LOGIN_FAILED",
+      successAction: "GOOGLE_LOGIN_SUCCESS",
+      resource: "Auth",
+      details: "Google authentication token verification failed",
+      maxAttempts: LOGIN_MAX_ATTEMPTS * 2,
+    }).catch(() => ({ remainingAttempts: 0, retryAfterSec: 0, locked: false }));
+    if (outcome.locked) {
+      return NextResponse.json(
+        {
+          error: "Too many failed sign-in attempts. Please wait 15 minutes before retrying.",
+          locked: true,
+          retryAfterSec: outcome.retryAfterSec,
+          remainingAttempts: 0,
+        },
+        { status: 429, headers: { "Retry-After": String(outcome.retryAfterSec) } }
+      );
+    }
     return NextResponse.json(
-      { error: "Google authentication failed. Please try again." },
+      {
+        error: "Google authentication failed. Please try again.",
+        remainingAttempts: outcome.remainingAttempts,
+      },
       { status: 401 }
     );
   }

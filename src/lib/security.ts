@@ -119,6 +119,10 @@ export function checkRateLimit(
   };
 }
 
+export function resetRateLimit(key: string): void {
+  globalRateMap.delete(key);
+}
+
 export function getClientIp(headers: Headers): string {
   const vercelFwd = headers.get("x-vercel-forwarded-for");
   if (vercelFwd) return vercelFwd.split(",")[0]?.trim() || "127.0.0.1";
