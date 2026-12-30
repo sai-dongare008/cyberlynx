@@ -11,10 +11,8 @@ import {
   Phone,
   QrCode,
   RefreshCw,
-  ShieldCheck,
   Smartphone,
   Sparkles,
-  Tag,
   X,
 } from "lucide-react";
 import { PlanType } from "@/lib/db";
@@ -147,7 +145,6 @@ function CheckoutModalInner({
       : "live-24h";
 
   const [selectedKey, setSelectedKey] = useState<string>(initialPlanKey);
-  const [couponCode, setCouponCode] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [utrNumber, setUtrNumber] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
@@ -351,7 +348,6 @@ function CheckoutModalInner({
           planType: currentPlan.planType,
           currency: "INR",
           gateway: "UPIPAY",
-          couponCode: couponCode.trim() || undefined,
           customerPhone: customerPhone.trim() || undefined,
           idempotencyKey,
         }),
@@ -558,9 +554,6 @@ function CheckoutModalInner({
                 <div className="bg-gradient-to-br from-[#6D4AFF] via-[#4F46E5] to-[#0D9488] bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
                   ₹{displayPriceInr.toLocaleString("en-IN")}
                 </div>
-                <div className="text-[10px] font-medium text-[#0D9488]">
-                  Incl. 18% GST Invoice
-                </div>
               </div>
             </div>
 
@@ -569,10 +562,6 @@ function CheckoutModalInner({
               style={{ transform: "translateZ(18px)" }}
             >
               <span>{gatewaySummary?.merchantName || "Learnkot Academy"}</span>
-              <span className="inline-flex items-center gap-1 text-[#0D9488]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Zero Gateway Fee
-              </span>
             </div>
           </div>
         </div>
@@ -785,7 +774,7 @@ function CheckoutModalInner({
               }}
               className="text-xs font-semibold text-slate-500 underline hover:text-slate-800"
             >
-              ← Change pass or coupon
+              ← Change pass
             </button>
           </div>
         ) : (
@@ -856,38 +845,6 @@ function CheckoutModalInner({
                     className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 shadow-[inset_0_2px_4px_rgba(15,23,42,0.04)] placeholder:text-slate-400 focus:border-[#6D4AFF] focus:outline-none"
                   />
                 </div>
-              </div>
-            )}
-
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">
-                Coupon Code (Optional)
-              </label>
-              <div className="relative">
-                <Tag className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="E.G. CYBER20"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 font-mono text-sm text-slate-900 uppercase shadow-[inset_0_2px_4px_rgba(15,23,42,0.04)] placeholder:text-slate-400 focus:border-[#6D4AFF] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {gatewaySummary && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-[11px] text-slate-600 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#0D9488]" />
-                  <span>
-                    {gatewaySummary.pspConfigured
-                      ? `UPIPay (${gatewaySummary.provider}) active · ${gatewaySummary.environment}`
-                      : gatewaySummary.qrVpaConfigured
-                      ? `UPIPay NPCI QR active (${gatewaySummary.vpaMasked})`
-                      : "UPIPay local sandbox mode active"}
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] font-semibold text-[#0D9488]">256-BIT</span>
               </div>
             )}
 
