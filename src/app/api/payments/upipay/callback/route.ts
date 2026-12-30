@@ -3,7 +3,7 @@ import { COURSES_CATALOG } from "@/lib/cyberlynx-data";
 import { ensureStoreReady, flushStoreToSupabase } from "@/lib/db";
 import { sendCyberLynxEmail } from "@/lib/email";
 import { finalizeCapturedPayment, generateGstInvoicePdf } from "@/lib/payments";
-import { escapeHtml, getClientIp } from "@/lib/security";
+import { checkRateLimit, escapeHtml, getClientIp } from "@/lib/security";
 import { getUpiPayClient, verifyUpiPayPspStatus } from "@/lib/upipay-gateway";
 
 function redirectToLive(reqUrl: string, query: string): NextResponse {
@@ -12,6 +12,14 @@ function redirectToLive(reqUrl: string, query: string): NextResponse {
 }
 
 async function handleCallback(req: Request, rawOrderId: string) {
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`upipay-callback:${ip}`, 30, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many callback requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
   const orderId = rawOrderId.trim();
   if (!orderId || !/^[A-Za-z0-9_-]{4,128}$/.test(orderId)) {
     return redirectToLive(req.url, "payment=invalid");

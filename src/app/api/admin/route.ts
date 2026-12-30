@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -10,10 +11,11 @@ import {
 } from "@/lib/db";
 import {
   checkRateLimit,
+  CSRF_NONCE_COOKIE,
   getClientIp,
   hashPassword,
   sanitizePlainText,
-  verifyCsrfOrigin,
+  verifyCsrfDoubleSubmit,
 } from "@/lib/security";
 import { isFirebaseDbConfigured } from "@/lib/firebase-server";
 import { finalizeCapturedPayment, sendGstInvoiceForPayment } from "@/lib/payments";
@@ -70,8 +72,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
   if (!user) {
@@ -213,7 +216,7 @@ export async function POST(req: Request) {
       hostName: sanitizePlainText(String(body?.hostName || "Learnkot Faculty"), 80),
       zoomMeetingId:
         platform === "ZOOM"
-          ? sanitizePlainText(String(body?.zoomMeetingId || ""), 20) ||
+          ? sanitizePlainText(String(body?.zoomMeetingId || ""), 20).replace(/[^\d]/g, "").slice(0, 15) ||
             String(crypto.randomInt(80000000000, 89999999999))
           : undefined,
       zoomPasscode:
@@ -450,9 +453,21 @@ export async function POST(req: Request) {
     const email = String(body?.email || "").trim().toLowerCase();
     const username = sanitizePlainText(String(body?.username || ""), 40) || null;
     const password = String(body?.password || "");
-    if (!name || !email || password.length < 8) {
+    if (
+      !name ||
+      !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email) ||
+      email.length > 160 ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
       return NextResponse.json(
-        { error: "Name, valid email, and 8+ char password are required" },
+        { error: "Name, valid email, and an 8–128 char password are required" },
+        { status: 400 }
+      );
+    }
+    if (username && !/^[a-zA-Z0-9._-]{3,40}$/.test(username)) {
+      return NextResponse.json(
+        { error: "Username may only contain letters, digits, dots, underscores, or hyphens (3–40 chars)" },
         { status: 400 }
       );
     }
@@ -630,6 +645,13 @@ export async function POST(req: Request) {
     let invoiceNumber: string | null = null;
 
     if (decision === "APPROVED" && proof.qrReference) {
+      const linkedPayment = store.payments.find((p) => p.gatewayOrderId === proof.qrReference);
+      if (!linkedPayment) {
+        return NextResponse.json(
+          { error: "Associated payment order not found for this UPI proof" },
+          { status: 404 }
+        );
+      }
       const finalized = await finalizeCapturedPayment({
         gatewayOrderId: proof.qrReference,
         gatewayPaymentId: proof.utrNumber,

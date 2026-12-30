@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -11,7 +12,12 @@ import {
   generateZoomMeetingSignature,
   getGoogleMeetSessionLink,
 } from "@/lib/media-live";
-import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  verifyCsrfDoubleSubmit,
+} from "@/lib/security";
 
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser(req);
@@ -50,8 +56,9 @@ export async function GET(req: Request) {
  * ONLY if the requesting user holds a verified active enrollment on the backend.
  */
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
 
   const user = await getAuthenticatedUser(req);

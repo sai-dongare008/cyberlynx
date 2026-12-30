@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import QRCode from "qrcode";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
-import { hmacSha256Hex } from "@/lib/security";
+import { hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
 
 /**
  * Generates a server-side Zoom Meeting SDK JWT signature.
@@ -11,9 +11,20 @@ export function generateZoomMeetingSignature(params: {
   meetingNumber: string;
   role: 0 | 1; // 0 = attendee (student), 1 = host (instructor/admin)
 }): { signature: string; sdkKey: string; meetingNumber: string; configured: boolean } {
-  const sdkKey = process.env.ZOOM_SDK_KEY || "clx_zoom_sdk_demo_key";
-  const sdkSecret =
-    process.env.ZOOM_SDK_SECRET || "clx_zoom_sdk_demo_secret_rotate_in_prod";
+  const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  const cleanMeetingNumber = params.meetingNumber.replace(/[^\d]/g, "") || "0";
+  const hasRealCreds = Boolean(process.env.ZOOM_SDK_KEY && process.env.ZOOM_SDK_SECRET);
+  if (isProd && !hasRealCreds) {
+    return {
+      signature: "",
+      sdkKey: "",
+      meetingNumber: cleanMeetingNumber,
+      configured: false,
+    };
+  }
+
+  const sdkKey = process.env.ZOOM_SDK_KEY || "clx_zoom_sdk_dev_key";
+  const sdkSecret = process.env.ZOOM_SDK_SECRET || "clx_zoom_sdk_dev_secret";
 
   const iat = Math.round(Date.now() / 1000) - 30;
   const exp = iat + 60 * 60 * 2; // 2-hour window
@@ -25,7 +36,7 @@ export function generateZoomMeetingSignature(params: {
     JSON.stringify({
       sdkKey,
       appKey: sdkKey,
-      mn: params.meetingNumber,
+      mn: cleanMeetingNumber,
       role: params.role,
       iat,
       exp,
@@ -41,8 +52,8 @@ export function generateZoomMeetingSignature(params: {
   return {
     signature: `${header}.${payload}.${sig}`,
     sdkKey,
-    meetingNumber: params.meetingNumber,
-    configured: Boolean(process.env.ZOOM_SDK_KEY && process.env.ZOOM_SDK_SECRET),
+    meetingNumber: cleanMeetingNumber,
+    configured: hasRealCreds,
   };
 }
 
@@ -61,7 +72,7 @@ export function getGoogleMeetSessionLink(params: {
       process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
   );
   return {
-    joinUrl: `https://meet.google.com/${code}?authuser=${encodeURIComponent(
+    joinUrl: `https://meet.google.com/${encodeURIComponent(code)}?authuser=${encodeURIComponent(
       params.studentEmail
     )}`,
     calendarApiConfigured: configured,
@@ -127,11 +138,7 @@ export function verifySignedMediaToken(params: {
     secret,
     `${params.resourcePath}|${params.userId}|${expiresAt}`
   );
-  if (expected.length !== params.sig.length) return false;
-  return crypto.timingSafeEqual(
-    Buffer.from(expected, "hex"),
-    Buffer.from(params.sig, "hex")
-  );
+  return timingSafeEqualHex(expected, params.sig);
 }
 
 /**

@@ -123,14 +123,20 @@ export function resetRateLimit(key: string): void {
   globalRateMap.delete(key);
 }
 
+function normalizeIp(raw: string | null): string | null {
+  if (!raw) return null;
+  const candidate = raw.split(",")[0]?.trim() || "";
+  if (/^[0-9a-fA-F:.]{3,45}$/.test(candidate)) return candidate;
+  return null;
+}
+
 export function getClientIp(headers: Headers): string {
-  const vercelFwd = headers.get("x-vercel-forwarded-for");
-  if (vercelFwd) return vercelFwd.split(",")[0]?.trim() || "127.0.0.1";
-  const realIp = headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
-  const fwd = headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "127.0.0.1";
-  return "127.0.0.1";
+  return (
+    normalizeIp(headers.get("x-vercel-forwarded-for")) ||
+    normalizeIp(headers.get("x-real-ip")) ||
+    (!process.env.VERCEL ? normalizeIp(headers.get("x-forwarded-for")) : null) ||
+    "127.0.0.1"
+  );
 }
 
 function getCsrfSecret(): string {
@@ -221,11 +227,11 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
     "cyberlynx.com",
     "www.cyberlynx.com",
   ]);
+  const isDev = process.env.NODE_ENV !== "production" && !process.env.VERCEL;
   if (
     host &&
-    (process.env.VERCEL ||
-      process.env.K_SERVICE ||
-      process.env.NODE_ENV !== "production" ||
+    (isDev ||
+      host.endsWith(".vercel.app") ||
       host.endsWith(".hosted.app") ||
       host.endsWith(".web.app") ||
       host.endsWith(".firebaseapp.com"))
@@ -246,33 +252,41 @@ export function verifyCsrfOrigin(headers: Headers): boolean {
     allowedHosts.add(process.env.VERCEL_URL);
   }
 
-  if (origin) {
+  const isAllowedUrl = (rawUrl: string): boolean => {
     try {
-      return allowedHosts.has(new URL(origin).host);
+      const parsed = new URL(rawUrl);
+      if (isDev) {
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+      } else if (parsed.protocol !== "https:") {
+        return false;
+      }
+      return allowedHosts.has(parsed.host);
     } catch {
       return false;
     }
+  };
+
+  if (origin) {
+    return isAllowedUrl(origin);
   }
 
   if (referer) {
-    try {
-      return allowedHosts.has(new URL(referer).host);
-    } catch {
-      return false;
-    }
+    return isAllowedUrl(referer);
   }
 
   // Allow bearer-authenticated or same-origin non-browser calls without Origin
   return secFetchSite === "same-origin" || Boolean(headers.get("authorization"));
 }
 
-/**
- * Strict double-submit CSRF enforcement for sensitive payment & account mutations.
- */
-export function verifyPaymentCsrf(req: Request, cookieNonce: string | undefined): boolean {
+export function verifyCsrfDoubleSubmit(req: Request, cookieNonce: string | undefined): boolean {
   if (!verifyCsrfOrigin(req.headers)) return false;
   const authHeader = req.headers.get("authorization");
   if (authHeader && /^Bearer\s+\S+/.test(authHeader.trim())) return true;
   const headerToken = req.headers.get("x-clx-csrf");
   return verifySignedCsrfPair(cookieNonce, headerToken);
 }
+
+/**
+ * Strict double-submit CSRF enforcement for sensitive payment & account mutations.
+ */
+export const verifyPaymentCsrf = verifyCsrfDoubleSubmit;

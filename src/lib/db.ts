@@ -477,42 +477,33 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
 
   if (!globalForPrisma.__clxSeedPromise) {
     globalForPrisma.__clxSeedPromise = (async () => {
+      const isProdEnv = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
       const rawAdminUser = process.env.ADMIN_USERNAME || "saidongare1069";
       const rawAdminEmail = process.env.ADMIN_EMAIL || "admin@cyberlynx.com";
-      const defaultAdminHash =
-        "$argon2id$v=19$m=19456,t=2,p=1$09sF7536V58BsWLYdKcA7Q$QsObzqfamkD8IdR4MEi3rv/HnAlpW82ZFQKeJdPWcC0";
+      const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
+      const resolvedAdminHash = envAdminHash.startsWith("$argon2")
+        ? envAdminHash
+        : process.env.ADMIN_INITIAL_PASSWORD
+        ? await hashPassword(process.env.ADMIN_INITIAL_PASSWORD)
+        : null;
+
+      if (!resolvedAdminHash && isProdEnv) {
+        console.warn(
+          "[Learnkot Security] Neither ADMIN_PASSWORD_HASH nor ADMIN_INITIAL_PASSWORD is set; admin password login disabled until configured."
+        );
+      }
 
       if (store.users.length === 0) {
-        const studentHash = await hashPassword(crypto.randomBytes(24).toString("hex"));
-        const adminHash = process.env.ADMIN_INITIAL_PASSWORD
-          ? await hashPassword(process.env.ADMIN_INITIAL_PASSWORD)
-          : defaultAdminHash;
         const now = new Date().toISOString();
-
-        const demoStudentId = "usr-student-demo";
         const demoAdminId = "usr-admin-demo";
 
         store.users.push(
-          {
-            id: demoStudentId,
-            email: "student@cyberlynx.com",
-            username: null,
-            name: "Demo Student",
-            passwordHash: studentHash,
-            role: "STUDENT",
-            emailVerified: true,
-            googleId: null,
-            totpSecret: null,
-            totpEnabled: false,
-            certifications: [],
-            createdAt: now,
-          },
           {
             id: demoAdminId,
             email: rawAdminEmail,
             username: rawAdminUser,
             name: "Learnkot Admin",
-            passwordHash: adminHash,
+            passwordHash: resolvedAdminHash,
             role: "ADMIN",
             emailVerified: true,
             googleId: null,
@@ -537,66 +528,90 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
           }))
         );
 
-        // Give the demo student 1 verified active enrollment so dashboard/live/video/material flows can be inspected
-        const payId = "pay-demo-001";
-        store.payments.push({
-          id: payId,
-          userId: demoStudentId,
-          courseId: "course-ethical-hacking",
-          courseSlug: "ethical-hacking",
-          gateway: "RAZORPAY",
-          gatewayOrderId: "order_clx_demo_001",
-          gatewayPaymentId: "pay_clx_demo_001",
-          gatewaySignature: "verified_seed_hmac",
-          amountInr: 1599900,
-          amountUsd: 19900,
-          currency: "INR",
-          gstAmountInr: Math.round((1599900 * 18) / 118),
-          invoiceNumber: "CLX-INV-2026-0001",
-          planType: "ONE_TIME",
-          couponCode: null,
-          status: "CAPTURED",
-          failureReason: null,
-          idempotencyKey: "seed-demo-payment-001",
-          createdAt: now,
-          updatedAt: now,
-        });
+        // Seed demo student, payment & certificate ONLY in local non-production dev
+        if (!isProdEnv) {
+          const demoStudentId = "usr-student-demo";
+          const studentHash = await hashPassword(crypto.randomBytes(24).toString("hex"));
+          const payId = "pay-demo-001";
 
-        store.enrollments.push({
-          id: "enr-demo-001",
-          userId: demoStudentId,
-          courseId: "course-ethical-hacking",
-          courseSlug: "ethical-hacking",
-          batchName: "Batch CLX-OFF-14",
-          paymentId: payId,
-          status: "ACTIVE",
-          planType: "ONE_TIME",
-          progressPct: 38,
-          enrolledAt: now,
-          expiresAt: null,
-        });
+          store.users.push({
+            id: demoStudentId,
+            email: "student@cyberlynx.com",
+            username: null,
+            name: "Demo Student",
+            passwordHash: studentHash,
+            role: "STUDENT",
+            emailVerified: true,
+            googleId: null,
+            totpSecret: null,
+            totpEnabled: false,
+            certifications: [],
+            createdAt: now,
+          });
 
-        store.certificates.push({
-          id: "cert-demo-001",
-          userId: demoStudentId,
-          userName: "Demo Student",
-          courseId: "course-ethical-hacking",
-          courseSlug: "ethical-hacking",
-          courseTitle: "Ethical Hacking",
-          code: "CLX-2026-ETH-8841",
-          issuedAt: now,
-        });
+          store.payments.push({
+            id: payId,
+            userId: demoStudentId,
+            courseId: "course-ethical-hacking",
+            courseSlug: "ethical-hacking",
+            gateway: "RAZORPAY",
+            gatewayOrderId: "order_clx_demo_001",
+            gatewayPaymentId: "pay_clx_demo_001",
+            gatewaySignature: "verified_seed_hmac",
+            amountInr: 1599900,
+            amountUsd: 19900,
+            currency: "INR",
+            gstAmountInr: Math.round((1599900 * 18) / 118),
+            invoiceNumber: "CLX-INV-2026-0001",
+            planType: "ONE_TIME",
+            couponCode: null,
+            status: "CAPTURED",
+            failureReason: null,
+            idempotencyKey: "seed-demo-payment-001",
+            createdAt: now,
+            updatedAt: now,
+          });
+
+          store.enrollments.push({
+            id: "enr-demo-001",
+            userId: demoStudentId,
+            courseId: "course-ethical-hacking",
+            courseSlug: "ethical-hacking",
+            batchName: "Batch CLX-OFF-14",
+            paymentId: payId,
+            status: "ACTIVE",
+            planType: "ONE_TIME",
+            progressPct: 38,
+            enrolledAt: now,
+            expiresAt: null,
+          });
+
+          store.certificates.push({
+            id: "cert-demo-001",
+            userId: demoStudentId,
+            userName: "Demo Student",
+            courseId: "course-ethical-hacking",
+            courseSlug: "ethical-hacking",
+            courseTitle: "Ethical Hacking",
+            code: "CLX-2026-ETH-8841",
+            issuedAt: now,
+          });
+        }
 
         await flushStoreToDatabase(store);
       } else {
         const adminUser = store.users.find(
           (u) => u.id === "usr-admin-demo" || u.role === "ADMIN"
         );
+        if (adminUser && !adminUser.passwordHash && resolvedAdminHash) {
+          adminUser.passwordHash = resolvedAdminHash;
+          await flushStoreToDatabase(store);
+        }
         if (adminUser && adminUser.username === "cyberlynx" && rawAdminUser !== "cyberlynx") {
           adminUser.username = rawAdminUser;
-          adminUser.passwordHash = process.env.ADMIN_INITIAL_PASSWORD
-            ? await hashPassword(process.env.ADMIN_INITIAL_PASSWORD)
-            : defaultAdminHash;
+          if (resolvedAdminHash) {
+            adminUser.passwordHash = resolvedAdminHash;
+          }
           const nowIso = new Date().toISOString();
           for (const rt of store.refreshTokens) {
             if (rt.userId === adminUser.id && !rt.revokedAt) rt.revokedAt = nowIso;

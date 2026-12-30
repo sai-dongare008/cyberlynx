@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth";
@@ -8,7 +9,7 @@ import {
   hasVerifiedActiveEnrollment,
 } from "@/lib/db";
 import { createSignedMediaUrl } from "@/lib/media-live";
-import { verifyCsrfOrigin } from "@/lib/security";
+import { CSRF_NONCE_COOKIE, verifyCsrfDoubleSubmit } from "@/lib/security";
 import { createFirebaseStorageDownloadUrl } from "@/lib/firebase-server";
 
 const ProgressSchema = z.object({
@@ -160,8 +161,9 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
   if (!user) {

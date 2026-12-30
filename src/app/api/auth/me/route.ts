@@ -11,7 +11,13 @@ import {
   verifyTotpCode,
 } from "@/lib/auth";
 import { ensureStoreReady, flushStoreToSupabase, recordAuditLog, refreshUsersFromStore } from "@/lib/db";
-import { checkRateLimit, getClientIp, sha256Hex, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  sha256Hex,
+  verifyCsrfDoubleSubmit,
+} from "@/lib/security";
 
 /**
  * GET /api/auth/me — returns current authenticated user (or silently refreshes via valid refresh cookie)
@@ -110,8 +116,9 @@ export async function GET(req: Request) {
  * POST /api/auth/me — Admin 2FA enrollment/verification helper
  */
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
   if (!user) {
@@ -151,7 +158,8 @@ export async function POST(req: Request) {
   }
 
   if (body?.action === "enable-2fa") {
-    if (!dbUser.totpSecret || !verifyTotpCode(dbUser.totpSecret, String(body?.code || ""))) {
+    const code = String(body?.code || "").trim();
+    if (!/^\d{6}$/.test(code) || !dbUser.totpSecret || !verifyTotpCode(dbUser.totpSecret, code)) {
       return NextResponse.json({ error: "Invalid TOTP verification code" }, { status: 400 });
     }
     dbUser.totpEnabled = true;

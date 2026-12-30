@@ -360,9 +360,10 @@ export async function createServerPaymentOrder(params: {
       params.gateway === "RAZORPAY"
         ? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
           process.env.RAZORPAY_KEY_ID ||
-          "rzp_test_cyberlynx_sandbox"
+          (isProductionEnv() ? "" : "rzp_test_cyberlynx_sandbox")
         : params.gateway === "STRIPE"
-        ? process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "pk_test_cyberlynx_sandbox"
+        ? process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
+          (isProductionEnv() ? "" : "pk_test_cyberlynx_sandbox")
         : "",
     upiPaySession,
   };

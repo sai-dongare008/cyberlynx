@@ -159,6 +159,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (user && user.googleId && user.googleId !== googleUser.uid) {
+      await recordAuditLog({
+        actorId: user.id,
+        actorEmail: user.email,
+        action: "GOOGLE_LOGIN_SUBJECT_MISMATCH",
+        resource: "Auth",
+        ipAddress: ip,
+        details: "Blocked sign-in due to Google UID subject mismatch",
+      });
+      return NextResponse.json(
+        { error: "Account identity mismatch. Contact support if your Google account changed." },
+        { status: 403 }
+      );
+    }
+
     if (!user) {
       const newUser: DbUser = {
         id: `usr-${crypto.randomUUID()}`,

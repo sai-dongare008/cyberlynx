@@ -37,5 +37,8 @@ export async function GET(req: Request) {
     }))
   );
 
-  return NextResponse.json({ courses }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { courses },
+    { headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" } }
+  );
 }

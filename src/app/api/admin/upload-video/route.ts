@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -8,7 +9,13 @@ import {
   flushStoreToDatabase,
   recordAuditLog,
 } from "@/lib/db";
-import { getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  sanitizePlainText,
+  verifyCsrfDoubleSubmit,
+} from "@/lib/security";
 import {
   isFirebaseDbConfigured,
   uploadBufferToFirebaseStorage,
@@ -22,8 +29,9 @@ const VIDEO_UPLOAD_DIR = isServerlessRuntime
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB
 
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
 
   const user = await getAuthenticatedUser(req);
@@ -32,6 +40,15 @@ export async function POST(req: Request) {
   }
   if (user.role !== "ADMIN" && user.role !== "INSTRUCTOR") {
     return NextResponse.json({ error: "Staff or Admin privileges required" }, { status: 403 });
+  }
+
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`upload-video:${user.id}:${ip}`, 30, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many video uploads. Please slow down." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
   }
 
   try {

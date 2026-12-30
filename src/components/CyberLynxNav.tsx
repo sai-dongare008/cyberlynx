@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { Menu, X, ShieldCheck, LogOut, User } from "lucide-react";
-import { fetchWithAuthRefresh } from "@/lib/client-auth";
+import { clearCachedCsrfToken, fetchWithAuthRefresh } from "@/lib/client-auth";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 interface NavUser {
@@ -101,7 +101,8 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
   }, []);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    clearCachedCsrfToken();
     await signOut(getFirebaseAuth()).catch(() => {});
     setUser(null);
     window.dispatchEvent(new Event("clx-auth-changed"));

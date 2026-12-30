@@ -86,19 +86,36 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const errParam = params.get("error");
+    const safeErrorMap: Record<string, string> = {
+      session_expired: "Your session expired. Please sign in again.",
+      unauthorized: "Please sign in with Google to continue.",
+      access_denied: "Google sign-in was cancelled or denied.",
+    };
     const nextParam = params.get("next");
-    const safeNext =
+    let safeNext = "/student";
+    if (
       nextParam &&
       nextParam.startsWith("/") &&
       !nextParam.startsWith("//") &&
-      !nextParam.includes("\\")
-        ? nextParam
-        : "/student";
+      !nextParam.includes("\\") &&
+      !/[\r\n]/.test(nextParam)
+    ) {
+      try {
+        const parsedNext = new URL(nextParam, "https://learnkot.invalid");
+        if (parsedNext.origin === "https://learnkot.invalid") {
+          safeNext = `${parsedNext.pathname}${parsedNext.search}${parsedNext.hash}`;
+        }
+      } catch {
+        safeNext = "/student";
+      }
+    }
 
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
-      if (errParam) setError(errParam);
+      if (errParam) {
+        setError(safeErrorMap[errParam] || "Please sign in with Google to continue.");
+      }
       setNextUrl(safeNext);
     });
 

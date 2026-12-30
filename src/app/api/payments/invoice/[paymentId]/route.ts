@@ -46,7 +46,8 @@ export async function GET(
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${sanitizeDownloadFilename(`${payment.invoiceNumber || payment.id}.pdf`, "invoice.pdf")}"`,
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
+      "Cache-Control": "private, no-store",
     },
   });
 }

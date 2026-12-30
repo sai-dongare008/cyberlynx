@@ -3,7 +3,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { verifySignedMediaToken } from "@/lib/media-live";
-import { sanitizeDownloadFilename } from "@/lib/security";
+import { checkRateLimit, getClientIp, sanitizeDownloadFilename } from "@/lib/security";
 
 const VIDEO_UPLOAD_DIR =
   process.env.VERCEL || process.env.K_SERVICE
@@ -16,6 +16,15 @@ const VIDEO_UPLOAD_DIR =
  * lectures (supporting HTTP Range requests) or protected PDF study materials.
  */
 export async function GET(req: Request) {
+  const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`media-stream:${ip}`, 90, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many media requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const key = searchParams.get("key") || "";
   const uid = searchParams.get("uid") || "";
@@ -82,18 +91,34 @@ export async function GET(req: Request) {
           "Accept-Ranges": "bytes",
           "Content-Length": String(chunkSize),
           "Content-Type": contentType,
+          "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow, noarchive",
           "Cache-Control": "private, no-store",
         },
       });
     }
 
-    const fullBuf = fs.readFileSync(fullPath);
-    return new NextResponse(fullBuf, {
+    const fileStream = fs.createReadStream(fullPath);
+    const webStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        fileStream.on("data", (chunk: Buffer | string) => {
+          controller.enqueue(typeof chunk === "string" ? Buffer.from(chunk) : new Uint8Array(chunk));
+        });
+        fileStream.on("end", () => controller.close());
+        fileStream.on("error", (err) => controller.error(err));
+      },
+      cancel() {
+        fileStream.destroy();
+      },
+    });
+    return new NextResponse(webStream, {
       status: 200,
       headers: {
         "Content-Length": String(fileSize),
         "Accept-Ranges": "bytes",
         "Content-Type": contentType,
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
         "Cache-Control": "private, no-store",
       },
     });
@@ -135,6 +160,7 @@ export async function GET(req: Request) {
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename="${sanitizeDownloadFilename(key, "material.pdf")}"`,
         "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
         "Cache-Control": "private, no-store",
       },
     });

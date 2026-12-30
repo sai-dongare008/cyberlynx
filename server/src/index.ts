@@ -78,6 +78,7 @@ app.post(
 
     const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     if (
+      !/^[0-9a-fA-F]+$/.test(sig) ||
       sig.length !== expected.length ||
       !crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))
     ) {

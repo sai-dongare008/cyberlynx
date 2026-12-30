@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -6,7 +7,13 @@ import {
   recordAuditLog,
   refreshUsersFromStore,
 } from "@/lib/db";
-import { checkRateLimit, getClientIp, sanitizePlainText, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  CSRF_NONCE_COOKIE,
+  getClientIp,
+  sanitizePlainText,
+  verifyCsrfDoubleSubmit,
+} from "@/lib/security";
 import { validatePublicHttpsUrl } from "@/lib/safe-url";
 
 function isStaffRole(role: string): boolean {
@@ -76,8 +83,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!verifyCsrfOrigin(req.headers)) {
-    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const cookieStore = await cookies();
+  if (!verifyCsrfDoubleSubmit(req, cookieStore.get(CSRF_NONCE_COOKIE)?.value)) {
+    return NextResponse.json({ error: "Invalid security origin or CSRF token" }, { status: 403 });
   }
   const user = await getAuthenticatedUser(req);
   if (!user) {
@@ -144,7 +152,7 @@ export async function POST(req: Request) {
       hostName: sanitizePlainText(String(body.hostName || user.name || "Learnkot Staff"), 80),
       zoomMeetingId:
         platform === "ZOOM"
-          ? sanitizePlainText(String(body.zoomMeetingId || ""), 20) ||
+          ? sanitizePlainText(String(body.zoomMeetingId || ""), 20).replace(/[^\d]/g, "").slice(0, 15) ||
             String(crypto.randomInt(80000000000, 89999999999))
           : undefined,
       zoomPasscode:

@@ -7,7 +7,7 @@ import {
   recordAuditLog,
 } from "@/lib/db";
 import { finalizeCapturedPayment, sendGstInvoiceForPayment } from "@/lib/payments";
-import { getClientIp, hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
+import { checkRateLimit, getClientIp, hmacSha256Hex, timingSafeEqualHex } from "@/lib/security";
 
 import {
   getUpiPayClient,
@@ -26,8 +26,16 @@ function isProdEnv(): boolean {
  * Fails closed when webhook secrets are missing in production.
  */
 export async function POST(req: Request) {
-  const rawBody = await req.text();
   const ip = getClientIp(req.headers);
+  const rl = checkRateLimit(`webhook:${ip}`, 120, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many webhook requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
+  const rawBody = await req.text();
   const razorpaySig = req.headers.get("x-razorpay-signature");
   const stripeSig = req.headers.get("stripe-signature");
   const phonePeVerifySig = req.headers.get("x-verify");

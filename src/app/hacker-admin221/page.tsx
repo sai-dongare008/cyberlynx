@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
-import { fetchWithAuthRefresh } from "@/lib/client-auth";
+import { clearCachedCsrfToken, fetchWithAuthRefresh } from "@/lib/client-auth";
 
 type AdminTab = "overview" | "courses" | "lectures" | "live" | "materials" | "users" | "payments";
 
@@ -214,7 +214,8 @@ export default function AdminPanelPage() {
   };
 
   async function handleAdminLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    clearCachedCsrfToken();
     setData(null);
     window.dispatchEvent(new Event("clx-auth-changed"));
     router.replace("/hacker-admin221/login");
@@ -247,7 +248,7 @@ export default function AdminPanelPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setNotice(json.error || "Action failed");
       return;
@@ -271,7 +272,7 @@ export default function AdminPanelPage() {
       if (vidFile) fd.append("videoFile", vidFile);
 
       const res = await fetchWithAuthRefresh("/api/admin/upload-video", { method: "POST", body: fd });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice(json.error || "Failed to upload recorded lecture");
         return;
@@ -301,25 +302,36 @@ export default function AdminPanelPage() {
   }
 
   async function start2FASetup() {
+    setNotice(null);
     const res = await fetchWithAuthRefresh("/api/auth/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "setup-2fa" }),
     });
-    const json = await res.json();
-    if (res.ok) setTotpSetup(json);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setNotice(json.error || "Failed to initialize 2FA setup");
+      return;
+    }
+    setTotpSetup(json);
   }
 
   async function enable2FA() {
+    setNotice(null);
     const res = await fetchWithAuthRefresh("/api/auth/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "enable-2fa", code: totpVerifyCode }),
     });
-    if (res.ok) {
-      setNotice("Admin TOTP 2FA enabled!");
-      setTotpSetup(null);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setNotice(json.error || "Invalid 2FA verification code");
+      return;
     }
+    setNotice("Admin TOTP 2FA enabled!");
+    setTotpVerifyCode("");
+    setTotpSetup(null);
+    await fetchAdminData();
   }
 
   return (

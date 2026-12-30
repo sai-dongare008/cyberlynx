@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { CyberLynxCanvas } from "@/components/three/CyberLynxCanvas";
 import { CyberLynxLogoMark } from "@/components/CyberLynxNav";
-import { fetchWithAuthRefresh } from "@/lib/client-auth";
+import { clearCachedCsrfToken, fetchWithAuthRefresh } from "@/lib/client-auth";
 
 type StaffTab = "overview" | "live" | "lectures" | "materials" | "students";
 
@@ -150,7 +150,8 @@ export default function StaffPortalPage() {
   }, [router]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    clearCachedCsrfToken();
     setData(null);
     window.dispatchEvent(new Event("clx-auth-changed"));
     router.replace("/stapmember/login");
@@ -163,7 +164,7 @@ export default function StaffPortalPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setNotice(json.error || "Action failed");
       return;
@@ -187,7 +188,7 @@ export default function StaffPortalPage() {
       if (vidFile) fd.append("videoFile", vidFile);
 
       const res = await fetchWithAuthRefresh("/api/admin/upload-video", { method: "POST", body: fd });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice(json.error || "Failed to upload recorded lecture");
         return;
