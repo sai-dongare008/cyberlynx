@@ -10,12 +10,12 @@ const extraMediaSrc =
 
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' https://apis.google.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' https://apis.google.com https://www.gstatic.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://storage.googleapis.com",
+  "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://storage.googleapis.com https://www.gstatic.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://zoom.us https://meet.google.com",
+  `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://www.gstatic.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://apis.google.com https://zoom.us https://meet.google.com",
   `media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com${extraMediaSrc}`,
   "worker-src 'self' blob:",
   "object-src 'none'",

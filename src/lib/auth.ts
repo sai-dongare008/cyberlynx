@@ -64,12 +64,18 @@ export async function signAccessToken(user: DbUser): Promise<string> {
 }
 
 export async function signRefreshToken(
-  userId: string,
+  user: DbUser,
   tokenId: string
 ): Promise<string> {
-  return new SignJWT({ jti: tokenId })
+  return new SignJWT({
+    jti: tokenId,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    emailVerified: user.emailVerified,
+  })
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
+    .setSubject(user.id)
     .setIssuedAt()
     .setExpirationTime("14d")
     .sign(getRefreshSecret());
@@ -96,15 +102,32 @@ export async function verifyAccessToken(
   }
 }
 
+export interface RefreshTokenPayload {
+  sub: string;
+  jti: string;
+  email?: string;
+  name?: string;
+  role?: Role;
+  emailVerified?: boolean;
+}
+
 export async function verifyRefreshToken(
   token: string
-): Promise<{ sub: string; jti: string } | null> {
+): Promise<RefreshTokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getRefreshSecret(), {
       algorithms: ["HS256"],
     });
     if (!payload.sub || typeof payload.jti !== "string") return null;
-    return { sub: payload.sub, jti: payload.jti };
+    return {
+      sub: payload.sub,
+      jti: payload.jti,
+      email: typeof payload.email === "string" ? payload.email : undefined,
+      name: typeof payload.name === "string" ? payload.name : undefined,
+      role: (payload.role as Role | undefined) ?? undefined,
+      emailVerified:
+        typeof payload.emailVerified === "boolean" ? payload.emailVerified : undefined,
+    };
   } catch {
     return null;
   }
@@ -117,7 +140,7 @@ export async function issueSessionTokens(
   const store = await ensureStoreReady();
   const tokenId = crypto.randomUUID();
   const accessToken = await signAccessToken(user);
-  const refreshToken = await signRefreshToken(user.id, tokenId);
+  const refreshToken = await signRefreshToken(user, tokenId);
 
   store.refreshTokens.push({
     id: tokenId,

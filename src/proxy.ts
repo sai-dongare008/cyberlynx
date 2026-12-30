@@ -12,16 +12,16 @@ function buildCspHeader(nonce: string): string {
   const directives = [
     "default-src 'self'",
     // Nonce + strict-dynamic eliminates unsafe-inline in script-src (CRLX-001)
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://apis.google.com${
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://apis.google.com https://www.gstatic.com${
       isDev ? " 'unsafe-eval'" : ""
     }`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://storage.googleapis.com",
+    "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://storage.googleapis.com https://www.gstatic.com",
     "font-src 'self' data:",
-    `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com${
+    `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://www.gstatic.com https://firebasestorage.googleapis.com https://learnkot.firebaseapp.com${
       isDev ? " ws: wss:" : ""
     }`,
-    "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://zoom.us https://meet.google.com",
+    "frame-src 'self' https://learnkot.firebaseapp.com https://accounts.google.com https://apis.google.com https://zoom.us https://meet.google.com",
     // Restrict media-src to explicit trusted origins only (CRLX-003)
     `media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com${extraMediaSrc}`,
     "worker-src 'self' blob:",

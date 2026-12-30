@@ -61,20 +61,56 @@ export async function POST(req: Request) {
       ? existingRecord
       : null;
 
-  if (!stored) {
+  const canStatelessStudentRefresh =
+    !existingRecord &&
+    decoded.role === "STUDENT" &&
+    decoded.emailVerified === true &&
+    Boolean(decoded.email);
+
+  if (!stored && !canStatelessStudentRefresh) {
     await clearAuthCookies();
     return NextResponse.json({ error: "Refresh token revoked or expired" }, { status: 401 });
   }
 
-  const user = store.users.find((u) => u.id === decoded.sub);
+  let user =
+    store.users.find(
+      (u) =>
+        u.id === decoded.sub ||
+        (decoded.role === "STUDENT" &&
+          decoded.email &&
+          u.email.toLowerCase() === decoded.email.toLowerCase())
+    ) ?? null;
+
+  if (!user && canStatelessStudentRefresh && decoded.email) {
+    user = {
+      id: decoded.sub,
+      email: decoded.email.toLowerCase(),
+      username: null,
+      mobileNumber: null,
+      name: decoded.name || decoded.email.split("@")[0] || "Student",
+      passwordHash: null,
+      role: "STUDENT",
+      emailVerified: true,
+      accountApproved: true,
+      googleId: null,
+      totpSecret: null,
+      totpEnabled: false,
+      certifications: [],
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(user);
+  }
+
   if (!user || user.accountApproved === false) {
     await clearAuthCookies();
     return NextResponse.json({ error: "User not found" }, { status: 401 });
   }
 
-  // Rotate refresh token
-  stored.revokedAt = new Date().toISOString();
-  await flushStoreToSupabase(store);
+  // Rotate refresh token when tracked in store
+  if (stored) {
+    stored.revokedAt = new Date().toISOString();
+    await flushStoreToSupabase(store);
+  }
 
   const { accessToken, refreshToken } = await issueSessionTokens(user, {
     ipAddress: getClientIp(req.headers),

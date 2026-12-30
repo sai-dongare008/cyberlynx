@@ -21,8 +21,24 @@ import {
 import {
   getFirebaseProjectId,
   getFirebaseRestAuth,
+  getFirebaseServiceAccount,
   isFirebaseDbConfigured,
 } from "@/lib/firebase-server";
+
+const globalForFbCircuit = globalThis as unknown as {
+  __clxFirestoreDeniedUntil?: number;
+};
+
+function isFirestoreCircuitOpen(): boolean {
+  if (getFirebaseServiceAccount()) return false;
+  return (globalForFbCircuit.__clxFirestoreDeniedUntil ?? 0) > Date.now();
+}
+
+function tripFirestoreCircuitIfDenied(status: number, errText: string): void {
+  if (!getFirebaseServiceAccount() && (status === 403 || status === 401) && errText.includes("PERMISSION_DENIED")) {
+    globalForFbCircuit.__clxFirestoreDeniedUntil = Date.now() + 60 * 1000;
+  }
+}
 
 type FirestoreValue =
   | { nullValue: null }
@@ -147,6 +163,9 @@ async function listCollection<T>(
   collectionId: string,
   maskIdOnly = false
 ): Promise<{ ok: boolean; docs: Array<{ id: string; data: T }> }> {
+  if (isFirestoreCircuitOpen()) {
+    return { ok: false, docs: [] };
+  }
   const docs: Array<{ id: string; data: T }> = [];
   let pageToken = "";
   const baseUrl = getDocsBaseUrl();
@@ -169,7 +188,10 @@ async function listCollection<T>(
           return { ok: true, docs: [] };
         }
         const errText = await res.text().catch(() => res.statusText);
-        console.error(`[Firebase List Error] ${collectionId}:`, res.status, errText);
+        tripFirestoreCircuitIfDenied(res.status, errText);
+        if (!isFirestoreCircuitOpen()) {
+          console.error(`[Firebase List Error] ${collectionId}:`, res.status, errText);
+        }
         return { ok: false, docs: [] };
       }
 
@@ -414,7 +436,7 @@ type FirestoreWriteOp =
     };
 
 async function commitWrites(writes: FirestoreWriteOp[]): Promise<void> {
-  if (writes.length === 0) return;
+  if (writes.length === 0 || isFirestoreCircuitOpen()) return;
 
   const projectId = getFirebaseProjectId();
   const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
@@ -437,7 +459,10 @@ async function commitWrites(writes: FirestoreWriteOp[]): Promise<void> {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => res.statusText);
-      console.error("[Firebase Commit Error]", res.status, errText);
+      tripFirestoreCircuitIfDenied(res.status, errText);
+      if (!isFirestoreCircuitOpen()) {
+        console.error("[Firebase Commit Error]", res.status, errText);
+      }
     }
   }
 }

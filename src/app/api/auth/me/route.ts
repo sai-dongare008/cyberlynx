@@ -32,15 +32,51 @@ export async function GET(req: Request) {
         const existingRecord = store.refreshTokens.find(
           (t) => t.id === decoded.jti && t.tokenHash === tokenHash
         );
-        if (
+        const isTrackedValid =
           existingRecord &&
           !existingRecord.revokedAt &&
-          new Date(existingRecord.expiresAt).getTime() > Date.now()
-        ) {
-          const dbUser = store.users.find((u) => u.id === decoded.sub) ?? null;
+          new Date(existingRecord.expiresAt).getTime() > Date.now();
+        const canStatelessStudentRefresh =
+          !existingRecord &&
+          decoded.role === "STUDENT" &&
+          decoded.emailVerified === true &&
+          Boolean(decoded.email);
+
+        if (isTrackedValid || canStatelessStudentRefresh) {
+          let dbUser =
+            store.users.find(
+              (u) =>
+                u.id === decoded.sub ||
+                (decoded.role === "STUDENT" &&
+                  decoded.email &&
+                  u.email.toLowerCase() === decoded.email.toLowerCase())
+            ) ?? null;
+
+          if (!dbUser && canStatelessStudentRefresh && decoded.email) {
+            dbUser = {
+              id: decoded.sub,
+              email: decoded.email.toLowerCase(),
+              username: null,
+              mobileNumber: null,
+              name: decoded.name || decoded.email.split("@")[0] || "Student",
+              passwordHash: null,
+              role: "STUDENT",
+              emailVerified: true,
+              accountApproved: true,
+              googleId: null,
+              totpSecret: null,
+              totpEnabled: false,
+              certifications: [],
+              createdAt: new Date().toISOString(),
+            };
+            store.users.push(dbUser);
+          }
+
           if (dbUser && dbUser.accountApproved !== false) {
-            existingRecord.revokedAt = new Date().toISOString();
-            await flushStoreToSupabase(store);
+            if (existingRecord) {
+              existingRecord.revokedAt = new Date().toISOString();
+              await flushStoreToSupabase(store);
+            }
             const tokens = await issueSessionTokens(dbUser, {
               ipAddress: getClientIp(req.headers),
               userAgent: req.headers.get("user-agent"),

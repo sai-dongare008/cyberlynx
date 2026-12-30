@@ -55,6 +55,7 @@ async function verifyFirebaseGoogleIdToken(idToken: string): Promise<{
     algorithms: ["RS256"],
     issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
     audience: FIREBASE_PROJECT_ID,
+    clockTolerance: 60,
   });
 
   const claims = payload as FirebaseTokenClaims;
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
     ip,
     failAction: "GOOGLE_LOGIN_FAILED",
     successAction: "GOOGLE_LOGIN_SUCCESS",
-    maxAttempts: LOGIN_MAX_ATTEMPTS * 2,
+    maxAttempts: LOGIN_MAX_ATTEMPTS * 5,
   });
   if (!guard.allowed) {
     return NextResponse.json(

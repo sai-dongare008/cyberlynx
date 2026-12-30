@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   getRedirectResult,
   signInWithPopup,
@@ -37,7 +36,6 @@ function GoogleGlyph() {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const [nextUrl, setNextUrl] = useState("/student");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,10 +55,11 @@ export default function LoginPage() {
     async (idToken: string, redirectTo: string) => {
       const res = await fetch("/api/auth/google", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.status === 429 && typeof data.retryAfterSec === "number") {
         setLockoutSec(Math.max(1, data.retryAfterSec));
         setError(data.error || "Too many sign-in attempts. Please wait before trying again.");
@@ -72,11 +71,16 @@ export default function LoginPage() {
         return;
       }
       setFailedTries(0);
+      try {
+        sessionStorage.removeItem("clx_redirect_started");
+      } catch {
+        // ignore
+      }
       setMessage("Signed in with Google. Redirecting...");
       window.dispatchEvent(new Event("clx-auth-changed"));
-      router.push(redirectTo);
+      window.location.assign(redirectTo);
     },
-    [router]
+    []
   );
 
   useEffect(() => {
@@ -112,24 +116,42 @@ export default function LoginPage() {
           }
           return;
         }
-        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        const meData = meRes.ok ? await meRes.json() : null;
+
+        let wasRedirecting = false;
+        try {
+          wasRedirecting = sessionStorage.getItem("clx_redirect_started") === "1";
+          if (wasRedirecting) sessionStorage.removeItem("clx_redirect_started");
+        } catch {
+          // ignore
+        }
+
+        const meRes = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
         if (active && meData?.user) {
-          router.replace(safeNext);
+          window.location.replace(safeNext);
+          return;
+        }
+        if (active && wasRedirecting) {
+          setError(
+            "Browser blocked cross-site redirect login. Please tap Continue with Google and allow the sign-in popup."
+          );
         }
       })
       .catch((err) => {
         if (!active) return;
         const code = typeof err?.code === "string" ? err.code : "";
         if (code && code !== "auth/popup-closed-by-user") {
-          setError("Could not complete Google redirect sign-in.");
+          setError(`Could not complete Google redirect sign-in (${code}).`);
         }
       });
 
     return () => {
       active = false;
     };
-  }, [completeBackendSession, router]);
+  }, [completeBackendSession]);
 
   async function handleGoogleSignIn() {
     if (lockoutSec > 0) return;
@@ -155,6 +177,11 @@ export default function LoginPage() {
           : "";
       if (code === "auth/popup-blocked") {
         try {
+          try {
+            sessionStorage.setItem("clx_redirect_started", "1");
+          } catch {
+            // ignore
+          }
           const auth = getFirebaseAuth();
           const provider = createGoogleAuthProvider();
           await signInWithRedirect(auth, provider);
@@ -168,8 +195,20 @@ export default function LoginPage() {
         setError(
           "This domain is not authorized in Firebase Authentication settings. Add it in Firebase Console → Authentication → Settings → Authorized domains."
         );
+      } else if (code === "auth/network-request-failed") {
+        setError("Network error connecting to Google Sign-In. Check your connection and retry.");
+      } else if (code === "auth/account-exists-with-different-credential") {
+        setError("An account already exists with this email under another sign-in provider.");
+      } else if (code === "auth/user-disabled") {
+        setError("This Google account has been disabled.");
+      } else if (code === "auth/operation-not-allowed") {
+        setError("Google Sign-In provider is not enabled in Firebase Authentication.");
       } else {
-        setError("Google sign-in failed. Please try again.");
+        setError(
+          code
+            ? `Google sign-in failed (${code}). Please try again.`
+            : "Google sign-in failed. Please try again."
+        );
       }
     } finally {
       setLoading(false);
