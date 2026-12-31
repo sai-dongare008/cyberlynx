@@ -143,7 +143,7 @@ export default function LiveClassesPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.error || "Unable to authorize live class join");
       setErrorStatus(res.status);

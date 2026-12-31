@@ -123,7 +123,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = VerifyPaymentSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid payment verification payload" }, { status: 400 });

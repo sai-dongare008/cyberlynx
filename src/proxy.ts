@@ -47,6 +47,8 @@ export function proxy(request: NextRequest) {
     const preflight = new NextResponse(null, { status: 204 });
     preflight.headers.set("Content-Security-Policy", cspHeader);
     preflight.headers.set("Vary", "Origin");
+    preflight.headers.set("Cache-Control", "private, no-store");
+    preflight.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     preflight.headers.set("X-Content-Type-Options", "nosniff");
     preflight.headers.set("X-Frame-Options", "DENY");
     return preflight;

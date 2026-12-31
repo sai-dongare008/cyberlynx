@@ -110,7 +110,7 @@ export default function StudentPortalPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId }),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(json.error || "Could not launch live session");
       return;

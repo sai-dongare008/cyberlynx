@@ -10,7 +10,7 @@ import {
   verifyRefreshToken,
   verifyTotpCode,
 } from "@/lib/auth";
-import { ensureStoreReady, flushStoreToSupabase, recordAuditLog, refreshUsersFromStore } from "@/lib/db";
+import { flushStoreToSupabase, recordAuditLog, refreshUsersFromStore } from "@/lib/db";
 import {
   checkRateLimit,
   CSRF_NONCE_COOKIE,
@@ -138,8 +138,11 @@ export async function POST(req: Request) {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  const store = await ensureStoreReady();
-  const dbUser = store.users.find((u) => u.id === user.id)!;
+  const store = await refreshUsersFromStore();
+  const dbUser = store.users.find((u) => u.id === user.id);
+  if (!dbUser) {
+    return NextResponse.json({ error: "Account not found" }, { status: 404 });
+  }
 
   if (body?.action === "setup-2fa") {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -150,6 +153,15 @@ export async function POST(req: Request) {
     }
     dbUser.totpSecret = secret;
     await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: dbUser.id,
+      actorEmail: dbUser.email,
+      action: "ADMIN_2FA_SETUP_STARTED",
+      resource: "User",
+      resourceId: dbUser.id,
+      ipAddress: ip,
+      details: "Admin initialized TOTP 2FA secret",
+    });
 
     const otpAuthUrl = `otpauth://totp/Learnkot:${encodeURIComponent(
       dbUser.email

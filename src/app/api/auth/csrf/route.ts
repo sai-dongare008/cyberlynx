@@ -20,6 +20,11 @@ export async function GET() {
 
   return NextResponse.json(
     { csrfToken: pair.token, expiresInSec: pair.maxAgeSec },
-    { headers: { "Cache-Control": "no-store" } }
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+      },
+    }
   );
 }

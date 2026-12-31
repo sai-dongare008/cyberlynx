@@ -2,22 +2,33 @@ const PRIVATE_HOST_PATTERNS = [
   /^localhost$/i,
   /^127\./,
   /^10\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, // CGNAT 100.64.0.0/10
   /^192\.168\./,
+  /^192\.0\.0\./,
+  /^198\.1[89]\./, // Benchmark 198.18.0.0/15
   /^169\.254\./,
   /^0\./,
   /^172\.(1[6-9]|2\d|3[01])\./,
+  /^(22[4-9]|23\d|24\d|25[0-5])\./, // Multicast & reserved 224.0.0.0/4+
+  /^\[?::\]?$/i,
   /^\[?::1\]?$/i,
-  /^\[?fe80:/i,
+  /^\[?::ffff:/i, // IPv4-mapped IPv6
+  /^\[?fe[89ab]/i, // Link-local IPv6
   /^\[?fc00:/i,
   /^\[?fd/i,
+  /%/, // Zone ID
   /\.local$/i,
   /\.internal$/i,
+  /\.localhost$/i,
 ];
 
 export function isPrivateOrLoopbackHost(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase();
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (!host) return true;
-  return PRIVATE_HOST_PATTERNS.some((re) => re.test(host));
+  if (PRIVATE_HOST_PATTERNS.some((re) => re.test(host))) return true;
+  // Require at least one dot for non-IPv6 hostnames so single-label intranet aliases are blocked
+  if (!host.includes(":") && !host.includes(".")) return true;
+  return false;
 }
 
 /**

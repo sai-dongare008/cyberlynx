@@ -22,6 +22,11 @@ export async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
   const { slug } = await context.params;
   const store = await ensureStoreReady();
   const isUnifiedMaterial = slug === "live-class" || slug === "material";
@@ -32,10 +37,6 @@ export async function GET(
     return NextResponse.json({ error: "Material library not found" }, { status: 404 });
   }
 
-  const user = await getAuthenticatedUser(req);
-  if (!user) {
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  }
   const unlocked = await hasVerifiedActiveEnrollment(user.id, slug, user.role);
 
   const courseVideos = isUnifiedMaterial
