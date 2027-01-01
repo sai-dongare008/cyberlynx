@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Learnkot Shield Emblem -->
+    <path
+        android:fillColor="#226D4AFF"
+        android:strokeColor="#6D4AFF"
+        android:strokeWidth="4.2"
+        android:strokeLineJoin="round"
+        android:pathData="M54,22 L80,32.5 L80,49.5 C80,64 69,76 54,84 C39,76 28,64 28,49.5 L28,32.5 Z" />
+    <!-- Inner Cyber Triangle -->
+    <path
+        android:strokeColor="#0F172A"
+        android:strokeWidth="3.6"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,37 L67,62 L41,62 Z" />
+</vector>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Learnkot" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/learnkot_purple</item>
+        <item name="colorPrimaryDark">@color/learnkot_bg</item>
+        <item name="colorAccent">@color/learnkot_teal</item>
+        <item name="android:windowBackground">@color/learnkot_bg</item>
+        <item name="android:statusBarColor">@color/learnkot_bg</item>
+        <item name="android:navigationBarColor">@color/learnkot_surface</item>
+    </style>
+</resources>

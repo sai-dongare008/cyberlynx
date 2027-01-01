@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="learnkot_bg">#F8FAFC</color>
+    <color name="learnkot_surface">#FFFFFF</color>
+    <color name="learnkot_purple">#6D4AFF</color>
+    <color name="learnkot_indigo">#4F46E5</color>
+    <color name="learnkot_teal">#0D9488</color>
+    <color name="learnkot_gold">#D97706</color>
+    <color name="learnkot_ink">#0F172A</color>
+    <color name="learnkot_muted">#64748B</color>
+</resources>

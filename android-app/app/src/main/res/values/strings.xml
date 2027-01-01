@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Learnkot</string>
+    <string name="loading_portal">Connecting to Learnkot Portal...</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_subtitle">Check your mobile data or Wi-Fi connection and tap Retry to connect to Learnkot.</string>
+    <string name="retry_btn">Retry Connection</string>
+</resources>

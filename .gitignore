@@ -42,3 +42,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# android app build outputs & local sdk path
+android-app/.gradle/
+android-app/local.properties
+android-app/app/build/
+android-app/*.apk
