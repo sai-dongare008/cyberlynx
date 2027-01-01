@@ -63,7 +63,7 @@ export async function POST(req: Request) {
 
   const user = await getAuthenticatedUser(req);
   if (!user) {
-    return NextResponse.json({ error: "Sign in required to join live classes" }, { status: 401 });
+    return NextResponse.json({ error: "Login required to join live classes" }, { status: 401 });
   }
 
   const ip = getClientIp(req.headers);

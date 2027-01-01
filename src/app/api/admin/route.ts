@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
+  doesMobileMatch,
   flushStoreToSupabase,
   LEGACY_SEED_COURSE_IDS,
+  normalizeMobileNumber,
   recordAuditLog,
   refreshUsersFromStore,
   Role,
@@ -446,6 +448,77 @@ export async function POST(req: Request) {
       details: `Updated ${course.slug} (₹${course.priceInr}, batch ${course.batchName})`,
     });
     return NextResponse.json({ course });
+  }
+
+  if (action === "create-student") {
+    const name = sanitizePlainText(String(body?.name || ""), 80);
+    const rawEmail = String(body?.email || "").trim().toLowerCase();
+    const rawMobile = String(body?.mobileNumber || "").trim();
+    const password = String(body?.password || "");
+
+    const normalizedMobile = rawMobile ? normalizeMobileNumber(rawMobile) : null;
+    if (rawMobile && !normalizedMobile) {
+      return NextResponse.json(
+        { error: "Enter a valid 10-15 digit mobile number" },
+        { status: 400 }
+      );
+    }
+    if (rawEmail && (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail) || rawEmail.length > 160)) {
+      return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+    }
+    if (!name || (!rawEmail && !normalizedMobile) || password.length < 8 || password.length > 128) {
+      return NextResponse.json(
+        { error: "Name, email or mobile number, and an 8-128 char password are required" },
+        { status: 400 }
+      );
+    }
+    const effectiveEmail = rawEmail || `student-${normalizedMobile}@learnkot.local`;
+    if (store.users.some((u) => u.email.toLowerCase() === effectiveEmail)) {
+      return NextResponse.json({ error: "Account with this email already exists" }, { status: 409 });
+    }
+    if (normalizedMobile && store.users.some((u) => doesMobileMatch(u.mobileNumber, normalizedMobile))) {
+      return NextResponse.json({ error: "Account with this mobile number already exists" }, { status: 409 });
+    }
+
+    const studentUser = {
+      id: `usr-${crypto.randomUUID()}`,
+      email: effectiveEmail,
+      username: null,
+      mobileNumber: normalizedMobile,
+      name,
+      passwordHash: await hashPassword(password),
+      role: "STUDENT" as const,
+      emailVerified: true,
+      accountApproved: true,
+      googleId: null,
+      totpSecret: null,
+      totpEnabled: false,
+      certifications: [],
+      createdAt: new Date().toISOString(),
+    };
+    store.users.push(studentUser);
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_STUDENT_CREATED",
+      resource: "User",
+      resourceId: studentUser.id,
+      ipAddress: ip,
+      details: `Created student login ${studentUser.mobileNumber || studentUser.email}`,
+    });
+    return NextResponse.json(
+      {
+        studentUser: {
+          id: studentUser.id,
+          name: studentUser.name,
+          email: studentUser.email,
+          mobileNumber: studentUser.mobileNumber,
+          role: studentUser.role,
+        },
+      },
+      { status: 201 }
+    );
   }
 
   if (action === "create-staff") {

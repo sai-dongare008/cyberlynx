@@ -3,10 +3,8 @@
 import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
 import { Menu, X, ShieldCheck, LogOut, User } from "lucide-react";
 import { clearCachedCsrfToken, fetchWithAuthRefresh } from "@/lib/client-auth";
-import { getFirebaseAuth } from "@/lib/firebase";
 
 interface NavUser {
   id: string;
@@ -87,7 +85,6 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
     clearCachedCsrfToken();
-    await signOut(getFirebaseAuth()).catch(() => {});
     setUser(null);
     window.dispatchEvent(new Event("clx-auth-changed"));
     router.push("/");
@@ -143,7 +140,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Sign out"
+                title="Logout"
                 className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
@@ -224,7 +221,7 @@ export function CyberLynxNav(props: { onEnrolClick?: () => void }) {
                   }}
                   className="rounded-full border border-slate-300 py-2 text-xs font-semibold tracking-wider text-slate-700 uppercase hover:bg-slate-100"
                 >
-                  Sign Out
+                  Logout
                 </button>
               </>
             ) : (

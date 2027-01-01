@@ -190,6 +190,12 @@ export default function AdminPanelPage() {
     "LIVE_24H"
   );
 
+  // Create student login form
+  const [studentName, setStudentName] = useState("");
+  const [studentMobile, setStudentMobile] = useState("");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [studentPassword, setStudentPassword] = useState("");
+
   // Create staff form
   const [staffName, setStaffName] = useState("");
   const [staffEmail, setStaffEmail] = useState("");
@@ -1182,6 +1188,64 @@ export default function AdminPanelPage() {
                       className="clx-pill-btn py-2"
                     >
                       Grant Access
+                    </button>
+                  </div>
+                </div>
+
+                <div className="clx-glass space-y-4 rounded-2xl p-6">
+                  <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase">
+                    Add Student Login (/login)
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <input
+                      type="text"
+                      value={studentName}
+                      onChange={(e) => setStudentName(e.target.value)}
+                      placeholder="Student Name"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="tel"
+                      value={studentMobile}
+                      onChange={(e) => setStudentMobile(e.target.value)}
+                      placeholder="Mobile Number (10 digits)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="email"
+                      value={studentEmail}
+                      onChange={(e) => setStudentEmail(e.target.value)}
+                      placeholder="Email (optional)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="password"
+                      value={studentPassword}
+                      onChange={(e) => setStudentPassword(e.target.value)}
+                      placeholder="Password (8+ chars)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        runAction(
+                          {
+                            action: "create-student",
+                            name: studentName,
+                            mobileNumber: studentMobile,
+                            email: studentEmail,
+                            password: studentPassword,
+                          },
+                          `Created student login for ${studentMobile || studentEmail}`
+                        );
+                        setStudentName("");
+                        setStudentMobile("");
+                        setStudentEmail("");
+                        setStudentPassword("");
+                      }}
+                      className="clx-pill-btn py-2"
+                    >
+                      Create Student
                     </button>
                   </div>
                 </div>

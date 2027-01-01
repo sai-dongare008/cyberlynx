@@ -124,7 +124,7 @@ export default function StaffLoginPage() {
                 LEARNKOT STAFF PORTAL
               </p>
               <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900">
-                Staff Sign In
+                Staff Login
               </h1>
             </div>
             <ShieldCheck className="h-7 w-7 text-[#0D9488]" />

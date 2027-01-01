@@ -192,7 +192,7 @@ export default function CyberLynxLanding() {
                   className="clx-pill-btn inline-flex items-center gap-2 px-6 py-3"
                 >
                   <User className="h-4 w-4" />
-                  SIGN IN TO PORTAL
+                  LOGIN TO PORTAL
                 </Link>
               )}
             </div>
@@ -352,7 +352,7 @@ export default function CyberLynxLanding() {
             <p className="mx-auto max-w-[500px] text-[15px] text-slate-600">
               {signedInUser
                 ? `Welcome back, ${signedInUser.name}.`
-                : "Sign in with Google to unlock Courses, Live Class, and Material."}
+                : "Login to unlock Courses, Live Class, and Material."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               {signedInUser ? (
@@ -391,7 +391,7 @@ export default function CyberLynxLanding() {
                   className="clx-pill-btn inline-flex items-center gap-2 px-7 py-3"
                 >
                   <User className="h-4 w-4" />
-                  SIGN IN WITH GOOGLE
+                  LOGIN
                 </Link>
               )}
             </div>

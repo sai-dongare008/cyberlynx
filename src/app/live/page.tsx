@@ -298,7 +298,7 @@ export default function LiveClassesPage() {
             {error}{" "}
             {errorStatus === 401 ? (
               <Link href="/login?next=/live" className="ml-2 font-semibold text-[#6D4AFF] underline dark:text-[#2EE6C5]">
-                Sign in with Google →
+                Login →
               </Link>
             ) : (
               <button

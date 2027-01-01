@@ -121,7 +121,7 @@ export default function AdminLoginPage() {
                 LEARNKOT ADMIN ACCESS
               </p>
               <h1 className="mt-1 text-3xl font-light tracking-tight text-slate-900">
-                Admin Sign In
+                Admin Login
               </h1>
             </div>
             <ShieldAlert className="h-7 w-7 text-[#D97706]" />

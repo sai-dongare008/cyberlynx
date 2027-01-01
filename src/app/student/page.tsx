@@ -136,15 +136,15 @@ export default function StudentPortalPage() {
             <p className="text-[11px] font-semibold tracking-[0.2em] text-[#D97706] uppercase">
               LEARNKOT STUDENT PORTAL
             </p>
-            <h1 className="mt-1 text-2xl font-light text-slate-900">Sign in required</h1>
+            <h1 className="mt-1 text-2xl font-light text-slate-900">Login required</h1>
             <p className="mt-2 text-xs text-slate-600">
-              Sign in with your student account to view enrollments, live classes, study material, and certificates.
+              Login with your student credentials to view enrollments, live classes, study material, and certificates.
             </p>
             <Link
               href="/login?next=/student"
               className="clx-pill-btn mt-5 inline-flex items-center gap-2 px-6 py-2.5"
             >
-              Sign In to Student Portal
+              Login to Student Portal
             </Link>
           </div>
         ) : (
