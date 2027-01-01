@@ -518,6 +518,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Account with this mobile number already exists" }, { status: 409 });
     }
 
+    const createdAtMs = Date.now();
+    const nowIso = new Date(createdAtMs).toISOString();
+    const freeLivePassExpiresAt = new Date(createdAtMs + 24 * 60 * 60 * 1000).toISOString();
+
     const studentUser = {
       id: `usr-${crypto.randomUUID()}`,
       email: effectiveEmail,
@@ -528,13 +532,30 @@ export async function POST(req: Request) {
       role: "STUDENT" as const,
       emailVerified: true,
       accountApproved: true,
+      freeLivePassExpiresAt,
       googleId: null,
       totpSecret: null,
       totpEnabled: false,
       certifications: [],
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     };
     store.users.push(studentUser);
+
+    // Grant 24-hour free Live Class access automatically to admin-created accounts
+    store.enrollments.unshift({
+      id: `enr-${crypto.randomUUID()}`,
+      userId: studentUser.id,
+      courseId: "live-class",
+      courseSlug: "live-class",
+      batchName: "Admin 24h Free Live Pass",
+      paymentId: null,
+      status: "ACTIVE" as const,
+      planType: "LIVE_24H" as const,
+      progressPct: 0,
+      enrolledAt: nowIso,
+      expiresAt: freeLivePassExpiresAt,
+    });
+
     await flushStoreToSupabase(store);
     await recordAuditLog({
       actorId: user.id,
@@ -543,7 +564,7 @@ export async function POST(req: Request) {
       resource: "User",
       resourceId: studentUser.id,
       ipAddress: ip,
-      details: `Created Login ID ${loginIdClean}`,
+      details: `Created Login ID ${loginIdClean} with free 24h live class access until ${freeLivePassExpiresAt}`,
     });
     return NextResponse.json(
       {
@@ -554,6 +575,7 @@ export async function POST(req: Request) {
           email: studentUser.email,
           mobileNumber: studentUser.mobileNumber,
           role: studentUser.role,
+          freeLivePassExpiresAt,
         },
       },
       { status: 201 }

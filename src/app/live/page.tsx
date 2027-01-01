@@ -279,16 +279,23 @@ export default function LiveClassesPage() {
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#D97706] uppercase">
-                REGISTRATION
+                {livePassExpiresAt ? "24H LIVE ACCESS" : "REGISTRATION"}
               </p>
-              <button
-                type="button"
-                onClick={() => setCheckoutOpen(true)}
-                className="clx-pill-btn inline-flex items-center gap-2 px-6 py-2.5"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Register Now · ₹29
-              </button>
+              {livePassExpiresAt ? (
+                <div className="inline-flex items-center gap-2 rounded-full border border-teal-300 bg-teal-50 px-5 py-2 text-xs font-semibold text-[#0D9488]">
+                  <ShieldCheck className="h-4 w-4" />
+                  Free 24h Live Pass Active {remainingText ? `· ${remainingText}` : ""}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCheckoutOpen(true)}
+                  className="clx-pill-btn inline-flex items-center gap-2 px-6 py-2.5"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Register Now · ₹29
+                </button>
+              )}
             </div>
           </div>
         </div>

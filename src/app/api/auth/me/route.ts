@@ -69,6 +69,7 @@ export async function GET(req: Request) {
               role: "STUDENT",
               emailVerified: true,
               accountApproved: true,
+              freeLivePassExpiresAt: decoded.freeLiveUntil ?? null,
               googleId: null,
               totpSecret: null,
               totpEnabled: false,

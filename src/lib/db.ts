@@ -58,6 +58,7 @@ export interface DbUser {
   role: Role;
   emailVerified: boolean;
   accountApproved?: boolean;
+  freeLivePassExpiresAt?: string | null;
   googleId: string | null;
   totpSecret: string | null;
   totpEnabled: boolean;
@@ -731,7 +732,18 @@ export async function hasVerifiedActiveEnrollment(
     if (courseSlug === "live-class" && e.planType !== "LIVE_24H") return true;
     return e.courseSlug === courseSlug && e.planType !== "LIVE_24H";
   });
-  return Boolean(active);
+  if (active) return true;
+
+  if (scope === "LIVE") {
+    const dbUser = store.users.find((u) => u.id === userId);
+    if (
+      dbUser?.freeLivePassExpiresAt &&
+      new Date(dbUser.freeLivePassExpiresAt).getTime() > now
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export async function getActiveLivePassExpiry(userId: string): Promise<string | null> {
@@ -744,5 +756,18 @@ export async function getActiveLivePassExpiry(userId: string): Promise<string | 
       e.planType === "LIVE_24H" &&
       (!e.expiresAt || new Date(e.expiresAt).getTime() > now)
   );
-  return pass?.expiresAt ?? null;
+  const enrollmentExpiry = pass?.expiresAt ?? null;
+  const dbUser = store.users.find((u) => u.id === userId);
+  const userFreeExpiry =
+    dbUser?.freeLivePassExpiresAt &&
+    new Date(dbUser.freeLivePassExpiresAt).getTime() > now
+      ? dbUser.freeLivePassExpiresAt
+      : null;
+
+  if (enrollmentExpiry && userFreeExpiry) {
+    return new Date(enrollmentExpiry).getTime() >= new Date(userFreeExpiry).getTime()
+      ? enrollmentExpiry
+      : userFreeExpiry;
+  }
+  return enrollmentExpiry || userFreeExpiry;
 }

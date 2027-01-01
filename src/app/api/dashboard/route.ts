@@ -45,12 +45,17 @@ export async function GET(req: Request) {
       .filter((e) => e.planType !== "LIVE_24H")
       .map((e) => e.courseSlug)
   );
-  const hasAllAccessOrLivePass = activeEnrollments.some(
-    (e) =>
-      e.planType === "MONTHLY" ||
-      e.planType === "YEARLY" ||
-      e.planType === "LIVE_24H"
-  );
+  const hasFree24hLivePass =
+    Boolean(user.freeLivePassExpiresAt) &&
+    new Date(user.freeLivePassExpiresAt!).getTime() > now;
+  const hasAllAccessOrLivePass =
+    hasFree24hLivePass ||
+    activeEnrollments.some(
+      (e) =>
+        e.planType === "MONTHLY" ||
+        e.planType === "YEARLY" ||
+        e.planType === "LIVE_24H"
+    );
 
   // Security: Strip private join URLs, meeting IDs, and passcodes; issue them only via POST /api/live
   const upcomingSessions = store.liveSessions.map((s) => ({

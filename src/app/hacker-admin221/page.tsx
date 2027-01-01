@@ -1196,7 +1196,7 @@ export default function AdminPanelPage() {
 
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
                   <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase">
-                    Create User Login ID &amp; Password (/login)
+                    Create User Login ID &amp; Password (/login · Free 24h Live Class)
                   </h2>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <input
@@ -1230,7 +1230,7 @@ export default function AdminPanelPage() {
                             password: studentPassword,
                             name: studentName.trim(),
                           },
-                          `Created Login ID "${studentLoginId.trim()}" for /login`
+                          `Created Login ID "${studentLoginId.trim()}" with 24h Free Live Class access`
                         );
                         if (ok) {
                           setStudentLoginId("");

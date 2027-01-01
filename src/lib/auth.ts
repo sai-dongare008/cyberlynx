@@ -43,6 +43,7 @@ export interface AccessTokenPayload {
   name: string;
   role: Role;
   emailVerified: boolean;
+  freeLiveUntil?: string | null;
 }
 
 function getAccessEncryptionKey(): Uint8Array {
@@ -55,6 +56,7 @@ export async function signAccessToken(user: DbUser): Promise<string> {
     name: user.name,
     role: user.role,
     emailVerified: user.emailVerified,
+    freeLiveUntil: user.freeLivePassExpiresAt ?? null,
   })
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setSubject(user.id)
@@ -73,6 +75,7 @@ export async function signRefreshToken(
     name: user.name,
     role: user.role,
     emailVerified: user.emailVerified,
+    freeLiveUntil: user.freeLivePassExpiresAt ?? null,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
@@ -96,6 +99,8 @@ export async function verifyAccessToken(
       name: String(payload.name ?? ""),
       role: (payload.role as Role) || "STUDENT",
       emailVerified: Boolean(payload.emailVerified),
+      freeLiveUntil:
+        typeof payload.freeLiveUntil === "string" ? payload.freeLiveUntil : null,
     };
   } catch {
     return null;
@@ -109,6 +114,7 @@ export interface RefreshTokenPayload {
   name?: string;
   role?: Role;
   emailVerified?: boolean;
+  freeLiveUntil?: string | null;
 }
 
 export async function verifyRefreshToken(
@@ -127,6 +133,8 @@ export async function verifyRefreshToken(
       role: (payload.role as Role | undefined) ?? undefined,
       emailVerified:
         typeof payload.emailVerified === "boolean" ? payload.emailVerified : undefined,
+      freeLiveUntil:
+        typeof payload.freeLiveUntil === "string" ? payload.freeLiveUntil : null,
     };
   } catch {
     return null;
@@ -291,6 +299,7 @@ export async function getAuthenticatedUser(
       role: "STUDENT",
       emailVerified: true,
       accountApproved: true,
+      freeLivePassExpiresAt: payload.freeLiveUntil ?? null,
       googleId: null,
       totpSecret: null,
       totpEnabled: false,

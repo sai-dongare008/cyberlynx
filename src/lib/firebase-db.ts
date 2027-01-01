@@ -291,6 +291,7 @@ export async function loadStoreFromFirebase(): Promise<Partial<LocalStoreData> |
       role: data.role || "STUDENT",
       emailVerified: Boolean(data.emailVerified),
       accountApproved: data.accountApproved !== false,
+      freeLivePassExpiresAt: data.freeLivePassExpiresAt ?? null,
       googleId: data.googleId ?? null,
       totpSecret: data.totpSecret ?? null,
       totpEnabled: Boolean(data.totpEnabled),
