@@ -450,31 +450,69 @@ export async function POST(req: Request) {
     return NextResponse.json({ course });
   }
 
-  if (action === "create-student") {
-    const name = sanitizePlainText(String(body?.name || ""), 80);
+  if (action === "create-student" || action === "create-user") {
+    const rawLoginId = sanitizePlainText(
+      String(body?.loginId || body?.username || body?.email || body?.mobileNumber || ""),
+      60
+    );
+    const rawName = sanitizePlainText(String(body?.name || ""), 80);
     const rawEmail = String(body?.email || "").trim().toLowerCase();
     const rawMobile = String(body?.mobileNumber || "").trim();
     const password = String(body?.password || "");
 
-    const normalizedMobile = rawMobile ? normalizeMobileNumber(rawMobile) : null;
+    const loginIdClean = rawLoginId.trim();
+    if (!loginIdClean || !/^[a-zA-Z0-9._@+-]{3,60}$/.test(loginIdClean)) {
+      return NextResponse.json(
+        { error: "Login ID must be 3–60 characters (letters, digits, ., _, -, @, +)." },
+        { status: 400 }
+      );
+    }
+    if (password.length < 6 || password.length > 128) {
+      return NextResponse.json(
+        { error: "Password must be between 6 and 128 characters." },
+        { status: 400 }
+      );
+    }
+
+    const normalizedMobile =
+      rawMobile
+        ? normalizeMobileNumber(rawMobile)
+        : /^\d{10,15}$/.test(loginIdClean.replace(/\D/g, "")) && !loginIdClean.includes("@")
+        ? normalizeMobileNumber(loginIdClean)
+        : null;
     if (rawMobile && !normalizedMobile) {
       return NextResponse.json(
         { error: "Enter a valid 10-15 digit mobile number" },
         { status: 400 }
       );
     }
+
+    const loginIdIsEmail = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(loginIdClean);
     if (rawEmail && (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail) || rawEmail.length > 160)) {
       return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
     }
-    if (!name || (!rawEmail && !normalizedMobile) || password.length < 8 || password.length > 128) {
-      return NextResponse.json(
-        { error: "Name, email or mobile number, and an 8-128 char password are required" },
-        { status: 400 }
-      );
-    }
-    const effectiveEmail = rawEmail || `student-${normalizedMobile}@learnkot.local`;
-    if (store.users.some((u) => u.email.toLowerCase() === effectiveEmail)) {
-      return NextResponse.json({ error: "Account with this email already exists" }, { status: 409 });
+
+    const slugPart =
+      loginIdClean
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 32) || "user";
+    const effectiveEmail =
+      rawEmail ||
+      (loginIdIsEmail
+        ? loginIdClean.toLowerCase()
+        : `${slugPart}-${crypto.randomBytes(2).toString("hex")}@login.learnkot.local`);
+
+    if (
+      store.users.some(
+        (u) =>
+          (u.username && u.username.toLowerCase() === loginIdClean.toLowerCase()) ||
+          u.email.toLowerCase() === loginIdClean.toLowerCase() ||
+          u.email.toLowerCase() === effectiveEmail
+      )
+    ) {
+      return NextResponse.json({ error: "This Login ID already exists" }, { status: 409 });
     }
     if (normalizedMobile && store.users.some((u) => doesMobileMatch(u.mobileNumber, normalizedMobile))) {
       return NextResponse.json({ error: "Account with this mobile number already exists" }, { status: 409 });
@@ -483,9 +521,9 @@ export async function POST(req: Request) {
     const studentUser = {
       id: `usr-${crypto.randomUUID()}`,
       email: effectiveEmail,
-      username: null,
+      username: loginIdClean,
       mobileNumber: normalizedMobile,
-      name,
+      name: rawName || loginIdClean,
       passwordHash: await hashPassword(password),
       role: "STUDENT" as const,
       emailVerified: true,
@@ -505,13 +543,14 @@ export async function POST(req: Request) {
       resource: "User",
       resourceId: studentUser.id,
       ipAddress: ip,
-      details: `Created student login ${studentUser.mobileNumber || studentUser.email}`,
+      details: `Created Login ID ${loginIdClean}`,
     });
     return NextResponse.json(
       {
         studentUser: {
           id: studentUser.id,
           name: studentUser.name,
+          loginId: studentUser.username,
           email: studentUser.email,
           mobileNumber: studentUser.mobileNumber,
           role: studentUser.role,
@@ -519,6 +558,56 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
+  }
+
+  if (action === "reset-user-password") {
+    const target = store.users.find((u) => u.id === String(body?.userId || ""));
+    const newPassword = String(body?.password || "");
+    if (!target || target.role === "ADMIN") {
+      return NextResponse.json({ error: "Cannot reset admin password here" }, { status: 400 });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return NextResponse.json(
+        { error: "New password must be 6–128 characters" },
+        { status: 400 }
+      );
+    }
+    target.passwordHash = await hashPassword(newPassword);
+    const nowIso = new Date().toISOString();
+    for (const rt of store.refreshTokens) {
+      if (rt.userId === target.id && !rt.revokedAt) rt.revokedAt = nowIso;
+    }
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_USER_PASSWORD_UPDATED",
+      resource: "User",
+      resourceId: target.id,
+      ipAddress: ip,
+      details: `Updated password for ${target.username || target.email}`,
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "delete-user") {
+    const target = store.users.find((u) => u.id === String(body?.userId || ""));
+    if (!target || target.role === "ADMIN") {
+      return NextResponse.json({ error: "Cannot delete admin account" }, { status: 400 });
+    }
+    store.users = store.users.filter((u) => u.id !== target.id);
+    store.refreshTokens = store.refreshTokens.filter((rt) => rt.userId !== target.id);
+    await flushStoreToSupabase(store);
+    await recordAuditLog({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "ADMIN_USER_DELETED",
+      resource: "User",
+      resourceId: target.id,
+      ipAddress: ip,
+      details: `Deleted user ${target.username || target.email}`,
+    });
+    return NextResponse.json({ ok: true });
   }
 
   if (action === "create-staff") {

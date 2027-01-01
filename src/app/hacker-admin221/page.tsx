@@ -190,11 +190,12 @@ export default function AdminPanelPage() {
     "LIVE_24H"
   );
 
-  // Create student login form
-  const [studentName, setStudentName] = useState("");
-  const [studentMobile, setStudentMobile] = useState("");
-  const [studentEmail, setStudentEmail] = useState("");
+  // Create user login ID & password form
+  const [studentLoginId, setStudentLoginId] = useState("");
   const [studentPassword, setStudentPassword] = useState("");
+  const [studentName, setStudentName] = useState("");
+  const [resetUserId, setResetUserId] = useState<string | null>(null);
+  const [resetPasswordVal, setResetPasswordVal] = useState("");
 
   // Create staff form
   const [staffName, setStaffName] = useState("");
@@ -247,7 +248,7 @@ export default function AdminPanelPage() {
     };
   }, [router]);
 
-  async function runAction(payload: Record<string, unknown>, msg: string) {
+  async function runAction(payload: Record<string, unknown>, msg: string): Promise<boolean> {
     setError(null);
     const res = await fetchWithAuthRefresh("/api/admin", {
       method: "POST",
@@ -257,10 +258,11 @@ export default function AdminPanelPage() {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setNotice(json.error || "Action failed");
-      return;
+      return false;
     }
     setNotice(msg);
     await fetchAdminData();
+    return true;
   }
 
   async function handleUploadVideo(e: React.FormEvent) {
@@ -1194,58 +1196,51 @@ export default function AdminPanelPage() {
 
                 <div className="clx-glass space-y-4 rounded-2xl p-6">
                   <h2 className="text-xs font-semibold tracking-[0.18em] text-[#0D9488] uppercase">
-                    Add Student Login (/login)
+                    Create User Login ID &amp; Password (/login)
                   </h2>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <input
                       type="text"
-                      value={studentName}
-                      onChange={(e) => setStudentName(e.target.value)}
-                      placeholder="Student Name"
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    />
-                    <input
-                      type="tel"
-                      value={studentMobile}
-                      onChange={(e) => setStudentMobile(e.target.value)}
-                      placeholder="Mobile Number (10 digits)"
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                    />
-                    <input
-                      type="email"
-                      value={studentEmail}
-                      onChange={(e) => setStudentEmail(e.target.value)}
-                      placeholder="Email (optional)"
+                      value={studentLoginId}
+                      onChange={(e) => setStudentLoginId(e.target.value)}
+                      placeholder="Login ID (e.g. user101)"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                     <input
                       type="password"
                       value={studentPassword}
                       onChange={(e) => setStudentPassword(e.target.value)}
-                      placeholder="Password (8+ chars)"
+                      placeholder="Password (6+ chars)"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                    />
+                    <input
+                      type="text"
+                      value={studentName}
+                      onChange={(e) => setStudentName(e.target.value)}
+                      placeholder="Display Name (optional)"
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
                     />
                     <button
                       type="button"
-                      onClick={() => {
-                        runAction(
+                      onClick={async () => {
+                        const ok = await runAction(
                           {
                             action: "create-student",
-                            name: studentName,
-                            mobileNumber: studentMobile,
-                            email: studentEmail,
+                            loginId: studentLoginId.trim(),
                             password: studentPassword,
+                            name: studentName.trim(),
                           },
-                          `Created student login for ${studentMobile || studentEmail}`
+                          `Created Login ID "${studentLoginId.trim()}" for /login`
                         );
-                        setStudentName("");
-                        setStudentMobile("");
-                        setStudentEmail("");
-                        setStudentPassword("");
+                        if (ok) {
+                          setStudentLoginId("");
+                          setStudentPassword("");
+                          setStudentName("");
+                        }
                       }}
                       className="clx-pill-btn py-2"
                     >
-                      Create Student
+                      Create Login ID
                     </button>
                   </div>
                 </div>
@@ -1316,10 +1311,10 @@ export default function AdminPanelPage() {
                     <thead className="border-b border-slate-200 text-[10px] text-slate-500 uppercase dark:border-white/10 dark:text-white/55">
                       <tr>
                         <th className="py-2">Name</th>
-                        <th className="py-2">Mobile / Email / Username</th>
+                        <th className="py-2">Login ID</th>
                         <th className="py-2">Role</th>
                         <th className="py-2">Login Status</th>
-                        <th className="py-2">Change Role</th>
+                        <th className="py-2">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-white/10">
@@ -1327,8 +1322,12 @@ export default function AdminPanelPage() {
                         <tr key={u.id}>
                           <td className="py-2.5 font-medium text-slate-900 dark:text-white">{u.name}</td>
                           <td className="py-2.5 font-mono text-slate-600 dark:text-white/75">
-                            {u.mobileNumber ? `${u.mobileNumber} · ` : ""}
-                            {u.email} {u.username ? `(@${u.username})` : ""}
+                            {u.username ? (
+                              <span className="font-semibold text-[#6D4AFF]">{u.username}</span>
+                            ) : (
+                              u.email
+                            )}
+                            {u.mobileNumber ? ` · ${u.mobileNumber}` : ""}
                           </td>
                           <td className="py-2.5 font-semibold text-[#0D9488] dark:text-[#2EE6C5]">{u.role}</td>
                           <td className="py-2.5">
@@ -1340,7 +1339,7 @@ export default function AdminPanelPage() {
                                 onClick={() =>
                                   runAction(
                                     { action: "toggle-user-approval", userId: u.id },
-                                    `Updated login approval for ${u.email}`
+                                    `Updated login approval for ${u.username || u.email}`
                                   )
                                 }
                                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
@@ -1354,24 +1353,95 @@ export default function AdminPanelPage() {
                             )}
                           </td>
                           <td className="py-2.5">
-                            <select
-                              value={u.role}
-                              onChange={(e) =>
-                                runAction(
-                                  {
-                                    action: "update-user-role",
-                                    userId: u.id,
-                                    role: e.target.value,
-                                  },
-                                  `Updated ${u.email} to ${e.target.value}`
-                                )
-                              }
-                              className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
-                            >
-                              <option value="STUDENT">STUDENT</option>
-                              <option value="INSTRUCTOR">INSTRUCTOR</option>
-                              <option value="ADMIN">ADMIN</option>
-                            </select>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <select
+                                value={u.role}
+                                onChange={(e) =>
+                                  runAction(
+                                    {
+                                      action: "update-user-role",
+                                      userId: u.id,
+                                      role: e.target.value,
+                                    },
+                                    `Updated ${u.username || u.email} to ${e.target.value}`
+                                  )
+                                }
+                                className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900 dark:border-white/15 dark:bg-black/60 dark:text-white"
+                              >
+                                <option value="STUDENT">STUDENT</option>
+                                <option value="INSTRUCTOR">INSTRUCTOR</option>
+                                <option value="ADMIN">ADMIN</option>
+                              </select>
+                              {u.role !== "ADMIN" && (
+                                <>
+                                  {resetUserId === u.id ? (
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="password"
+                                        value={resetPasswordVal}
+                                        onChange={(e) => setResetPasswordVal(e.target.value)}
+                                        placeholder="New pass (6+)"
+                                        className="w-28 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const ok = await runAction(
+                                            {
+                                              action: "reset-user-password",
+                                              userId: u.id,
+                                              password: resetPasswordVal,
+                                            },
+                                            `Updated password for ${u.username || u.email}`
+                                          );
+                                          if (ok) {
+                                            setResetUserId(null);
+                                            setResetPasswordVal("");
+                                          }
+                                        }}
+                                        className="rounded bg-[#6D4AFF] px-2 py-1 text-[10px] font-semibold text-white"
+                                      >
+                                        Save
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setResetUserId(null);
+                                          setResetPasswordVal("");
+                                        }}
+                                        className="rounded border border-slate-300 px-2 py-1 text-[10px] text-slate-600"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setResetUserId(u.id);
+                                        setResetPasswordVal("");
+                                      }}
+                                      className="rounded border border-slate-300 px-2 py-1 text-[10px] font-medium text-slate-700 hover:border-[#6D4AFF] hover:text-[#6D4AFF]"
+                                    >
+                                      Change Pass
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      runAction(
+                                        { action: "delete-user", userId: u.id },
+                                        `Deleted user ${u.username || u.email}`
+                                      )
+                                    }
+                                    aria-label={`Delete ${u.username || u.email}`}
+                                    className="rounded p-1 text-red-500 hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}

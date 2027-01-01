@@ -16,7 +16,7 @@ import { CyberLynxNav } from "@/components/CyberLynxNav";
 
 export default function LoginPage() {
   const [nextUrl, setNextUrl] = useState("/student");
-  const [identifier, setIdentifier] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export default function LoginPage() {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          identifier: identifier.trim(),
+          loginId: loginId.trim(),
           password,
         }),
       });
@@ -112,7 +112,7 @@ export default function LoginPage() {
         if (typeof data.remainingAttempts === "number") {
           setRemainingAttempts(data.remainingAttempts);
         }
-        setError(data.error || "Invalid login credentials");
+        setError(data.error || "Invalid Login ID or Password");
         return;
       }
       setRemainingAttempts(null);
@@ -146,7 +146,7 @@ export default function LoginPage() {
           </div>
 
           <p className="mb-6 text-xs leading-relaxed text-slate-600">
-            Enter your approved mobile number or email and password to access live classes, study materials, and your portal.
+            Enter your Login ID and Password to access live classes, study materials, and your portal.
           </p>
 
           {message && (
@@ -175,7 +175,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold tracking-[0.14em] text-slate-600 uppercase">
-                Mobile Number or Email
+                Login ID
               </label>
               <div className="relative">
                 <User className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
@@ -183,9 +183,9 @@ export default function LoginPage() {
                   type="text"
                   required
                   autoComplete="username"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="10-digit mobile or email"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value)}
+                  placeholder="Enter Login ID"
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#6D4AFF]"
                 />
               </div>
@@ -203,7 +203,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder="Enter Password"
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#6D4AFF]"
                 />
                 <button

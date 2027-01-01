@@ -19,7 +19,8 @@ import {
 } from "@/lib/security";
 
 const StudentLoginSchema = z.object({
-  identifier: z.string().trim().min(2).max(160),
+  loginId: z.string().trim().min(2).max(160).optional(),
+  identifier: z.string().trim().min(2).max(160).optional(),
   password: z.string().min(1).max(256),
 });
 
@@ -36,14 +37,13 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
     const parsed = StudentLoginSchema.safeParse(body);
-    if (!parsed.success) {
+    const rawId = (parsed.success ? parsed.data.loginId || parsed.data.identifier || "" : "").trim();
+    if (!parsed.success || rawId.length < 2) {
       return NextResponse.json(
-        { error: "Enter valid login credentials." },
+        { error: "Enter valid Login ID and Password." },
         { status: 400 }
       );
     }
-
-    const rawId = parsed.data.identifier.trim();
     const guard = await checkLoginAttemptLimit({
       portal: "student",
       ip,
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       }
       return NextResponse.json(
         {
-          error: `Invalid login credentials. ${outcome.remainingAttempts} attempt${
+          error: `Invalid Login ID or Password. ${outcome.remainingAttempts} attempt${
             outcome.remainingAttempts === 1 ? "" : "s"
           } left.`,
           remainingAttempts: outcome.remainingAttempts,
