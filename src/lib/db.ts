@@ -478,7 +478,7 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
   if (!globalForPrisma.__clxSeedPromise) {
     globalForPrisma.__clxSeedPromise = (async () => {
       const isProdEnv = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-      const rawAdminUser = process.env.ADMIN_USERNAME || "saidongare1069";
+      const rawAdminUser = process.env.ADMIN_USERNAME || "PrimeUser_2027";
       const rawAdminEmail = process.env.ADMIN_EMAIL || "admin@cyberlynx.com";
       const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
       const resolvedAdminHash = envAdminHash.startsWith("$argon2")
@@ -603,20 +603,23 @@ export async function ensureStoreReady(): Promise<LocalStoreData> {
         const adminUser = store.users.find(
           (u) => u.id === "usr-admin-demo" || u.role === "ADMIN"
         );
-        if (adminUser && !adminUser.passwordHash && resolvedAdminHash) {
-          adminUser.passwordHash = resolvedAdminHash;
-          await flushStoreToDatabase(store);
-        }
-        if (adminUser && adminUser.username === "cyberlynx" && rawAdminUser !== "cyberlynx") {
-          adminUser.username = rawAdminUser;
-          if (resolvedAdminHash) {
+        if (adminUser) {
+          let changed = false;
+          if (adminUser.username !== rawAdminUser) {
+            adminUser.username = rawAdminUser;
+            changed = true;
+          }
+          if (resolvedAdminHash && adminUser.passwordHash !== resolvedAdminHash) {
             adminUser.passwordHash = resolvedAdminHash;
+            changed = true;
           }
-          const nowIso = new Date().toISOString();
-          for (const rt of store.refreshTokens) {
-            if (rt.userId === adminUser.id && !rt.revokedAt) rt.revokedAt = nowIso;
+          if (changed) {
+            const nowIso = new Date().toISOString();
+            for (const rt of store.refreshTokens) {
+              if (rt.userId === adminUser.id && !rt.revokedAt) rt.revokedAt = nowIso;
+            }
+            await flushStoreToDatabase(store);
           }
-          await flushStoreToDatabase(store);
         }
       }
     })();
